@@ -1,0 +1,14 @@
+# Uploaded CMS media is stored byte-for-byte: never convert line endings in these files.
+public/uploads/** binary
+storage/** binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+
+# The database seed must keep LF endings on every OS: a CR would become part of COPY data values.
+db-seed/*.sql text eol=lf

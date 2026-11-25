@@ -1,0 +1,79 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.vscode/*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+/test-results/
+# test results, screenshots and verification evidence written by scripts/* (local only)
+/work/
+/playwright-report/
+debug.log
+
+# next.js (every isolated build dir: .next, .next-test, .next-e2e, ...)
+/.next*/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug / logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# caches and temporary test output
+.eslintcache
+/.turbo/
+/.cache/
+/blob-report/
+/playwright/.cache/
+
+# database dumps and backups (drizzle/migrations/*.sql stay tracked)
+*.dump
+*.backup
+*.bak
+/db-backups/
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local development database (npm run db:dev)
+/.data/
+# local scratch notes and ad-hoc screenshots in the project root only (public/ assets stay tracked)
+/*.txt
+/*.png
+/*.jpg
+spec.tsx
+/.idea/
+/contexts/
+/task-daily/
+# personal Claude Code permissions
+/.claude/settings.local.json
+# CMS media uploaded at runtime (lib/cms/storage.ts) lives in /public/uploads/ (public files) and
+# /storage/ (private originals kept for editing). Both are committed in this PRIVATE repository together
+# with db-seed/studypalace-content.sql, so a fresh clone shows the same content and images
+# (see db-seed/README.md). Production media belongs in S3-compatible storage.

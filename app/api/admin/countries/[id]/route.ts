@@ -1,0 +1,108 @@
+import { and, eq, gt, gte, lt, lte, ne, or, sql } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/drizzle";
+import { cmsContent, countries, universities } from "@/drizzle/schema";
+import { apiError, authorizeAdmin } from "@/lib/cms/auth";
+import { countryRecordSchema } from "@/lib/cms/validation";
+import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
+import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ id: string }> };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function PATCH(request: Request, context: Context) {
+  const denied = await authorizeAdmin(request, { mutating: true, permission: "cms.countries.write" });
+  if (denied) return denied;
+  const { id } = await context.params;
+  if (!UUID.test(id)) return apiError("Country not found", 404);
+  const parsed = countryRecordSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return apiError("Invalid country", 400, { issues: parsed.error.issues });
+  try {
+    const row = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('cms_media_references'), 1)`);
+      if (!(await cmsMediaReferencesExist(tx, parsed.data))) return { invalidMedia: true as const };
+      const [current] = await tx.select().from(countries).where(eq(countries.id, id)).limit(1);
+      if (!current) return null;
+      // Countries live at the root URL `/{slug}`: the slug must be free site-wide (an unchanged legacy collision stays editable).
+      try { await claimRootSlug(tx, parsed.data.slug, { type: "country", id }, { allowExistingCollision: current.slug === parsed.data.slug }); }
+      catch (error) { if (error instanceof RootSlugConflictError) return { slugConflict: error.message }; throw error; }
+      const activating = !current.isActive && parsed.data.isActive;
+      const nextOrder = activating ? 1 : parsed.data.sortOrder;
+      if (activating) {
+        await tx.update(countries).set({ sortOrder: sql`${countries.sortOrder} + 1` }).where(and(
+          gt(countries.sortOrder, 0), ne(countries.id, id),
+          or(lt(countries.sortOrder, current.sortOrder), sql`${current.sortOrder} <= 0`),
+        ));
+      }
+      if (!activating && nextOrder !== current.sortOrder) {
+        if (nextOrder < current.sortOrder) {
+          await tx.update(countries).set({ sortOrder: sql`${countries.sortOrder} + 1` }).where(and(
+            gte(countries.sortOrder, nextOrder), lt(countries.sortOrder, current.sortOrder),
+          ));
+        } else {
+          await tx.update(countries).set({ sortOrder: sql`${countries.sortOrder} - 1` }).where(and(
+            gt(countries.sortOrder, current.sortOrder), lte(countries.sortOrder, nextOrder),
+          ));
+        }
+      }
+      const [updated] = await tx.update(countries).set({
+        ...parsed.data,
+        sortOrder: nextOrder,
+        countryCode: parsed.data.countryCode || null,
+        flag: parsed.data.flag || null,
+        featuredImage: parsed.data.featuredImage || null,
+        description: parsed.data.description || null,
+        shortDescription: parsed.data.shortDescription || null,
+        seoTitle: parsed.data.seoTitle || null,
+        seoDescription: parsed.data.seoDescription || null,
+        updatedAt: new Date(),
+      }).where(eq(countries.id, id)).returning();
+      // A changed slug keeps the previous root address working (permanent redirect /old → /new).
+      if (current.slug !== updated.slug) await recordRootSlugChange(tx, current.slug, updated.slug, null);
+      return { ...updated, previousSlug: current.slug };
+    });
+    if (!row) return apiError("Country not found", 404);
+    if ("invalidMedia" in row) return apiError("Select image files that exist in the media library", 400);
+    if ("slugConflict" in row) return apiError(row.slugConflict, 409, { issues: [{ path: ["slug"], message: row.slugConflict }] });
+    const { previousSlug, ...data } = row;
+    revalidatePath("/countries");
+    revalidatePath(`/countries/${data.slug}`);
+    revalidatePath(`/${data.slug}`);
+    if (previousSlug !== data.slug) revalidatePath(`/${previousSlug}`);
+    return NextResponse.json({ data });
+  } catch (error) {
+    const message = error instanceof Error ? `${error.message} ${(error as { cause?: { message?: string } }).cause?.message ?? ""}` : "";
+    return /unique|duplicate/i.test(message) ? apiError("That country slug already exists", 409) : apiError("Unable to update country", 500);
+  }
+}
+
+export async function DELETE(request: Request, context: Context) {
+  const denied = await authorizeAdmin(request, { mutating: true, permission: "cms.countries.write" });
+  if (denied) return denied;
+  const { id } = await context.params;
+  if (!UUID.test(id)) return apiError("Country not found", 404);
+  try {
+    const result = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
+      const [country] = await tx.select().from(countries).where(eq(countries.id, id)).limit(1);
+      if (!country) return { missing: true as const };
+      const [universityCount] = await tx.select({ count: sql<number>`count(*)::int` }).from(universities).where(eq(universities.countryId, id));
+      if ((universityCount?.count ?? 0) > 0) return { blocked: true as const, count: universityCount.count };
+      const [pageCount] = await tx.select({ count: sql<number>`count(*)::int` }).from(cmsContent)
+        .where(and(eq(cmsContent.type, "countries"), eq(cmsContent.slug, country.slug)));
+      if ((pageCount?.count ?? 0) > 0) return { hasPage: true as const };
+      await tx.delete(countries).where(eq(countries.id, id));
+      await tx.update(countries).set({ sortOrder: sql`${countries.sortOrder} - 1` }).where(gt(countries.sortOrder, country.sortOrder));
+      return { deleted: true as const };
+    });
+    if ("missing" in result) return apiError("Country not found", 404);
+    if ("blocked" in result) return apiError("Reassign or delete this country's universities before deleting it", 409, { universityCount: result.count });
+    if ("hasPage" in result) return apiError("Delete or move the composed country page before deleting this country", 409);
+    return NextResponse.json({ success: true });
+  } catch {
+    return apiError("Unable to delete country", 500);
+  }
+}

@@ -1,0 +1,20 @@
+# Files never uploaded to or built on Vercel. Nothing here is needed at build time or at runtime.
+
+# Private original images kept for editing (camera/creator metadata). Production stores new originals as
+# authenticated Cloudinary assets; local storage is refused in production (lib/cms/storage.ts).
+/storage/
+
+# Environment files, database dumps and backups.
+.env*
+*.dump
+*.backup
+/db-backups/
+
+# Development database seed (content export) and local verification reports.
+/db-seed/
+/work/
+
+# Local build output, tool and editor state.
+/.next*/
+/.claude/
+*.tsbuildinfo

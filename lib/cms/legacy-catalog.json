@@ -1,0 +1,259 @@
+{
+  "countries": [
+    {
+      "name": "Russia",
+      "slug": "mbbs-in-russia",
+      "countryCode": "RU",
+      "flag": "https://flagcdn.com/w320/ru.png",
+      "featuredImage": "/about-us/bengaluru.webp"
+    },
+    {
+      "name": "India",
+      "slug": "mbbs-in-india",
+      "countryCode": "IN",
+      "flag": "https://flagcdn.com/w320/in.png"
+    },
+    {
+      "name": "China",
+      "slug": "mbbs-in-china",
+      "countryCode": "CN",
+      "flag": "https://flagcdn.com/w320/cn.png"
+    },
+    {
+      "name": "Ukraine",
+      "slug": "mbbs-in-ukraine",
+      "countryCode": "UA",
+      "flag": "https://flagcdn.com/w320/ua.png"
+    },
+    {
+      "name": "Philippines",
+      "slug": "mbbs-in-philippines",
+      "countryCode": "PH",
+      "flag": "https://flagcdn.com/w320/ph.png"
+    },
+    {
+      "name": "Bangladesh",
+      "slug": "mbbs-in-bangladesh",
+      "countryCode": "BD",
+      "flag": "https://flagcdn.com/w320/bd.png"
+    },
+    {
+      "name": "Kyrgyzstan",
+      "slug": "mbbs-in-kyrgyzstan",
+      "countryCode": "KG",
+      "flag": "https://flagcdn.com/w320/kg.png"
+    },
+    {
+      "name": "Nepal",
+      "slug": "mbbs-in-nepal",
+      "countryCode": "NP",
+      "flag": "https://flagcdn.com/w320/np.png"
+    },
+    {
+      "name": "Georgia",
+      "slug": "mbbs-in-georgia",
+      "countryCode": "GE",
+      "flag": "https://flagcdn.com/w320/ge.png"
+    },
+    {
+      "name": "Armenia",
+      "slug": "mbbs-in-armenia",
+      "countryCode": "AM",
+      "flag": "https://flagcdn.com/w320/am.png"
+    },
+    {
+      "name": "Uzbekistan",
+      "slug": "mbbs-in-uzbekistan",
+      "countryCode": "UZ",
+      "flag": "https://flagcdn.com/w320/uz.png"
+    },
+    {
+      "name": "Kazakhstan",
+      "slug": "mbbs-in-kazakhstan",
+      "countryCode": "KZ",
+      "flag": "https://flagcdn.com/w320/kz.png"
+    },
+    {
+      "name": "Tajikistan",
+      "slug": "mbbs-in-tajikistan",
+      "countryCode": "TJ",
+      "flag": "https://flagcdn.com/w320/tj.png"
+    },
+    {
+      "name": "Canada",
+      "slug": "canada",
+      "countryCode": "CA",
+      "flag": "https://flagcdn.com/w320/ca.png",
+      "featuredImage": "/about-us/chennai.webp"
+    },
+    {
+      "name": "Australia",
+      "slug": "australia",
+      "countryCode": "AU",
+      "flag": "https://flagcdn.com/w320/au.png",
+      "featuredImage": "/about-us/gujarat.webp"
+    },
+    {
+      "name": "Germany",
+      "slug": "germany",
+      "countryCode": "DE",
+      "flag": "https://flagcdn.com/w320/de.png",
+      "featuredImage": "/about-us/gujarat.webp"
+    },
+    {
+      "name": "Japan",
+      "slug": "japan",
+      "countryCode": "JP",
+      "flag": "https://flagcdn.com/w320/jp.png",
+      "featuredImage": "/about-us/nagpur.webp"
+    },
+    {
+      "name": "France",
+      "slug": "france",
+      "countryCode": "FR",
+      "flag": "https://flagcdn.com/w320/fr.png",
+      "featuredImage": "/about-us/indore.webp"
+    },
+    {
+      "name": "Belarus",
+      "slug": "belarus",
+      "countryCode": "BY",
+      "flag": "https://flagcdn.com/w320/by.png"
+    }
+  ],
+  "universitiesByCountry": {
+    "mbbs-in-russia": [
+      "Kazan Federal University",
+      "Bashkir State Medical University",
+      "Kursk State Medical University",
+      "Crimea Federal University",
+      "Altai State Medical University",
+      "Lomonosov Moscow State University",
+      "Saint Petersburg State University",
+      "Novosibirsk State University",
+      "Far Eastern Federal University",
+      "Siberian State Medical University",
+      "North Ossetian State Medical Academy",
+      "Privolzhsky Research Medical University",
+      "Russian National Research Medical University",
+      "Pirogov Russian National Research Medical University",
+      "Volgograd State Medical University",
+      "Tver State Medical University",
+      "Stavropol State Medical University",
+      "Omsk State Medical University",
+      "Chuvash State University",
+      "First Moscow State Medical University",
+      "Volga Region State University of Service",
+      "Smolensk State Medical University",
+      "North Caucasus Federal University",
+      "A.I. Evdokimov Moscow State University of Medicine and Dentistry",
+      "Yaroslavl State Medical University",
+      "Orel State University",
+      "Kemerovo State Medical University",
+      "Samara State Medical University",
+      "Kabardino-Balkarian State University",
+      "Ural State Medical University",
+      "North Caucasus State Academy",
+      "Amur State Medical Academy",
+      "Dagestan State Medical University"
+    ],
+    "mbbs-in-india": [
+      "AIIMS New Delhi",
+      "CMC Vellore",
+      "JIPMER Puducherry",
+      "Maulana Azad Medical College",
+      "Grant Medical College"
+    ],
+    "mbbs-in-china": [
+      "Peking University Health Science Center",
+      "Fudan University Shanghai Medical College",
+      "Zhejiang University School of Medicine",
+      "Sun Yat-sen University",
+      "Tongji Medical College"
+    ],
+    "mbbs-in-ukraine": [
+      "Bogomolets National Medical University",
+      "Kharkiv National Medical University",
+      "Danylo Halytsky Lviv National Medical University",
+      "Vinnytsya National Medical University",
+      "Zaporizhzhia State Medical University"
+    ],
+    "mbbs-in-philippines": [
+      "University of Santo Tomas",
+      "University of the Philippines Manila",
+      "De La Salle Medical and Health Sciences Institute",
+      "Our Lady of Fatima University",
+      "Davao Medical School Foundation"
+    ],
+    "mbbs-in-bangladesh": [
+      "Dhaka Medical College",
+      "Sir Salimullah Medical College",
+      "Chittagong Medical College",
+      "Rajshahi Medical College",
+      "Mymensingh Medical College"
+    ],
+    "mbbs-in-kyrgyzstan": [
+      "Kyrgyz State Medical Academy",
+      "International School of Medicine",
+      "Osh State University Faculty of Medicine",
+      "Asian Medical Institute",
+      "Jalal-Abad State University",
+      "Jalal-Abad International University"
+    ],
+    "mbbs-in-nepal": [
+      "Tribhuvan University Institute of Medicine",
+      "BP Koirala Institute of Health Sciences",
+      "Kathmandu University School of Medical Sciences",
+      "Manipal College of Medical Sciences",
+      "Nobel Medical College"
+    ],
+    "mbbs-in-georgia": [
+      "Tbilisi State Medical University",
+      "David Tvildiani Medical University",
+      "Caucasus International University",
+      "New Vision University",
+      "Geomedi University",
+      "East European University",
+      "International Black Sea University",
+      "Grigol Robakidze University",
+      "European University",
+      "Kokand / Gruni University"
+    ],
+    "mbbs-in-armenia": [
+      "Yerevan State Medical University",
+      "Mkhitar Heratsi Medical University",
+      "European Regional Academy",
+      "Armenian Medical Institute",
+      "Haybusak University"
+    ],
+    "mbbs-in-uzbekistan": [
+      "Tashkent Medical Academy",
+      "Samarkand State Medical Institute",
+      "Andijan State Medical Institute",
+      "Bukhara State Medical Institute",
+      "Fergana Medical Institute"
+    ],
+    "mbbs-in-kazakhstan": [
+      "Kazakh National Medical University",
+      "Astana Medical University",
+      "Karaganda Medical University",
+      "South Kazakhstan Medical Academy",
+      "Semey Medical University"
+    ],
+    "mbbs-in-tajikistan": [
+      "Avicenna Tajik State Medical University",
+      "Tajik Medical University",
+      "Russian-Tajik Slavonic University Medical Faculty",
+      "Institute of Postgraduate Medical Education",
+      "Khatlon State Medical University"
+    ],
+    "canada": [],
+    "australia": [],
+    "germany": [],
+    "japan": [],
+    "france": [],
+    "belarus": [
+      "Vitebsk State Medical University"
+    ]
+  }
+}

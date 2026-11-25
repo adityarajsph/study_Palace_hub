@@ -10,6 +10,8 @@ import { NAVBAR_LOGIN_HREF, resolveNavbarContent, type NavbarContent, type Navba
 import { Button } from "@/components/ui/Button";
 
 const BASE_FLAG_URL = "https://flagcdn.com/w320";
+/** Student Login (Login menu) goes to the external student CRM — exact URL as supplied by the owner. */
+const STUDENT_LOGIN_HREF = "https://crm.waytoabroad.in//sph_student/";
 
 export interface CountryItem {
   id: number;
@@ -391,7 +393,9 @@ export default function Navbar(props: NavbarProps = {}) {
   const dropTimer                           = useRef<NodeJS.Timeout | null>(null);
   // When a dropdown was last opened by hovering (mouse); a click right after the hover must not close it again.
   const hoverOpenedAt                       = useRef(0);
-  const pathname                            = usePathname();
+  const loginRef                            = useRef<HTMLDivElement | null>(null);
+  const loginOpen                           = activeDropdown === "login";
+  const pathname                           = usePathname();
   const { items: extraCountries, available: countriesAvailable } = usePublishedCountries();
   // mobile drawer: built-in submenus, with admin-published countries appended
   const mobileSubmenus = {
@@ -422,6 +426,16 @@ export default function Navbar(props: NavbarProps = {}) {
   };
 
   useEffect(() => () => { if (dropTimer.current) clearTimeout(dropTimer.current); }, []);
+
+  // Login menu: a tap or click outside it closes it (touch screens have no mouse-leave).
+  useEffect(() => {
+    if (!loginOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!loginRef.current?.contains(event.target as Node)) setActiveDropdown(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [loginOpen]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -648,10 +662,35 @@ export default function Navbar(props: NavbarProps = {}) {
           </ul>
 
           <div className="hidden lg:flex items-center" style={{ gap:12, flexShrink:0 }}>
-            <Link href={NAVBAR_LOGIN_HREF} className="nb-login flex items-center justify-center gap-1 text-white font-semibold border border-white"
-              style={{ height:"clamp(36px,2.19vw,42px)", width:"clamp(100px,6.25vw,120px)", borderRadius:"60px", fontSize:"clamp(12px,0.73vw,14px)", background:"transparent", cursor:"pointer", whiteSpace:"nowrap", textDecoration:"none" }}>
-              {content.loginLabel} <ChevronDownIcon size={18} />
-            </Link>
+            <div ref={loginRef} className="relative" style={{ overflow:"visible" }}
+              onMouseEnter={(event) => openDrop("login", event.timeStamp)} onMouseLeave={closeDrop}
+              onKeyDown={(event) => { if (event.key === "Escape") setActiveDropdown(null); }}
+              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeDrop(); }}
+            >
+              <button type="button" className="nb-login flex items-center justify-center gap-1 text-white font-semibold border border-white"
+                onClick={(event) => { if (dropTimer.current) clearTimeout(dropTimer.current);
+                  // Same click-after-hover rule as the nav dropdowns above.
+                  if (loginOpen && event.detail > 0 && event.timeStamp - hoverOpenedAt.current < 1000) return;
+                  setActiveDropdown(loginOpen ? null : "login"); }}
+                aria-haspopup="true" aria-expanded={loginOpen}
+                style={{ height:"clamp(36px,2.19vw,42px)", width:"clamp(100px,6.25vw,120px)", borderRadius:"60px", fontSize:"clamp(12px,0.73vw,14px)", background:"transparent", cursor:"pointer", whiteSpace:"nowrap", textDecoration:"none" }}>
+                {content.loginLabel} <ChevronDownIcon size={18} />
+              </button>
+              {loginOpen && (
+                <div className={bgColor} onMouseEnter={keepDrop} onMouseLeave={closeDrop}
+                  style={{ position:"absolute", top:"calc(100% + 10px)", left:"50%", transform:"translateX(-50%)", zIndex:9999, minWidth:180,
+                    backdropFilter:"blur(24px) saturate(1.5)", WebkitBackdropFilter:"blur(24px) saturate(1.5)", borderRadius:14,
+                    border:"1px solid rgba(186,203,255,0.14)", boxShadow:"0 20px 50px -8px rgba(0,0,0,0.7)", padding:8,
+                    animation:"np-in 0.16s ease forwards", display:"flex", flexDirection:"column", gap:2 }}>
+                  <Link href={NAVBAR_LOGIN_HREF} onClick={() => setActiveDropdown(null)}
+                    className="rounded-lg px-3 py-2.5 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/8 hover:text-white"
+                    style={{ textDecoration:"none", whiteSpace:"nowrap" }}>Admin Login</Link>
+                  <a href={STUDENT_LOGIN_HREF} onClick={() => setActiveDropdown(null)}
+                    className="rounded-lg px-3 py-2.5 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/8 hover:text-white"
+                    style={{ textDecoration:"none", whiteSpace:"nowrap" }}>Student Login</a>
+                </div>
+              )}
+            </div>
             {!content.contactHidden && <Link href={content.contactHref} className="nb-contact flex items-center justify-center text-white font-semibold"
               style={{ height:"clamp(36px,2.19vw,42px)", width:"clamp(100px,6.25vw,120px)", borderRadius:"60px", fontSize:"clamp(12px,0.73vw,14px)", backgroundImage:"linear-gradient(134deg,#00923F 12.7%,#3163FF 87.2%)", border:"none", cursor:"pointer", whiteSpace:"nowrap", textDecoration:"none" }}>
               {content.contactLabel}
@@ -833,17 +872,33 @@ export default function Navbar(props: NavbarProps = {}) {
               </ul>
 
               <div className="mt-3 flex gap-3 pt-3" style={{ borderTop:"1px solid rgba(255,255,255,0.1)" }}>
-                <Link href={NAVBAR_LOGIN_HREF} onClick={closeMobile}
+                <button type="button" onClick={() => setMobileSection(mobileSection === "login" ? null : "login")}
+                  aria-expanded={mobileSection === "login"} aria-controls={mobileSection === "login" ? "mobile-section-login" : undefined}
                   className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full border border-white text-sm font-semibold text-white transition-colors hover:bg-white/10"
                   style={{ fontFamily:"'Plus Jakarta Sans',sans-serif", textDecoration:"none" }}>
                   {content.loginLabel} <ChevronDownIcon size={16} />
-                </Link>
+                </button>
                 {!content.contactHidden && <Link href={content.contactHref} onClick={closeMobile}
                   className="flex h-10 flex-1 items-center justify-center rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
                   style={{ backgroundImage:"linear-gradient(134deg,#00923F 12.7%,#3163FF 87.2%)", fontFamily:"'Plus Jakarta Sans',sans-serif", textDecoration:"none" }}>
                   {content.contactLabel}
                 </Link>}
               </div>
+              {mobileSection === "login" && (
+                <ul id="mobile-section-login" className="nb-submenu mt-2 flex flex-col">
+                  {[{ label:"Admin Login", href:NAVBAR_LOGIN_HREF, external:false }, { label:"Student Login", href:STUDENT_LOGIN_HREF, external:true }].map(item => {
+                    const className = "flex items-center gap-2.5 rounded-lg py-2.5 pl-7 pr-3 text-[13.5px] text-white/65 transition-colors hover:bg-white/8 hover:text-white";
+                    const dot = <span aria-hidden className="size-1 shrink-0 rounded-full" style={{ backgroundImage:"linear-gradient(135deg,#00923F,#3163FF)" }} />;
+                    return (
+                      <li key={item.label}>
+                        {item.external
+                          ? <a href={item.href} onClick={closeMobile} className={className}>{dot}{item.label}</a>
+                          : <Link href={item.href} onClick={closeMobile} className={className}>{dot}{item.label}</Link>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </>
         )}

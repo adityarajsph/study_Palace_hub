@@ -65,16 +65,22 @@ type Props = {
   mode?: "public" | "editor";
   selected?: CountryPageSectionKey | null;
   onSelect?: (key: CountryPageSectionKey) => void;
+  /** Public only: the country's published-university directory, rendered right after the admission section (the
+   * same place as in the built-in Russia/Kyrgyzstan layout). Not an editable section; never shown in the editor. */
+  universities?: ReactNode;
 };
 
-export default function CountryLandingPage({ content, countryName, mode = "public", selected = null, onSelect }: Props) {
+export default function CountryLandingPage({ content, countryName, mode = "public", selected = null, onSelect, universities = null }: Props) {
   const editor = mode === "editor";
   return (
     <div className="flex flex-col @container" data-country-page={mode}>
       {COUNTRY_PAGE_SECTIONS.map(({ key, name }) => {
         const visible = content[key].visible;
         const hasContent = countrySectionHasContent(key, content);
-        if (!editor) return visible && hasContent ? <div key={key} data-country-section={key}>{renderSection(key, content, countryName)}</div> : null;
+        if (!editor) {
+          const section = visible && hasContent ? <div data-country-section={key}>{renderSection(key, content, countryName)}</div> : null;
+          return key === "admission" ? <Fragment key={key}>{section}{universities}</Fragment> : section && <Fragment key={key}>{section}</Fragment>;
+        }
         const state = !visible ? "hidden" : hasContent ? "content" : "empty";
         return <div key={key} data-country-section={key} data-section-state={state}
           className={`group/frame relative scroll-mt-3 ${selected === key ? "z-[1] outline outline-[3px] -outline-offset-[3px] outline-emerald-500" : "hover:outline hover:outline-2 hover:-outline-offset-2 hover:outline-emerald-300"}`}

@@ -6,6 +6,10 @@ Route composition: `app/(site)/countries/page.tsx` renders database-backed activ
 
 ## Files
 
+### `CountryUniversityList.tsx`
+
+[CountryUniversityList.tsx]: "Universities in {country}" directory (published universities of the country, cards linking to `/{university slug}`). Default export = the directory block used inside `CountryRecordPage`; `CountryUniversitySection` = the same block in the record page's container, rendered by `CountryRoute.renderCountry` after the admission section of the built-in Russia/Kyrgyzstan layout and of published CMS country pages (`CountryLandingPage` `universities` slot, public mode only), and after content-entry pages. Data: `listActiveUniversityRecords(country.slug)` (published universities of an active country — same filter everywhere). Server component, no state.
+
 ### `collegeCards.tsx`
 
 [collegeCards.tsx]: Desktop-only, paginated grid of published country universities with a "Load More" button; the 25 original Russian cards remain a database-unavailable fallback.
@@ -90,7 +94,7 @@ Route composition: `app/(site)/countries/page.tsx` renders database-backed activ
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 8 source file(s) in `components/countries/`. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 9 source file(s) in `components/countries/`. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `CountryEntryPage.tsx`
 - Runtime: shared · Kind: module
@@ -108,16 +112,20 @@ Route composition: `app/(site)/countries/page.tsx` renders database-backed activ
 
 ### `CountryRecordPage.tsx` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `components/ui/PageBanner.tsx`
-- Packages: `next/link`
+- Dependencies: `components/countries/CountryUniversityList.tsx`, `components/ui/PageBanner.tsx`
 - Consumers (1): `components/countries/CountryRoute.tsx`
 - Assets: `/bg-doctor.jpg`
 
 ### `CountryRoute.tsx` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `components/countries/CountryEntryPage.tsx`, `components/countries/CountryLandingPage.tsx`, `components/countries/CountryRecordPage.tsx`, `components/countries/mbbs-russia/AboutRussia.tsx`, `components/countries/mbbs-russia/CountryIntro.tsx`, `components/countries/mbbs-russia/EligibilitySection.tsx`, `components/countries/mbbs-russia/RussiaBanner.tsx`, `components/countries/mbbs-russia/WhyRussia.tsx`, `components/countries/mbbs-russia/ssmuDurations.tsx`, `components/countries/mbbs-russia/stepSection.tsx`, `components/countries/mbbs-russia/stepsSSMU.tsx`, `components/homepage/MBBSAbroadHero.tsx`, `components/images/EventContactForm.tsx`, `components/ui/Faq.tsx`, `lib/cms/content.ts`, `lib/cms/country-pages.ts`, `lib/cms/overrides.ts`, `lib/cms/records.ts`, `lib/constants.tsx`
+- Dependencies: `components/countries/CountryEntryPage.tsx`, `components/countries/CountryLandingPage.tsx`, `components/countries/CountryRecordPage.tsx`, `components/countries/CountryUniversityList.tsx`, `components/countries/mbbs-russia/AboutRussia.tsx`, `components/countries/mbbs-russia/CountryIntro.tsx`, `components/countries/mbbs-russia/EligibilitySection.tsx`, `components/countries/mbbs-russia/RussiaBanner.tsx`, `components/countries/mbbs-russia/WhyRussia.tsx`, `components/countries/mbbs-russia/ssmuDurations.tsx`, `components/countries/mbbs-russia/stepSection.tsx`, `components/countries/mbbs-russia/stepsSSMU.tsx`, `components/homepage/MBBSAbroadHero.tsx`, `components/images/EventContactForm.tsx`, `components/ui/Faq.tsx`, `lib/cms/content.ts`, `lib/cms/country-pages.ts`, `lib/cms/overrides.ts`, `lib/cms/records.ts`, `lib/constants.tsx`
 - Packages: `next`
 - Consumers (2): `app/(site)/[slug]/page.tsx`, `app/(site)/countries/[slug]/page.tsx`
+
+### `CountryUniversityList.tsx`
+- Runtime: shared · Kind: module
+- Packages: `next/link`
+- Consumers (2): `components/countries/CountryRecordPage.tsx`, `components/countries/CountryRoute.tsx`
 
 ### `collegeCards.tsx`
 - Runtime: client · Kind: module

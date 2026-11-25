@@ -245,6 +245,8 @@ export default function BigNewsSection({
 
         .bn-card-float { animation: bnCardFloat 5s ease-in-out infinite; }
 
+        .bn-photo-backdrop { filter: blur(24px) saturate(1.1); transform: scale(1.12); opacity: 0.85; }
+
         /* Keyboard pause control: hidden until it receives keyboard focus, so no visible control is shown. */
         .bn-pause-focus {
           position: absolute !important;
@@ -277,6 +279,8 @@ export default function BigNewsSection({
           .bn-right { text-align: center; }
           .bn-content h3, .bn-content p, .bn-footer { max-width: none !important; }
           .bn-card-text p { text-align: center !important; }
+          /* Stacked layout centres its text; centre the (max 760px) card with it instead of leaving it flush left. */
+          .bn-card-float { margin-inline: auto; }
         }
         @media (prefers-reduced-motion: reduce) {
           .bn-left.visible, .bn-right.visible, .bn-card-float { animation: none; opacity: 1; }
@@ -325,6 +329,18 @@ export default function BigNewsSection({
                 style={{ width: "49.375%" }}
               >
                 <div className="bn-photo absolute inset-0">
+                  {/* Backdrop: the same photo, blurred and cover-fitted, fills whatever the contained photo leaves
+                      empty when the column's aspect differs from the photo's (any laptop width, any CMS image),
+                      so no gradient/white band appears and the photo itself is never cropped. Same URL and sizes
+                      as the photo below, so the browser fetches it once. */}
+                  <OptionalImage
+                    src={slide.image}
+                    alt=""
+                    aria-hidden
+                    fill
+                    className="bn-photo-backdrop object-cover object-center"
+                    sizes="(max-width: 1279px) 100vw, 50vw"
+                  />
                   {/* No fallback: a blank photo shows the gradient rather than another event's photo */}
                   <OptionalImage
                     src={slide.image}

@@ -23,6 +23,15 @@ import { applyCountryOverrides } from "@/lib/cms/overrides";
 import { getCountryRecord, listActiveUniversityRecords } from "@/lib/cms/records";
 import { getPublishedCountryPage } from "@/lib/cms/country-pages";
 import CountryLandingPage from "@/components/countries/CountryLandingPage";
+import { CountryUniversitySection } from "@/components/countries/CountryUniversityList";
+
+/** Published universities of an active country record, as country page cards (same filter as the record page). */
+async function countryUniversities(record: { name: string; slug: string } | null) {
+  if (!record) return null;
+  const rows = await listActiveUniversityRecords(record.slug);
+  const universities = rows.map(({ id, name, slug, city, featuredImage }) => ({ id, name, slug, city, featuredImage }));
+  return <CountryUniversitySection countryName={record.name} countrySlug={record.slug} universities={universities} />;
+}
 
 const contentSlugFor = (slug: string) => slug === "mbbs-in-russia" || slug === "russia" ? "russia"
   : slug === "mbbs-in-kyrgyzstan" || slug === "kyrgyzstan" ? "kyrgyzstan" : slug;
@@ -88,10 +97,10 @@ export async function renderCountry(slug: string): Promise<React.ReactNode | nul
   const record = await getCountryRecord(slug);
   if (record && !record.isActive) return null;
   const cmsPage = record ? await getPublishedCountryPage(record.id) : null;
-  if (record && cmsPage) return <CountryLandingPage content={cmsPage.content} countryName={record.name} />;
+  if (record && cmsPage) return <CountryLandingPage content={cmsPage.content} countryName={record.name} universities={await countryUniversities(record)} />;
   const entry = await getPublishedEntry("countries", slug) ??
     (contentSlug !== slug ? await getPublishedEntry("countries", contentSlug) : null);
-  if (entry) return <CountryEntryPage entry={entry} sections={entrySections(entry, "countries")} />;
+  if (entry) return <><CountryEntryPage entry={entry} sections={entrySections(entry, "countries")} />{await countryUniversities(record?.isActive ? record : null)}</>;
 
   if (Object.hasOwn(COUNTRY_CONTENT, contentSlug)) {
     const content = applyCountryOverrides(getCountryContent(contentSlug), await getPageOverrides("countries", contentSlug));
@@ -107,6 +116,7 @@ export async function renderCountry(slug: string): Promise<React.ReactNode | nul
         <SSMUDurations university={c.durations?.university} totalYears={c.durations?.totalYears} stages={c.durations?.stages} />
         <StepsSSMU heading={c.documents?.heading} intro={c.documents?.intro} documents={c.documents?.items} />
         <AdmissionProcess heading={c.admissionHeading} steps={c.admissionSteps} />
+        {await countryUniversities(record)}
         <EventContactForm /><MBBSAbroadHero />
         <AboutRussia heading={c.about?.heading} subtitle={c.about?.subtitle} paragraphs={c.about?.paragraphs} facts={c.about?.facts} />
         <Faq />

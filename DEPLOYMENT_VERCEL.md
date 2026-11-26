@@ -33,7 +33,9 @@ Readiness evidence: `work/production-readiness/VERCEL_NEON_MEDIA_AUDIT.md` (loca
 1. Vercel → Add New → Project → import the GitHub repository (branch with this commit).
 2. Framework preset: **Next.js**. Build command `npm run build`, install `npm ci` (lockfile v3), output default.
    Do **not** add a migrate step.
-3. Vercel region for functions: **Singapore (sin1)**, next to the Neon database.
+3. Vercel region for functions: **Singapore (sin1)**, next to the Neon database. Set in the committed `vercel.json`
+   (`"regions": ["sin1"]`); the project default was `iad1` (Washington, D.C.) before this change. Route-level
+   `preferredRegion` is deprecated in Next.js and must not be used for this. Do not change it in the dashboard.
 4. `.vercelignore` keeps private originals (`storage/`), env files, dumps, `db-seed/` and local reports out of the
    deployment. Check the deployment's Source tab once to confirm `storage/` is absent.
 

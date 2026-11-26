@@ -1,11 +1,16 @@
+import type { ReactNode } from "react";
 import { JSX } from "react/jsx-runtime";
 
 export type HeadingOfCardProps = {
   title: string;
   italic?: boolean;
   description?: JSX.Element;
+  /** Optional small label rendered above the heading. Default none. */
+  eyebrow?: ReactNode;
   prefix?: string; // ← normal-weight text before the gradient title
   type: "bold" | "normal";
+  /** Heading text alignment. Default "start" keeps every existing page unchanged. */
+  align?: "start" | "center";
 };
 
 export default function HeadingOfCard({
@@ -14,6 +19,8 @@ export default function HeadingOfCard({
   prefix,
   italic,
   type = "bold",
+  align = "start",
+  eyebrow,
 }: HeadingOfCardProps) {
   const gradientStyle = {
     fontFamily: "Poppins, sans-serif",
@@ -26,9 +33,11 @@ const size = "text-3xl lg:text-[40px]";
     <section className="w-full px-6 sm:px-10 lg:px-20 xl:px-32 py-4 lg:py-10">
       <div className="max-w-300 mx-auto flex flex-col gap-2">
 
+        {eyebrow}
+
         {/* ── Gradient heading ── */}
         <h2
-          className={`leading-tight lg:leading-[1.2] bg-clip-text text-transparent`}
+          className={`leading-tight lg:leading-[1.2] bg-clip-text text-transparent${align === "center" ? " text-center" : ""}`}
           style={gradientStyle}
         >
           {/* Normal-weight prefix (e.g. "Top Countries for ") */}

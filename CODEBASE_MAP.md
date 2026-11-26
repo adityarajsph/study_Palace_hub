@@ -14,7 +14,7 @@ Per-file detail lives in the `AGENT_CONTEXT.md` of each folder; system behaviour
 | `app/admin/` | Admin login + dashboard routes (each page server-side auth-gated via `lib/cms/auth.ts`). |
 | `app/api/` | 81 route handler files (4 public, 74 admin, 3 internal scheduler). See [API_MAP.md](API_MAP.md). |
 | `app/layout.tsx`, `app/globals.css` | Root shell, fonts, global CSS. |
-| `components/<feature>/` | Public page sections + renderers (homepage, site-pages, countries, universities, events, gallery, blog-details, collections, contact-us, about-us, career, services, partner-with-us, brochures, images, videos, web-stories, seo, leads). |
+| `components/<feature>/` | Public page sections + renderers (homepage, site-pages, countries, universities, events, gallery, blog-details, collections, contact-us, about-us, career, services, partner-with-us, brochures, images, videos, web-stories, seo, leads); `components/universities/UniversityNavigationLink.tsx` adds link-scoped pending feedback for public university detail navigation. |
 | `components/ui/` | Shared primitives: `OptionalImage` (64 importers — highest fan-in), `Button` (37), `PageBanner` (17), `Navbar`, `Footer`, `Faq`, `searchbar`, carousels. |
 | `components/cms/` | Admin editors. `AdminFeedbackProvider.tsx` = shared toast+confirm (29 consumers). Subfolders mirror CMS modules (homepage, pages, global, records, events, gallery, media, leads, blog under records/blog). |
 | `lib/cms/` | CMS engine: `auth.ts` (RBAC/sessions, 106 importers), `homepage/store.ts` (generic document engine for `cms_pages`), per-feature stores (`blogs/`, `events/`, `gallery/`, `country-pages.ts`, `university-pages.ts`, `posts.ts`, `media.ts`, `storage.ts`, `revalidate.ts`, `validation.ts`). |

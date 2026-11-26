@@ -8,6 +8,7 @@ import { getDb } from "@/drizzle";
 import { cmsEventRegistrations, cmsEventReviewEvents, cmsEvents, cmsPageRedirects } from "@/drizzle/schema";
 import { eventLifecycle, type EventLifecycle } from "@/lib/cms/events/dates";
 import { normalizeEvent, type EventRecord } from "@/lib/cms/events/public";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 export type PublishedEvent = { id: string; slug: string; event: EventRecord; publishedAt: Date | null; lifecycle: EventLifecycle };
 
@@ -27,8 +28,7 @@ export async function getPublishedEvent(slug: string, now: Date = new Date()): P
       .where(and(eq(cmsEvents.slug, slug), eq(cmsEvents.status, "published"))).limit(1);
     return row ? toPublished(row, now) : null;
   } catch (error) {
-    console.error("getPublishedEvent failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("getPublishedEvent", error);
   }
 }
 
@@ -42,8 +42,7 @@ export async function listCurrentPublishedEvents(now: Date = new Date(), limit =
       .filter((item): item is PublishedEvent => item !== null && ["upcoming", "ongoing", "postponed"].includes(item.lifecycle))
       .slice(0, Math.min(60, Math.max(1, limit)));
   } catch (error) {
-    console.error("listCurrentPublishedEvents failed", error instanceof Error ? error.message : "Unknown error");
-    return [];
+    publicDataFailure("listCurrentPublishedEvents", error);
   }
 }
 
@@ -52,8 +51,8 @@ export async function listPublishedEvents(): Promise<PublishedEvent[]> {
   try {
     const rows = await getDb().select(PUBLIC_COLUMNS).from(cmsEvents).where(eq(cmsEvents.status, "published")).orderBy(asc(cmsEvents.startAt)).limit(500);
     return rows.map((row) => toPublished(row, new Date())).filter((item): item is PublishedEvent => item !== null);
-  } catch {
-    return [];
+  } catch (error) {
+    publicDataFailure("listPublishedEvents", error);
   }
 }
 
@@ -170,5 +169,5 @@ export async function getEventRedirect(path: string): Promise<string | null> {
   try {
     const [row] = await getDb().select({ newPath: cmsPageRedirects.newPath }).from(cmsPageRedirects).where(eq(cmsPageRedirects.oldPath, path)).limit(1);
     return row?.newPath && row.newPath !== path && row.newPath.startsWith("/collections/events/") ? row.newPath : null;
-  } catch { return null; }
+  } catch (error) { publicDataFailure("getEventRedirect", error); }
 }

@@ -14,8 +14,8 @@ import("pg").then(async ({ Client }) => {
     console.log("✓ Connected to test database");
 
     // Get the schema builder functions via dynamic import
-    const module = await import("./lib/cms/homepage/content.ts");
-    const { schemaForFields, normalizeComponentData } = module;
+    const contentModule = await import("./lib/cms/homepage/content.ts");
+    const { schemaForFields, normalizeComponentData } = contentModule;
 
     // Latest blogs fields (from lib/cms/homepage/fields/latest-blogs.ts)
     const latestBlogsFields = [

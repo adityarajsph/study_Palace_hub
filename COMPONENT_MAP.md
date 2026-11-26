@@ -37,8 +37,8 @@ Testimonials Tap Bridge (`components/homepage/TestimonialsSection.tsx`, 2026-11-
 |---|---|
 | `components/homepage/` | 19 homepage sections incl. `HomePageRenderer`, `GloballyRecognizedUniversities`, `univCard` (⚠ 2-file import cycle — see DEPENDENCY_GRAPH), `MBBSHeroSection` (orphan) |
 | `components/site-pages/` | `SitePageRenderer` + website-page renderers |
-| `components/countries/` | country page sections (+ `mbbs-russia/durationSection.tsx` orphan) |
-| `components/universities/` | 13 renderers wired in `components/cms/universitySectionRegistry.tsx`; `inheritedContent.ts` (server-side); `sections.tsx` orphan |
+| `components/countries/` | country page sections and shared university directory cards (+ `mbbs-russia/durationSection.tsx` orphan) |
+| `components/universities/` | 13 renderers wired in `components/cms/universitySectionRegistry.tsx`; shared `UniversityNavigationLink` pending-route UI; `inheritedContent.ts` (server-side); `sections.tsx` orphan |
 | `components/events/`, `gallery/`, `collections/`, `blog-details/`, `brochures/`, `contact-us/`, `about-us/`, `career/`, `services/`, `partner-with-us/`, `images/`, `videos/`, `web-stories/` | public sections; `web-stories` is a hardcoded placeholder (no CMS module) |
 | `components/seo/` | `JsonLd.tsx`, `ServerScript.tsx` — structured data |
 | `components/leads/` | `useLeadSubmit.ts`, `LeadSourceTracker.tsx`, `leadCta` — public lead capture |

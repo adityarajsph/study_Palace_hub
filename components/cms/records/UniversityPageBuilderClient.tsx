@@ -34,7 +34,9 @@ import { UNIQUE_DEFAULT_FAQ_ITEMS } from "@/components/ui/Faq";
 import { STUDENT_TESTIMONIALS_HEADING, STUDENT_TESTIMONIALS_SUBTITLE } from "@/components/universities/studentTestimonials";
 import { UNIVERSITY_CONTENT, getUniversityContent } from "@/lib/constants";
 import type { UniversityItemIcon, UniversityPageItem } from "@/lib/cms/validation";
-import { findContentAccuracyFlags, type ContentFlag } from "@/lib/cms/content-accuracy";
+import type { ContentFlag } from "@/lib/cms/content-accuracy";
+import { universityContentFlags, verificationRequests } from "@/lib/cms/university-verification";
+import { stripVerified } from "@/lib/cms/university-verification-core";
 import { sectionDisplayState, type SectionDisplayState } from "@/lib/cms/section-content";
 import { STANDARD_UNIVERSITY_COMPONENT_TYPES, UNIVERSITY_TEMPLATE } from "@/lib/cms/university-template";
 import type { Entry, Section } from "@/types/types";
@@ -512,13 +514,16 @@ export default function UniversityPageBuilderClient() {
     data: { description: form.description, heroImage: form.featuredImage, heroButtonText: form.heroButtonText, heroButtonUrl: form.heroButtonUrl },
   }) : null, [form.description, form.featuredImage, form.heroButtonText, form.heroButtonUrl, form.name, form.slug, status, university]);
   /** Live content-accuracy warnings (same rules the server enforces when publishing). */
-  const contentFlags = useMemo(() => findContentAccuracyFlags({
+  const contentFlags = useMemo(() => universityContentFlags({
     universityName: form.name,
     otherUniversityNames,
     includeSampleFacts: contentSource === "inherited-legacy",
     sections: flagSections,
     description: form.description,
-  }), [contentSource, form.description, form.name, otherUniversityNames, flagSections]);
+    universityId: university?.id ?? null,
+  }), [contentSource, form.description, form.name, otherUniversityNames, flagSections, university?.id]);
+  /** Inherited pages: items with sample claims can be marked "Reviewed and verified for this university". */
+  const verificationTarget = useMemo(() => contentSource === "inherited-legacy" && university ? { universityId: university.id, universityName: form.name } : null, [contentSource, university, form.name]);
   const flagsBySection = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const flag of contentFlags) {
@@ -529,11 +534,11 @@ export default function UniversityPageBuilderClient() {
   }, [contentFlags]);
   const clearDefaults = !contentSource;
   const counts = useMemo(() => {
-    const states = sections.map((section) => universitySectionState(section, clearDefaults, form.name));
+    const states = sections.map((section) => universitySectionState(section, clearDefaults, form.name, university?.id ?? null));
     return { total: sections.length, visible: sections.filter((section) => section.visible).length, hidden: states.filter((state) => state === "hidden").length, empty: states.filter((state) => state === "empty").length, published: states.filter((state) => state === "content").length };
-  }, [clearDefaults, form.name, sections]);
+  }, [clearDefaults, form.name, sections, university?.id]);
   function requestPublish() {
-    const latestFlags = findContentAccuracyFlags({ universityName: form.name, otherUniversityNames, includeSampleFacts: contentSource === "inherited-legacy", sections, description: form.description });
+    const latestFlags = universityContentFlags({ universityName: form.name, otherUniversityNames, includeSampleFacts: contentSource === "inherited-legacy", sections, description: form.description, universityId: university?.id ?? null });
     if (contentSource !== "inherited-legacy" && latestFlags.length === 0) { void save("published"); return; }
     // The review dialog lists the flags for the content as it is right now (not the debounced scan).
     setServerFlags(latestFlags);
@@ -551,6 +556,10 @@ export default function UniversityPageBuilderClient() {
     // One request at a time: double clicks or Save during Preview never send a second PUT.
     if (savingRef.current) return false;
     const prepared = prepareSectionsForSave(sections);
+    // Verification intents are requests only: the server decides and stores the marks (see verificationRequests).
+    const verification = verificationRequests(prepared.sections);
+    const verificationRequested = verification.grant.length > 0 || verification.revoke.length > 0;
+    const sectionsToSend = prepared.sections.map((section) => ({ ...section, data: section.data.items ? { ...section.data, items: (section.data.items as unknown[]).map((item) => stripVerified(item)) } : section.data }));
     setNotice("");
     if (prepared.problems.length) {
       // Caught before sending: no request, and every edit stays in the editor.
@@ -570,7 +579,8 @@ export default function UniversityPageBuilderClient() {
           inheritedReviewConfirmed,
           expectedVersion: version,
           university: { name: form.name, slug: form.slug, description: form.description, featuredImage: form.featuredImage, logo: form.logo, city: form.city, establishedYear: form.establishedYear ? Number(form.establishedYear) : null, website: form.website, heroButtonText: form.heroButtonText, heroButtonUrl: form.heroButtonUrl },
-          sections: prepared.sections,
+          sections: sectionsToSend,
+          ...(verificationRequested ? { verification } : {}),
           seo,
         }),
       });
@@ -587,14 +597,16 @@ export default function UniversityPageBuilderClient() {
         setErrorDetails(Array.isArray(payload?.error?.fieldErrors) ? payload.error.fieldErrors.filter((item: unknown): item is string => typeof item === "string") : []);
         throw new Error(payload?.error?.message ?? "Unable to save university page");
       }
-      // Empty placeholder rows were not saved, so drop them from the editor too.
-      if (prepared.removedBlankRows) setSections(prepared.sections);
+      // Empty placeholder rows were not saved, so drop them from the editor too. Verification changes come back from the
+      // server as the saved marks, so the editor adopts those sections (the checkboxes then show the stored state).
+      const savedSections: Section[] = verificationRequested && Array.isArray(payload.data.sections) ? payload.data.sections as Section[] : prepared.sections;
+      if (prepared.removedBlankRows || verificationRequested) setSections(savedSections);
       setUniversity((current) => current ? { ...current, ...payload.data.university, countryName: current.countryName, countrySlug: current.countrySlug } : current);
       setStatus(nextStatus === "published" ? "published" : "draft");
       setVersion(payload.data.version);
       if (nextStatus === "published") { setIsPublic(true); setPublicSlug(form.slug); }
       if (nextStatus === "unpublished") setIsPublic(false);
-      if (nextStatus !== "unpublished") setSavedState(snapshotOf(form, prepared.sections, seo));
+      if (nextStatus !== "unpublished") setSavedState(snapshotOf(form, savedSections, seo));
       notify("success", nextStatus === "published" ? "University page published. The public page is live." : nextStatus === "unpublished" ? "CMS page unpublished. The university stays listed and uses its standard public page." : "Draft saved. Your preview is updated.");
       return true;
     } catch (cause) {
@@ -793,7 +805,7 @@ export default function UniversityPageBuilderClient() {
       <p className={`${panelHeading} px-1 pb-2 pt-4`}>Components on this page</p>
       {sections.length === 0 && <button type="button" onClick={() => setLibraryOpen(true)} className="w-full rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500 hover:border-emerald-500">No components yet. Add the first one.</button>}
       <ol className="space-y-1" aria-label="Page components">
-        {listed.map(({ section, index }) => <ComponentRow key={section.id} section={section} index={index} total={sections.length} state={universitySectionState(section, clearDefaults, form.name)}
+        {listed.map(({ section, index }) => <ComponentRow key={section.id} section={section} index={index} total={sections.length} state={universitySectionState(section, clearDefaults, form.name, university?.id ?? null)}
           selected={selectedId === section.id} warnings={flagsBySection[section.id]?.length ?? 0} draggable={!query} dragging={dragging === section.id}
           onSelect={selectFromList} onToggle={toggleVisible} onMove={moveSection} onDuplicate={duplicateSection} onRemove={requestRemove}
           onDragStart={startDrag} onDragEnd={endDrag} onDropAt={dropAt} />)}
@@ -870,7 +882,7 @@ export default function UniversityPageBuilderClient() {
             : selectedId === SEO_ID ? <SeoPanel seo={seo} patchSeo={patchSeo} fallbackTitle={form.name} fallbackDescription={form.description} publicPath={`${siteOrigin()}${rootPath(form.slug || "…")}`} />
             : selectedSection
             ? <>
-              <UniversitySectionSettings section={selectedSection} onChange={updateSection} mediaFolder={mediaFolder} templates={templates} warnings={flagsBySection[selectedSection.id]} onSaveTemplate={startTemplate} onDuplicate={onDuplicateSelected} onRemove={onRemoveSelected} />
+              <UniversitySectionSettings section={selectedSection} onChange={updateSection} mediaFolder={mediaFolder} templates={templates} warnings={flagsBySection[selectedSection.id]} verification={verificationTarget} onSaveTemplate={startTemplate} onDuplicate={onDuplicateSelected} onRemove={onRemoveSelected} />
               <p className="px-4 py-3 text-xs text-slate-400">Component {selectedIndex + 1} of {sections.length}</p>
             </>
             : <div className="p-8 text-center text-sm text-slate-500">Select a component in the list or in the preview to edit it.</div>}

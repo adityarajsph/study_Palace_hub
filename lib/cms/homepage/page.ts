@@ -5,6 +5,7 @@ import { FOOTER_SLUG, HOMEPAGE_SLUG, NAVBAR_SLUG, propsFromData, type HomeSectio
 import { FOOTER_COMPONENT, HOME_COMPONENT_TYPES, NAVBAR_COMPONENT } from "@/lib/cms/homepage/registry";
 import { FOOTER_DEFAULTS } from "@/components/ui/footerContent";
 import { NAVBAR_DEFAULTS, type NavbarProps } from "@/components/ui/navbarContent";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 /**
  * Main Page CMS documents, each one `cms_pages` row (content_type "page", no country or university):
@@ -38,9 +39,9 @@ export async function getPublishedHomepage(): Promise<HomeSection[] | null> {
   try {
     const sections = await publishedSections(HOMEPAGE_SLUG, HOME_COMPONENT_TYPES);
     return sections && sections.some((section) => section.visible) ? sections : null;
-  } catch {
-    // Do not log driver errors/parameters or return old built-in content during an outage.
-    throw new Error("Published homepage content is temporarily unavailable");
+  } catch (error) {
+    // Never return old built-in content during an outage; the log line carries the cause, never query parameters.
+    publicDataFailure("getPublishedHomepage", error);
   }
 }
 

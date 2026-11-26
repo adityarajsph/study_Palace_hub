@@ -51,7 +51,14 @@ export const DROP_CAP_SIZE: Record<DropCapIntroSize, string> = {
   small: "text-[1.25rem] sm:text-[1.8rem]",
 };
 
-export type DropCapIntroProps = Partial<DropCapIntroContent>;
+export type DropCapIntroProps = Partial<DropCapIntroContent> & {
+  /** Heading alignment; "center" is used by the Services intro. Default "start" (About Us unchanged). */
+  titleAlign?: "start" | "center";
+  /** Extra classes for the text block (e.g. a max width and centring). Default none. */
+  bodyClassName?: string;
+  /** Small blue label shown above the heading. Default none (About Us unchanged). */
+  eyebrow?: string;
+};
 
 export default function DropCapIntro({
   title = DEFAULT_CONTENT.title,
@@ -59,16 +66,23 @@ export default function DropCapIntro({
   lead = DEFAULT_CONTENT.lead,
   paragraphs = DEFAULT_CONTENT.paragraphs,
   size = DEFAULT_CONTENT.size,
+  titleAlign = "start",
+  bodyClassName = "",
+  eyebrow,
 }: DropCapIntroProps) {
   const dropCapSize = DROP_CAP_SIZE[size] ?? DROP_CAP_SIZE.large;
   const blocks = (paragraphs ?? []).filter((paragraph) => typeof paragraph === "string" && paragraph.trim() !== "");
   const fullFirstParagraph = `${dropCap}${lead}`;
 
   return (
-    <HeadingOfCard type="bold" title={title} description={
+    <HeadingOfCard type="bold" title={title} align={titleAlign} eyebrow={eyebrow ? (
+      <p className="m-0 text-center text-[14px] sm:text-[15px] font-semibold leading-tight text-[#3163FF]" style={{ fontFamily: "'Poppins', sans-serif" }}>
+        {eyebrow}
+      </p>
+    ) : undefined} description={
       <>
         <div
-          className="flex flex-col text-[#606c83]"
+          className={`flex flex-col text-[#606c83] ${bodyClassName}`.trim()}
           style={{ fontFamily: "'Lexend', sans-serif", fontWeight: 300 }}
         >
           {/* Mobile: render the full paragraph as ordinary continuous text, no split first letter. */}

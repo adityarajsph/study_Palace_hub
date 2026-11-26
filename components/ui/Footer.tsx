@@ -2,9 +2,11 @@
 
 import { useState, ChangeEvent, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { FOOTER_DEFAULTS } from "@/components/ui/footerContent";
+import { NAVBAR_DEFAULTS } from "@/components/ui/navbarContent";
 export type { FooterLinkItem, FooterSocial } from "@/components/ui/footerContent";
 import {
   Search,
@@ -121,12 +123,16 @@ export default function Footer({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Column 1: Brand Info & International Office (3 cols) */}
           <div className="lg:col-span-3 flex flex-col space-y-6">
-            <h2
-              className="text-2xl font-bold tracking-wide text-white"
-              style={{ fontFamily: "'Frank Ruhl Libre', serif" }}
-            >
-              {brandName}
-            </h2>
+            {/* Navbar logo with a light "HUB" for the dark footer (public/study_ph_logo_footer.png). The Navbar keeps the original file. brandName stays in the DOM as the accessible heading. */}
+            <h2 className="sr-only">{brandName}</h2>
+            <Image
+              src="/study_ph_logo_footer.png"
+              alt={NAVBAR_DEFAULTS.logoAlt}
+              width={221}
+              height={46}
+              className="self-start w-auto max-w-full"
+              style={{ height: "clamp(40px,3.2vw,56px)", width: "auto", objectFit: "contain", marginLeft: "calc(clamp(40px,3.2vw,56px) * -0.1487)" }}
+            />
             <p className="text-white/70 text-sm leading-relaxed font-light">
               {description}
             </p>
@@ -299,6 +305,18 @@ export default function Footer({
           <p>{copyright}</p>
           {/* Phones: whole labels wrap as units and get a taller tap area (they were 16px-tall, 2-line labels at 320px). */}
           <div className="flex flex-wrap items-center justify-center gap-x-6">
+            <span className="inline-block whitespace-nowrap py-2 sm:py-0">
+              Delivered by{" "}
+              <a
+                href="https://www.wifrit.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WIFRIT (opens in a new tab)"
+                className="font-bold bg-linear-to-r from-[#00923F] to-[#3163FF] bg-clip-text text-transparent hover:opacity-80 transition-opacity"
+              >
+                WIFRIT
+              </a>
+            </span>
             {legalLinks.map((link, i) => (
               <MaybeLink key={`${i}-${link.label}`} href={link.href} className="inline-block whitespace-nowrap py-2 sm:py-0 hover:text-cyan-300 transition-colors">
                 {link.label}

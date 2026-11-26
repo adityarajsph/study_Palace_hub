@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { countries, universities } from "@/drizzle/schema";
+import { databaseErrorSummary, publicDataFailure } from "@/lib/cms/public-data";
 
 export const countrySlugAlias = (slug: string) =>
   slug === "russia" ? "mbbs-in-russia" : slug === "kyrgyzstan" ? "mbbs-in-kyrgyzstan" : slug;
@@ -11,8 +12,7 @@ export async function getCountryRecord(slug: string) {
     const [row] = await getDb().select().from(countries).where(eq(countries.slug, canonical)).limit(1);
     return row ?? null;
   } catch (error) {
-    console.error("getCountryRecord failed", error instanceof Error ? error.message : error);
-    return null;
+    publicDataFailure("getCountryRecord", error);
   }
 }
 
@@ -22,7 +22,7 @@ export async function listActiveCountryRecordsResult() {
       .orderBy(asc(countries.sortOrder), asc(countries.name), asc(countries.id));
     return { available: true, data };
   } catch (error) {
-    console.error("listActiveCountryRecords failed", error instanceof Error ? error.message : error);
+    console.error(`[public-data] listActiveCountryRecordsResult failed: ${databaseErrorSummary(error)}`);
     return { available: false, data: [] };
   }
 }
@@ -31,14 +31,13 @@ export async function listActiveCountryRecords() {
     return await getDb().select().from(countries).where(eq(countries.isActive, true))
       .orderBy(asc(countries.sortOrder), asc(countries.name), asc(countries.id));
   } catch (error) {
-    console.error("listActiveCountryRecords failed", error instanceof Error ? error.message : error);
-    return [];
+    publicDataFailure("listActiveCountryRecords", error);
   }
 }
 
 /**
  * The public Countries catalogue as GET /api/content/countries lists it (active countries, same order and
- * card fields), for server-rendered pages. Empty on a database error, so a page can always fall back.
+ * card fields), for server-rendered pages. Throws on a database error (lib/cms/public-data.ts).
  */
 export async function listPublicCountryCatalogue(): Promise<Array<{ id: string; slug: string; title: string; countryCode: string | null; flag: string | null; image: string | null }>> {
   try {
@@ -49,8 +48,7 @@ export async function listPublicCountryCatalogue(): Promise<Array<{ id: string; 
       .orderBy(asc(countries.sortOrder), asc(countries.name), asc(countries.id));
     return rows.map((row) => ({ id: row.id, slug: row.slug, title: `MBBS in ${row.name}`, countryCode: row.countryCode, flag: row.flag, image: row.featuredImage }));
   } catch (error) {
-    console.error("listPublicCountryCatalogue failed", error instanceof Error ? error.message : error);
-    return [];
+    publicDataFailure("listPublicCountryCatalogue", error);
   }
 }
 
@@ -76,8 +74,7 @@ export async function listActiveUniversityRecords(countrySlug?: string) {
       .where(and(eq(universities.published, true), eq(countries.isActive, true), country?.[0] ? eq(universities.countryId, country[0].id) : undefined))
       .orderBy(asc(universities.sortOrder), asc(universities.name), asc(universities.id));
   } catch (error) {
-    console.error("listActiveUniversityRecords failed", error instanceof Error ? error.message : error);
-    return [];
+    publicDataFailure("listActiveUniversityRecords", error);
   }
 }
 
@@ -95,8 +92,7 @@ export async function getUniversityRecord(slug: string) {
       .where(eq(universities.slug, slug)).limit(1);
     return row ?? null;
   } catch (error) {
-    console.error("getUniversityRecord failed", error instanceof Error ? error.message : error);
-    return null;
+    publicDataFailure("getUniversityRecord", error);
   }
 }
 

@@ -7,6 +7,7 @@ import { getDb } from "@/drizzle";
 import { cmsAuditLogs, cmsBlogAuthors, cmsBlogPosts, cmsBlogVersions, cmsPageRedirects } from "@/drizzle/schema";
 import type { BlogArticle, BlogAuthorProfile } from "@/lib/cms/blogs/public";
 import { BLOG_POSTS } from "@/lib/blogPosts";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 export type PublishedBlog = { id: string; article: BlogArticle; publishedAt: Date | null; updatedAt: Date; authorProfile: BlogAuthorProfile | null };
 
@@ -50,8 +51,7 @@ export async function getPublishedBlogs(limit?: number): Promise<PublishedBlog[]
     const profiles = await authorProfiles(articles.map(({ article: value }) => value.authorId ?? ""));
     return articles.map(({ row, article: value }) => ({ id: row.id, article: value, publishedAt: row.publishedAt, updatedAt: contentUpdatedAt(row), authorProfile: profiles.get(value.authorId ?? "") ?? null }));
   } catch (error) {
-    console.error("getPublishedBlogs failed", error instanceof Error ? error.message : "Unknown error");
-    return [];
+    publicDataFailure("getPublishedBlogs", error);
   }
 }
 
@@ -68,8 +68,7 @@ export async function getPublishedBlog(slug: string): Promise<PublishedBlog | nu
     const profiles = await authorProfiles([value.authorId ?? ""]);
     return { id: row.id, article: value, publishedAt: row.publishedAt, updatedAt: contentUpdatedAt(row), authorProfile: profiles.get(value.authorId ?? "") ?? null };
   } catch (error) {
-    console.error("getPublishedBlog failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("getPublishedBlog", error);
   }
 }
 
@@ -135,17 +134,17 @@ export async function getBlogRedirect(path: string): Promise<string | null> {
   try {
     const [row] = await getDb().select({ newPath: cmsPageRedirects.newPath }).from(cmsPageRedirects).where(eq(cmsPageRedirects.oldPath, path)).limit(1);
     return row?.newPath && row.newPath !== path && row.newPath.startsWith("/collections/blog/") ? row.newPath : null;
-  } catch { return null; }
+  } catch (error) { publicDataFailure("getBlogRedirect", error); }
 }
 
 export async function getActiveAuthorBySlug(slug: string) {
   try {
     const [row] = await getDb().select().from(cmsBlogAuthors).where(and(eq(cmsBlogAuthors.slug, slug), eq(cmsBlogAuthors.status, "active"))).limit(1);
     return row ?? null;
-  } catch { return null; }
+  } catch (error) { publicDataFailure("getActiveAuthorBySlug", error); }
 }
 
 export async function getActiveAuthors() {
   try { return await getDb().select().from(cmsBlogAuthors).where(eq(cmsBlogAuthors.status, "active")).orderBy(asc(cmsBlogAuthors.name)); }
-  catch { return []; }
+  catch (error) { publicDataFailure("getActiveAuthors", error); }
 }

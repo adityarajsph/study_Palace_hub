@@ -56,31 +56,31 @@ export default function FacultySection({
             {/* Decorative circle (bottom-right, as in the design) */}
             <div
                 aria-hidden="true"
-                className="absolute -bottom-40 right-[-6rem] size-[26rem] rounded-full bg-blue-800/25"
+                className="absolute right-[-0.5rem] top-1/2 size-[18rem] -translate-y-1/2 rounded-full bg-blue-800/25"
             />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-25">
-                <h2 className="max-w-2xl text-[clamp(1.35rem,3vw,1.9rem)] font-semibold leading-snug text-white">
+                <h2 className="text-[clamp(1.5rem,3vw,2.25rem)] font-medium leading-tight text-white">
                     {title}
                 </h2>
                 <div
                     aria-hidden="true"
-                    className="mt-3 h-px bg-white/20"
+                    className="mt-4 h-px bg-white/40"
                 />
-                <p className="mt-4 max-w-2xl text-xs leading-relaxed text-gray-300 sm:text-sm">
+                <p className="mt-4 text-xs leading-relaxed text-gray-300 sm:text-sm">
                     {intro}
                 </p>
 
                 {/* Numbered faculty cards */}
-                <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {items.map((item, index) => (
                         <li
                             key={`item-${index}`}
-                            className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 shadow-md"
+                            className="flex items-center gap-2 rounded-md bg-white px-4 py-3 shadow-sm"
                         >
                             <span
                                 aria-hidden="true"
-                                className="text-xs font-bold text-[#16224a]"
+                                className="text-base font-bold text-green-600"
                             >
                                 {index + 1}.
                             </span>
@@ -89,12 +89,12 @@ export default function FacultySection({
                             {item.href ? (
                                 <a
                                     href={item.href}
-                                    className="text-xs font-medium text-blue-600 hover:underline"
+                                    className="bg-linear-to-r from-green-600 to-blue-600 bg-clip-text text-xs font-medium text-transparent hover:underline"
                                 >
                                     {item.label}
                                 </a>
                             ) : (
-                                <span className="text-xs font-medium text-blue-600">
+                                <span className="bg-linear-to-r from-green-600 to-blue-600 bg-clip-text text-xs font-medium text-transparent">
                                     {item.label}
                                 </span>
                             )}

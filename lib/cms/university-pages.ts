@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { cmsPageVersions, cmsPages, cmsSections, cmsSeo, countries, universities } from "@/drizzle/schema";
 import { universityPageSectionsSchema } from "@/lib/cms/validation";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 export async function getPublishedUniversityPage(countrySlug: string, universitySlug: string) {
   try {
@@ -70,8 +71,7 @@ export async function getPublishedUniversityPage(countrySlug: string, university
       ogImage: seo?.ogImage || row.featuredImage || undefined,
     };
   } catch (error) {
-    console.error("getPublishedUniversityPage failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("getPublishedUniversityPage", error);
   }
 }
 
@@ -83,8 +83,8 @@ export async function hasUniversityPage(countrySlug: string, universitySlug: str
       .where(and(eq(cmsPages.contentType, "page"), eq(countries.slug, countrySlug), eq(universities.slug, universitySlug)))
       .limit(1);
     return Boolean(row);
-  } catch {
-    return false;
+  } catch (error) {
+    publicDataFailure("hasUniversityPage", error);
   }
 }
 
@@ -96,8 +96,8 @@ export async function getUniversityPageBySlug(slug: string) {
       .where(and(eq(cmsPages.contentType, "page"), eq(cmsPages.status, "published"), eq(universities.published, true), eq(countries.isActive, true), eq(universities.slug, slug)))
       .limit(1);
     return row ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    publicDataFailure("getUniversityPageBySlug", error);
   }
 }
 
@@ -123,7 +123,6 @@ export async function getPublishedUniversitiesForCountry(countrySlug: string) {
       .orderBy(asc(universities.sortOrder), asc(universities.name), asc(universities.id));
     return { country, universities: data };
   } catch (error) {
-    console.error("getPublishedUniversitiesForCountry failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("getPublishedUniversitiesForCountry", error);
   }
 }

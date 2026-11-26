@@ -8,7 +8,7 @@ Route composition: `app/(site)/countries/page.tsx` renders database-backed activ
 
 ### `CountryUniversityList.tsx`
 
-[CountryUniversityList.tsx]: "Universities in {country}" directory (published universities of the country, cards linking to `/{university slug}`). Default export = the directory block used inside `CountryRecordPage`; `CountryUniversitySection` = the same block in the record page's container, rendered by `CountryRoute.renderCountry` after the admission section of the built-in Russia/Kyrgyzstan layout and of published CMS country pages (`CountryLandingPage` `universities` slot, public mode only), and after content-entry pages. Data: `listActiveUniversityRecords(country.slug)` (published universities of an active country — same filter everywhere). Server component, no state.
+[CountryUniversityList.tsx]: "Universities in {country}" directory (published universities of the country, cards linking to `/{university slug}`); university cards use `components/universities/UniversityNavigationLink` for pending-route feedback while retaining normal Next.js link behavior. Default export = the directory block used inside `CountryRecordPage`; `CountryUniversitySection` = the same block in the record page's container, rendered by `CountryRoute.renderCountry` after the admission section of the built-in Russia/Kyrgyzstan layout and of published CMS country pages (`CountryLandingPage` `universities` slot, public mode only), and after content-entry pages. Data: `listActiveUniversityRecords(country.slug)` (published universities of an active country — same filter everywhere). Server component, no state.
 
 ### `collegeCards.tsx`
 
@@ -124,6 +124,7 @@ Route composition: `app/(site)/countries/page.tsx` renders database-backed activ
 
 ### `CountryUniversityList.tsx`
 - Runtime: shared · Kind: module
+- Dependencies: `components/universities/UniversityNavigationLink.tsx`
 - Packages: `next/link`
 - Consumers (2): `components/countries/CountryRecordPage.tsx`, `components/countries/CountryRoute.tsx`
 

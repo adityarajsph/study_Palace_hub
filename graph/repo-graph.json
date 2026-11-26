@@ -19,35 +19,35 @@
   "store"
  ],
  "summary": {
-  "sourceFiles": 669,
+  "sourceFiles": 687,
   "byRoot": {
    "(root)": 4,
-   "app": 162,
-   "components": 247,
+   "app": 168,
+   "components": 249,
    "drizzle": 2,
-   "lib": 151,
-   "scripts": 99,
+   "lib": 157,
+   "scripts": 103,
    "store": 1,
    "tools": 1,
    "types": 2
   },
-  "internalEdges": 1806,
-  "typeOnlyEdges": 148,
+  "internalEdges": 1880,
+  "typeOnlyEdges": 151,
   "packages": 47,
   "routes": {
    "pages": 68,
-   "handlers": 86
+   "handlers": 91
   },
   "cycles": 2,
   "hazards": 4,
   "clientImportsServer": 0,
   "unresolvedFetches": 0,
-  "dynamicFetches": 16,
+  "dynamicFetches": 20,
   "unresolvedImports": 1,
   "importCaseMismatches": 0,
   "missingAssets": 9,
-  "orphans": 22,
-  "publicAssets": 204,
+  "orphans": 24,
+  "publicAssets": 205,
   "unreferencedPublicAssets": 52
  },
  "routes": {
@@ -835,6 +835,41 @@
     ]
    },
    {
+    "url": "/api/admin/media/[id]/purge",
+    "file": "app/api/admin/media/[id]/purge/route.ts",
+    "methods": [
+     "POST"
+    ]
+   },
+   {
+    "url": "/api/admin/media/[id]/restore",
+    "file": "app/api/admin/media/[id]/restore/route.ts",
+    "methods": [
+     "POST"
+    ]
+   },
+   {
+    "url": "/api/admin/media/[id]/revert-replacement",
+    "file": "app/api/admin/media/[id]/revert-replacement/route.ts",
+    "methods": [
+     "POST"
+    ]
+   },
+   {
+    "url": "/api/admin/media/upload-authorization",
+    "file": "app/api/admin/media/upload-authorization/route.ts",
+    "methods": [
+     "POST"
+    ]
+   },
+   {
+    "url": "/api/admin/media/upload-registration",
+    "file": "app/api/admin/media/upload-registration/route.ts",
+    "methods": [
+     "POST"
+    ]
+   },
+   {
     "url": "/api/admin/navbar",
     "file": "app/api/admin/navbar/route.ts",
     "methods": [
@@ -1091,7 +1126,9 @@
   "lib/cms/db.ts",
   "lib/cms/site-pages/fields/event-description.ts",
   "lib/cms/site-pages/fields/event-gallery-grid.ts",
-  "scripts/lib/asset-hooks.mjs"
+  "scripts/lib/asset-hooks.mjs",
+  "scripts/lib/image-stub-hooks.mjs",
+  "scripts/lib/image-stub-register.mjs"
  ],
  "hazards": [
   {
@@ -2020,7 +2057,8 @@
    "type": "png",
    "bytes": 41431,
    "referencedBy": [
-    "components/homepage/GloballyRecognizedUniversities.tsx"
+    "components/homepage/GloballyRecognizedUniversities.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2029,7 +2067,8 @@
    "bytes": 79512,
    "referencedBy": [
     "components/homepage/GloballyRecognizedUniversities.tsx",
-    "components/homepage/Marquee.tsx"
+    "components/homepage/Marquee.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2037,7 +2076,8 @@
    "type": "png",
    "bytes": 107642,
    "referencedBy": [
-    "components/homepage/GloballyRecognizedUniversities.tsx"
+    "components/homepage/GloballyRecognizedUniversities.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2045,7 +2085,8 @@
    "type": "png",
    "bytes": 36215,
    "referencedBy": [
-    "components/homepage/GloballyRecognizedUniversities.tsx"
+    "components/homepage/GloballyRecognizedUniversities.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2053,7 +2094,8 @@
    "type": "png",
    "bytes": 38609,
    "referencedBy": [
-    "components/homepage/GloballyRecognizedUniversities.tsx"
+    "components/homepage/GloballyRecognizedUniversities.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2061,7 +2103,8 @@
    "type": "png",
    "bytes": 127890,
    "referencedBy": [
-    "components/homepage/GloballyRecognizedUniversities.tsx"
+    "components/homepage/GloballyRecognizedUniversities.tsx",
+    "components/partner-with-us/ExclusiveUniversities.tsx"
    ]
   },
   {
@@ -2486,6 +2529,14 @@
     "components/ui/navbarContent.ts",
     "components/web-stories/WebStoriesCarousel.tsx",
     "components/web-stories/WebStoriesViewer.tsx"
+   ]
+  },
+  {
+   "url": "/study_ph_logo_footer.png",
+   "type": "png",
+   "bytes": 249312,
+   "referencedBy": [
+    "components/ui/Footer.tsx"
    ]
   },
   {
@@ -3444,6 +3495,17 @@
     "/bg-doctor.jpg"
    ]
   },
+  "app/(site)/error.tsx": {
+   "root": "app",
+   "kind": "error",
+   "runtime": "client",
+   "entry": true,
+   "imports": [],
+   "importedBy": [],
+   "packages": [
+    "next/link"
+   ]
+  },
   "app/(site)/gallery/images/[slug]/page.tsx": {
    "root": "app",
    "kind": "page",
@@ -3629,6 +3691,9 @@
    "route": "/mbbs-abroad/[slug]",
    "imports": [
     {
+     "path": "components/universities/UniversityNavigationLink.tsx"
+    },
+    {
      "path": "lib/cms/posts.ts"
     },
     {
@@ -3702,6 +3767,9 @@
    "imports": [
     {
      "path": "components/cms/records/StructuredContent.tsx"
+    },
+    {
+     "path": "components/universities/UniversityNavigationLink.tsx"
     },
     {
      "path": "lib/cms/posts.ts"
@@ -3823,6 +3891,9 @@
    "entry": true,
    "route": "/universities",
    "imports": [
+    {
+     "path": "components/universities/UniversityNavigationLink.tsx"
+    },
     {
      "path": "lib/cms/records.ts"
     }
@@ -6063,6 +6134,66 @@
     "next/server"
    ]
   },
+  "app/api/admin/media/[id]/purge/route.ts": {
+   "root": "app",
+   "kind": "route",
+   "runtime": "server",
+   "entry": true,
+   "route": "/api/admin/media/[id]/purge",
+   "imports": [
+    {
+     "path": "lib/cms/auth.ts"
+    },
+    {
+     "path": "lib/cms/media-service.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "next/server",
+    "zod"
+   ]
+  },
+  "app/api/admin/media/[id]/restore/route.ts": {
+   "root": "app",
+   "kind": "route",
+   "runtime": "server",
+   "entry": true,
+   "route": "/api/admin/media/[id]/restore",
+   "imports": [
+    {
+     "path": "lib/cms/auth.ts"
+    },
+    {
+     "path": "lib/cms/media-service.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "next/server",
+    "zod"
+   ]
+  },
+  "app/api/admin/media/[id]/revert-replacement/route.ts": {
+   "root": "app",
+   "kind": "route",
+   "runtime": "server",
+   "entry": true,
+   "route": "/api/admin/media/[id]/revert-replacement",
+   "imports": [
+    {
+     "path": "lib/cms/auth.ts"
+    },
+    {
+     "path": "lib/cms/media-service.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "next/server",
+    "zod"
+   ]
+  },
   "app/api/admin/media/[id]/route.ts": {
    "root": "app",
    "kind": "route",
@@ -6080,13 +6211,10 @@
      "path": "lib/cms/auth.ts"
     },
     {
-     "path": "lib/cms/media-references.ts"
+     "path": "lib/cms/media-service.ts"
     },
     {
      "path": "lib/cms/media.ts"
-    },
-    {
-     "path": "lib/cms/storage.ts"
     }
    ],
    "importedBy": [],
@@ -6116,7 +6244,13 @@
      "path": "lib/cms/image-optimizer.ts"
     },
     {
+     "path": "lib/cms/media-service.ts"
+    },
+    {
      "path": "lib/cms/media.ts"
+    },
+    {
+     "path": "lib/cms/rate-limit.ts"
     },
     {
      "path": "lib/cms/storage.ts"
@@ -6126,6 +6260,90 @@
    "packages": [
     "drizzle-orm",
     "next/server"
+   ]
+  },
+  "app/api/admin/media/upload-authorization/route.ts": {
+   "root": "app",
+   "kind": "route",
+   "runtime": "server",
+   "entry": true,
+   "route": "/api/admin/media/upload-authorization",
+   "imports": [
+    {
+     "path": "drizzle/index.ts"
+    },
+    {
+     "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/auth.ts"
+    },
+    {
+     "path": "lib/cms/cloudinary-direct.ts"
+    },
+    {
+     "path": "lib/cms/image-optimizer.ts"
+    },
+    {
+     "path": "lib/cms/media-references.ts"
+    },
+    {
+     "path": "lib/cms/media-service.ts"
+    },
+    {
+     "path": "lib/cms/media.ts"
+    },
+    {
+     "path": "lib/cms/rate-limit.ts"
+    },
+    {
+     "path": "lib/cms/storage.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "drizzle-orm",
+    "next/server",
+    "zod"
+   ]
+  },
+  "app/api/admin/media/upload-registration/route.ts": {
+   "root": "app",
+   "kind": "route",
+   "runtime": "server",
+   "entry": true,
+   "route": "/api/admin/media/upload-registration",
+   "imports": [
+    {
+     "path": "drizzle/index.ts"
+    },
+    {
+     "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/auth.ts"
+    },
+    {
+     "path": "lib/cms/cloudinary-direct.ts"
+    },
+    {
+     "path": "lib/cms/image-optimizer.ts"
+    },
+    {
+     "path": "lib/cms/media-service.ts"
+    },
+    {
+     "path": "lib/cms/media.ts"
+    },
+    {
+     "path": "lib/cms/rate-limit.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "drizzle-orm",
+    "next/server",
+    "zod"
    ]
   },
   "app/api/admin/navbar/route.ts": {
@@ -6461,9 +6679,6 @@
      "path": "lib/cms/auth.ts"
     },
     {
-     "path": "lib/cms/content-accuracy.ts"
-    },
-    {
      "path": "lib/cms/media-references.ts"
     },
     {
@@ -6474,6 +6689,9 @@
     },
     {
      "path": "lib/cms/root-slugs/registry.ts"
+    },
+    {
+     "path": "lib/cms/university-verification.ts"
     },
     {
      "path": "lib/cms/validation.ts"
@@ -8950,20 +9168,32 @@
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 39,
+     "line": 42,
      "handler": "app/api/admin/media/route.ts"
     },
     {
      "method": "PATCH",
      "url": "/api/admin/media/:param",
-     "line": 51,
+     "line": 55,
      "handler": "app/api/admin/media/[id]/route.ts"
     },
     {
      "method": "DELETE",
      "url": "/api/admin/media/:param",
-     "line": 64,
+     "line": 86,
      "handler": "app/api/admin/media/[id]/route.ts"
+    },
+    {
+     "method": "POST",
+     "url": "/api/admin/media/:param/restore",
+     "line": 92,
+     "handler": "app/api/admin/media/[id]/restore/route.ts"
+    },
+    {
+     "method": "POST",
+     "url": "/api/admin/media/:param/purge",
+     "line": 99,
+     "handler": "app/api/admin/media/[id]/purge/route.ts"
     }
    ]
   },
@@ -8979,9 +9209,18 @@
     "components/cms/gallery/GalleryReplaceImage.tsx",
     "components/cms/gallery/galleryUpload.ts",
     "components/cms/media/MediaLibraryClient.tsx",
+    "components/cms/pages/FieldEditor.tsx",
     "components/cms/records/MediaPicker.tsx"
    ],
-   "packages": []
+   "packages": [],
+   "fetches": [
+    {
+     "method": "POST",
+     "url": "/api/admin/media/upload-authorization",
+     "line": 85,
+     "handler": "app/api/admin/media/upload-authorization/route.ts"
+    }
+   ]
   },
   "components/cms/pages/CardImageEditors.tsx": {
    "root": "components",
@@ -9113,6 +9352,9 @@
      "path": "components/cms/AdminFeedbackProvider.tsx"
     },
     {
+     "path": "components/cms/media/uploadMedia.ts"
+    },
+    {
      "path": "components/cms/records/MediaPicker.tsx"
     },
     {
@@ -9150,19 +9392,13 @@
     {
      "method": "GET",
      "url": "/api/content/countries",
-     "line": 65,
+     "line": 66,
      "handler": "app/api/content/[type]/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 110,
-     "handler": "app/api/admin/media/route.ts"
-    },
-    {
-     "method": "POST",
-     "url": "/api/admin/media",
-     "line": 121,
+     "line": 111,
      "handler": "app/api/admin/media/route.ts"
     }
    ]
@@ -9579,13 +9815,14 @@
    "packages": [
     "lucide-react",
     "next/image",
+    "next/link",
     "react"
    ],
    "fetches": [
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 27,
+     "line": 28,
      "handler": "app/api/admin/media/route.ts"
     }
    ]
@@ -9865,7 +10102,8 @@
      "path": "components/universities/universityName.ts"
     },
     {
-     "path": "lib/cms/content-accuracy.ts"
+     "path": "lib/cms/content-accuracy.ts",
+     "typeOnly": true
     },
     {
      "path": "lib/cms/root-slugs/rules.ts"
@@ -9875,6 +10113,12 @@
     },
     {
      "path": "lib/cms/university-template.ts"
+    },
+    {
+     "path": "lib/cms/university-verification-core.ts"
+    },
+    {
+     "path": "lib/cms/university-verification.ts"
     },
     {
      "path": "lib/cms/validation.ts",
@@ -9901,31 +10145,31 @@
     {
      "method": "GET",
      "url": "/api/admin/universities/:param/page",
-     "line": 402,
+     "line": 404,
      "handler": "app/api/admin/universities/[id]/page/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/component-templates",
-     "line": 432,
+     "line": 434,
      "handler": "app/api/admin/component-templates/route.ts"
     },
     {
      "method": "PUT",
      "url": "/api/admin/universities/:param/page",
-     "line": 565,
+     "line": 574,
      "handler": "app/api/admin/universities/[id]/page/route.ts"
     },
     {
      "method": "POST",
      "url": "/api/admin/component-templates",
-     "line": 632,
+     "line": 644,
      "handler": "app/api/admin/component-templates/route.ts"
     },
     {
      "method": "DELETE",
      "url": "/api/admin/component-templates/:param",
-     "line": 646,
+     "line": 658,
      "handler": "app/api/admin/component-templates/[id]/route.ts"
     }
    ]
@@ -9947,6 +10191,12 @@
     },
     {
      "path": "lib/cms/section-content.ts"
+    },
+    {
+     "path": "lib/cms/university-verification-core.ts"
+    },
+    {
+     "path": "lib/cms/university-verification.ts"
     },
     {
      "path": "types/types.ts",
@@ -11240,15 +11490,16 @@
    "entry": false,
    "imports": [
     {
+     "path": "components/countries/CountryUniversityList.tsx"
+    },
+    {
      "path": "components/ui/PageBanner.tsx"
     }
    ],
    "importedBy": [
     "components/countries/CountryRoute.tsx"
    ],
-   "packages": [
-    "next/link"
-   ],
+   "packages": [],
    "assets": [
     "/bg-doctor.jpg"
    ]
@@ -11267,6 +11518,9 @@
     },
     {
      "path": "components/countries/CountryRecordPage.tsx"
+    },
+    {
+     "path": "components/countries/CountryUniversityList.tsx"
     },
     {
      "path": "components/countries/mbbs-russia/AboutRussia.tsx"
@@ -11323,6 +11577,24 @@
    ],
    "packages": [
     "next"
+   ]
+  },
+  "components/countries/CountryUniversityList.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "components/universities/UniversityNavigationLink.tsx"
+    }
+   ],
+   "importedBy": [
+    "components/countries/CountryRecordPage.tsx",
+    "components/countries/CountryRoute.tsx"
+   ],
+   "packages": [
+    "next/link"
    ]
   },
   "components/countries/collegeCards.tsx": {
@@ -11570,7 +11842,8 @@
    "entry": false,
    "imports": [
     {
-     "path": "components/ui/infoCard.tsx"
+     "path": "components/ui/infoCard.tsx",
+     "typeOnly": true
     },
     {
      "path": "lib/constants.tsx"
@@ -12320,7 +12593,7 @@
     {
      "method": "GET",
      "url": "/api/content/countries",
-     "line": 218,
+     "line": 227,
      "handler": "app/api/content/[type]/route.ts"
     }
    ]
@@ -12826,6 +13099,14 @@
    ],
    "packages": [
     "react"
+   ],
+   "assets": [
+    "/home/partner/logo-eeu.png",
+    "/home/partner/logo-ibsu.png",
+    "/home/partner/logo-kbsu.png",
+    "/home/partner/logo-novosibirsk.png",
+    "/home/partner/logo-samara.png",
+    "/home/partner/logo-ural.png"
    ]
   },
   "components/partner-with-us/PartnerBenefits.tsx": {
@@ -13331,6 +13612,9 @@
     },
     {
      "path": "components/ui/footerContent.ts"
+    },
+    {
+     "path": "components/ui/navbarContent.ts"
     }
    ],
    "importedBy": [
@@ -13340,8 +13624,12 @@
    ],
    "packages": [
     "lucide-react",
+    "next/image",
     "next/link",
     "react"
+   ],
+   "assets": [
+    "/study_ph_logo_footer.png"
    ]
   },
   "components/ui/HeadingOfCard.tsx": {
@@ -13357,6 +13645,7 @@
     "components/site-pages/DropCapIntro.tsx"
    ],
    "packages": [
+    "react",
     "react/jsx-runtime"
    ]
   },
@@ -13425,13 +13714,13 @@
     {
      "method": "GET",
      "url": "/api/content/countries",
-     "line": 78,
+     "line": 80,
      "handler": "app/api/content/[type]/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/content/countries/:param/universities",
-     "line": 119,
+     "line": 121,
      "handler": "app/api/content/countries/[slug]/universities/route.ts"
     }
    ],
@@ -13724,6 +14013,7 @@
    "importedBy": [
     "components/cms/global/GlobalNavbarEditorClient.tsx",
     "components/cms/global/NavbarPreview.tsx",
+    "components/ui/Footer.tsx",
     "components/ui/NavDropdown.tsx",
     "components/ui/Navbar.tsx",
     "lib/cms/homepage/fields/navbar.ts",
@@ -13822,6 +14112,24 @@
    "packages": [
     "next/link",
     "react"
+   ]
+  },
+  "components/universities/UniversityNavigationLink.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "app/(site)/mbbs-abroad/[slug]/page.tsx",
+    "app/(site)/posts/[slug]/page.tsx",
+    "app/(site)/universities/page.tsx",
+    "components/countries/CountryUniversityList.tsx"
+   ],
+   "packages": [
+    "next/link",
+    "react",
+    "react-dom"
    ]
   },
   "components/universities/UniversityRoute.tsx": {
@@ -14143,6 +14451,9 @@
      "path": "components/universities/universityName.ts"
     },
     {
+     "path": "lib/cms/university-verification-core.ts"
+    },
+    {
      "path": "lib/constants.tsx"
     },
     {
@@ -14153,7 +14464,8 @@
    "importedBy": [
     "app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx",
     "components/cms/univLayoutPreview.tsx",
-    "components/universities/UniversityRoute.tsx"
+    "components/universities/UniversityRoute.tsx",
+    "scripts/test-university-verification.mts"
    ],
    "packages": []
   },
@@ -14325,6 +14637,9 @@
    "imports": [
     {
      "path": "lib/cms/content-accuracy.ts"
+    },
+    {
+     "path": "lib/cms/university-verification-core.ts"
     }
    ],
    "importedBy": [
@@ -14335,7 +14650,9 @@
     "components/cms/universitySectionRegistry.tsx",
     "components/universities/PublicUniversityPage.tsx",
     "components/universities/inheritedContent.ts",
-    "components/universities/univNav.tsx"
+    "components/universities/univNav.tsx",
+    "lib/cms/university-verification.ts",
+    "scripts/test-university-verification.mts"
    ],
    "packages": []
   },
@@ -14494,6 +14811,8 @@
     "app/api/admin/logout/route.ts",
     "app/api/admin/media/[id]/route.ts",
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
     "app/api/admin/overview/route.ts",
     "app/api/admin/pages/route.ts",
     "app/api/admin/posts/[id]/duplicate/route.ts",
@@ -14525,7 +14844,9 @@
     "lib/cms/homepage/page.ts",
     "lib/cms/homepage/store.ts",
     "lib/cms/media-references.ts",
+    "lib/cms/media-service.ts",
     "lib/cms/posts.ts",
+    "lib/cms/rate-limit.ts",
     "lib/cms/records.ts",
     "lib/cms/root-slugs/check.ts",
     "lib/cms/root-slugs/registry.ts",
@@ -14584,6 +14905,8 @@
     "app/api/admin/internal-link-search/route.ts",
     "app/api/admin/media/[id]/route.ts",
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
     "app/api/admin/overview/route.ts",
     "app/api/admin/pages/route.ts",
     "app/api/admin/posts/[id]/duplicate/route.ts",
@@ -14617,6 +14940,7 @@
     "lib/cms/homepage/page.ts",
     "lib/cms/homepage/store.ts",
     "lib/cms/media-references.ts",
+    "lib/cms/media-service.ts",
     "lib/cms/posts.ts",
     "lib/cms/records.ts",
     "lib/cms/university-pages.ts",
@@ -14773,8 +15097,13 @@
     "app/api/admin/login/route.ts",
     "app/api/admin/logout/route.ts",
     "app/api/admin/me/route.ts",
+    "app/api/admin/media/[id]/purge/route.ts",
+    "app/api/admin/media/[id]/restore/route.ts",
+    "app/api/admin/media/[id]/revert-replacement/route.ts",
     "app/api/admin/media/[id]/route.ts",
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
     "app/api/admin/overview/route.ts",
     "app/api/admin/pages/route.ts",
     "app/api/admin/posts/[id]/duplicate/route.ts",
@@ -14801,7 +15130,8 @@
     "lib/cms/blogs/taxonomy.ts",
     "lib/cms/events/api.ts",
     "lib/cms/gallery/api.ts",
-    "lib/cms/homepage/store.ts"
+    "lib/cms/homepage/store.ts",
+    "lib/cms/rate-limit.ts"
    ],
    "packages": [
     "drizzle-orm",
@@ -15272,6 +15602,9 @@
     {
      "path": "lib/cms/blogs/public.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
@@ -15471,6 +15804,29 @@
    ],
    "packages": []
   },
+  "lib/cms/cloudinary-direct.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "server",
+   "entry": false,
+   "imports": [
+    {
+     "path": "lib/cms/cloudinary-url.ts"
+    },
+    {
+     "path": "lib/cms/storage-cloudinary.ts"
+    }
+   ],
+   "importedBy": [
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
+    "scripts/test-cloudinary-direct.mts"
+   ],
+   "packages": [
+    "cloudinary",
+    "node:crypto"
+   ]
+  },
   "lib/cms/cloudinary-url.ts": {
    "root": "lib",
    "kind": "module",
@@ -15479,9 +15835,11 @@
    "imports": [],
    "importedBy": [
     "components/cms/records/StructuredContent.tsx",
+    "lib/cms/cloudinary-direct.ts",
     "lib/cms/media.ts",
     "lib/cms/storage-cloudinary.ts",
     "lib/cms/validation.ts",
+    "next.config.ts",
     "scripts/migrate-media-to-cloudinary.mts"
    ],
    "packages": []
@@ -15493,9 +15851,9 @@
    "entry": false,
    "imports": [],
    "importedBy": [
-    "app/api/admin/universities/[id]/page/route.ts",
     "components/cms/records/UniversityPageBuilderClient.tsx",
     "components/universities/universityName.ts",
+    "lib/cms/university-verification.ts",
     "scripts/audit-university-content.mjs",
     "scripts/test-content-accuracy.mjs",
     "scripts/test-university-content-cleanup.mjs"
@@ -15513,6 +15871,9 @@
     },
     {
      "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     },
     {
      "path": "lib/cms/validation.ts"
@@ -15570,6 +15931,9 @@
     },
     {
      "path": "lib/cms/country-page-schema.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
@@ -15771,6 +16135,9 @@
     },
     {
      "path": "lib/cms/events/public.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
@@ -16514,6 +16881,9 @@
     },
     {
      "path": "lib/cms/homepage/registry.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
@@ -16668,6 +17038,9 @@
    "imports": [],
    "importedBy": [
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
+    "lib/cms/media-service.ts",
     "scripts/.opt-svg-all.tmp.mjs",
     "scripts/measure-image-optimization.mjs",
     "scripts/optimize-static-images.mjs"
@@ -16713,7 +17086,7 @@
     "app/api/admin/countries/[id]/page/route.ts",
     "app/api/admin/countries/[id]/route.ts",
     "app/api/admin/countries/route.ts",
-    "app/api/admin/media/[id]/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
     "app/api/admin/pages/route.ts",
     "app/api/admin/posts/[id]/route.ts",
     "app/api/admin/posts/[id]/universities/route.ts",
@@ -16722,8 +17095,50 @@
     "app/api/admin/universities/[id]/route.ts",
     "app/api/admin/universities/route.ts",
     "lib/cms/homepage/store.ts",
+    "lib/cms/media-service.ts",
     "scripts/lib/media-references.mts",
     "scripts/test-media-delete-references.mts"
+   ],
+   "packages": [
+    "drizzle-orm"
+   ]
+  },
+  "lib/cms/media-service.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "drizzle/index.ts"
+    },
+    {
+     "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/image-optimizer.ts"
+    },
+    {
+     "path": "lib/cms/media-references.ts"
+    },
+    {
+     "path": "lib/cms/media.ts"
+    },
+    {
+     "path": "lib/cms/storage-cloudinary.ts"
+    },
+    {
+     "path": "lib/cms/storage.ts"
+    }
+   ],
+   "importedBy": [
+    "app/api/admin/media/[id]/purge/route.ts",
+    "app/api/admin/media/[id]/restore/route.ts",
+    "app/api/admin/media/[id]/revert-replacement/route.ts",
+    "app/api/admin/media/[id]/route.ts",
+    "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts"
    ],
    "packages": [
     "drizzle-orm"
@@ -16742,10 +17157,13 @@
    "importedBy": [
     "app/api/admin/media/[id]/route.ts",
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts",
     "lib/cms/blogs/taxonomy.ts",
     "lib/cms/blogs/validation.ts",
     "lib/cms/events/validation.ts",
     "lib/cms/media-references.ts",
+    "lib/cms/media-service.ts",
     "lib/openapi/spec.ts",
     "scripts/migrate-media-to-cloudinary.mts",
     "scripts/test-cloudinary-storage.mts"
@@ -16816,6 +17234,50 @@
     "drizzle-orm"
    ]
   },
+  "lib/cms/public-data.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "lib/cms/blogs/store.ts",
+    "lib/cms/content.ts",
+    "lib/cms/country-pages.ts",
+    "lib/cms/events/store.ts",
+    "lib/cms/homepage/page.ts",
+    "lib/cms/records.ts",
+    "lib/cms/root-slugs/registry.ts",
+    "lib/cms/site-pages/countries-data.ts",
+    "lib/cms/site-pages/page.ts",
+    "lib/cms/university-pages.ts",
+    "lib/seo/site-sitemap.ts"
+   ],
+   "packages": []
+  },
+  "lib/cms/rate-limit.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "drizzle/index.ts"
+    },
+    {
+     "path": "lib/cms/auth.ts"
+    }
+   ],
+   "importedBy": [
+    "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "app/api/admin/media/upload-registration/route.ts"
+   ],
+   "packages": [
+    "drizzle-orm",
+    "next/server"
+   ]
+  },
   "lib/cms/records.ts": {
    "root": "lib",
    "kind": "module",
@@ -16827,6 +17289,9 @@
     },
     {
      "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
@@ -16923,6 +17388,9 @@
     },
     {
      "path": "lib/cms/blogs/live.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     },
     {
      "path": "lib/cms/root-slugs/rules.ts"
@@ -17042,6 +17510,9 @@
    "runtime": "shared",
    "entry": false,
    "imports": [
+    {
+     "path": "lib/cms/public-data.ts"
+    },
     {
      "path": "lib/cms/records.ts"
     },
@@ -17669,6 +18140,9 @@
      "path": "lib/cms/homepage/page.ts"
     },
     {
+     "path": "lib/cms/public-data.ts"
+    },
+    {
      "path": "lib/cms/site-pages/registry.ts"
     }
    ],
@@ -17838,8 +18312,11 @@
     }
    ],
    "importedBy": [
+    "lib/cms/cloudinary-direct.ts",
+    "lib/cms/media-service.ts",
     "lib/cms/storage.ts",
     "scripts/migrate-media-to-cloudinary.mts",
+    "scripts/test-cloudinary-direct.mts",
     "scripts/test-cloudinary-live.mts",
     "scripts/test-cloudinary-storage.mts"
    ],
@@ -17858,8 +18335,9 @@
     }
    ],
    "importedBy": [
-    "app/api/admin/media/[id]/route.ts",
     "app/api/admin/media/route.ts",
+    "app/api/admin/media/upload-authorization/route.ts",
+    "lib/cms/media-service.ts",
     "scripts/test-cloudinary-live.mts",
     "scripts/test-cloudinary-storage.mts"
    ],
@@ -17881,6 +18359,9 @@
     },
     {
      "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/public-data.ts"
     },
     {
      "path": "lib/cms/validation.ts"
@@ -17906,6 +18387,46 @@
     "app/api/admin/universities/route.ts",
     "components/cms/records/UniversityPageBuilderClient.tsx",
     "scripts/import-samara-university-draft.mjs"
+   ],
+   "packages": []
+  },
+  "lib/cms/university-verification-core.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "components/cms/records/UniversityPageBuilderClient.tsx",
+    "components/cms/records/UniversitySectionSettings.tsx",
+    "components/universities/inheritedContent.ts",
+    "components/universities/universityName.ts",
+    "lib/cms/university-verification.ts",
+    "scripts/test-university-verification.mts"
+   ],
+   "packages": []
+  },
+  "lib/cms/university-verification.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "components/universities/universityName.ts"
+    },
+    {
+     "path": "lib/cms/content-accuracy.ts"
+    },
+    {
+     "path": "lib/cms/university-verification-core.ts"
+    }
+   ],
+   "importedBy": [
+    "app/api/admin/universities/[id]/page/route.ts",
+    "components/cms/records/UniversityPageBuilderClient.tsx",
+    "components/cms/records/UniversitySectionSettings.tsx",
+    "scripts/test-university-verification.mts"
    ],
    "packages": []
   },
@@ -17946,7 +18467,8 @@
     "lib/cms/homepage/content.ts",
     "lib/cms/university-pages.ts",
     "lib/openapi/spec.ts",
-    "scripts/test-cloudinary-storage.mts"
+    "scripts/test-cloudinary-storage.mts",
+    "scripts/test-university-verification.mts"
    ],
    "packages": [
     "zod"
@@ -18317,6 +18839,9 @@
      "path": "lib/cms/blogs/seo.ts"
     },
     {
+     "path": "lib/cms/public-data.ts"
+    },
+    {
      "path": "lib/cms/records.ts"
     },
     {
@@ -18372,7 +18897,11 @@
    "kind": "config",
    "runtime": "node",
    "entry": true,
-   "imports": [],
+   "imports": [
+    {
+     "path": "lib/cms/cloudinary-url.ts"
+    }
+   ],
    "importedBy": [],
    "packages": [
     "next"
@@ -18546,6 +19075,26 @@
     "node:module"
    ]
   },
+  "scripts/lib/image-stub-hooks.mjs": {
+   "root": "scripts",
+   "kind": "module",
+   "runtime": "node",
+   "entry": false,
+   "imports": [],
+   "importedBy": [],
+   "packages": []
+  },
+  "scripts/lib/image-stub-register.mjs": {
+   "root": "scripts",
+   "kind": "module",
+   "runtime": "node",
+   "entry": false,
+   "imports": [],
+   "importedBy": [],
+   "packages": [
+    "node:module"
+   ]
+  },
   "scripts/lib/media-references.mts": {
    "root": "scripts",
    "kind": "module",
@@ -18571,6 +19120,7 @@
    "entry": false,
    "imports": [],
    "importedBy": [
+    "scripts/test-cloudinary-direct.mts",
     "scripts/test-cloudinary-media-api.mjs",
     "scripts/test-cloudinary-storage.mts"
    ],
@@ -18785,7 +19335,8 @@
    ],
    "importedBy": [],
    "packages": [
-    "node:child_process"
+    "node:child_process",
+    "postgres"
    ]
   },
   "scripts/navbar-baseline.mjs": {
@@ -19208,6 +19759,31 @@
     "node:assert/strict",
     "react",
     "react-dom/server"
+   ]
+  },
+  "scripts/test-cloudinary-direct.mts": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [
+    {
+     "path": "lib/cms/cloudinary-direct.ts",
+     "dynamic": true
+    },
+    {
+     "path": "lib/cms/storage-cloudinary.ts",
+     "dynamic": true
+    },
+    {
+     "path": "scripts/lib/mock-cloudinary.mjs"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "node:assert/strict",
+    "node:crypto",
+    "sharp"
    ]
   },
   "scripts/test-cloudinary-live.mts": {
@@ -20194,6 +20770,37 @@
     "/home/team-sam.jpg"
    ]
   },
+  "scripts/test-university-verification.mts": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [
+    {
+     "path": "components/universities/inheritedContent.ts"
+    },
+    {
+     "path": "components/universities/universityName.ts"
+    },
+    {
+     "path": "lib/cms/university-verification-core.ts"
+    },
+    {
+     "path": "lib/cms/university-verification.ts"
+    },
+    {
+     "path": "lib/cms/validation.ts"
+    },
+    {
+     "path": "types/types.ts",
+     "typeOnly": true
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "node:assert/strict"
+   ]
+  },
   "scripts/test-university-video-nav.mjs": {
    "root": "scripts",
    "kind": "script",
@@ -20366,7 +20973,8 @@
     "components/universities/inheritedContent.ts",
     "lib/cms/content.ts",
     "lib/cms/revalidate.ts",
-    "lib/constants.tsx"
+    "lib/constants.tsx",
+    "scripts/test-university-verification.mts"
    ],
    "packages": []
   }

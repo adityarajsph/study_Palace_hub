@@ -19,7 +19,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Extension } from '@tiptap/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link2, Trash2, Bold, Italic } from 'lucide-react';
 import HyperlinkModal, { HyperlinkData } from './HyperlinkModal';
 import { loadContent, jsonToHtml } from '@/lib/cms/blogs/rich-text-json';
@@ -49,13 +49,24 @@ const FontSize = Extension.create({
   },
   addCommands() {
     return {
-      setFontSize: (fontSize: string) => ({ commands }: any) => {
+      setFontSize: (fontSize: string) => ({ commands }: MarkCommandProps) => {
         return commands.setMark('textStyle', { fontSize });
       },
-      unsetFontSize: () => ({ commands }: any) => commands.unsetMark('textStyle'),
+      unsetFontSize: () => ({ commands }: MarkCommandProps) => commands.unsetMark('textStyle'),
     };
   },
 });
+
+/** Subset of the Tiptap command props used by the FontSize extension. */
+type MarkCommandProps = {
+  commands: {
+    setMark: (name: string, attributes?: Record<string, unknown>) => boolean;
+    unsetMark: (name: string) => boolean;
+  };
+};
+
+/** No external store: useSyncExternalStore is used only to know whether we are past hydration. */
+const subscribeNoop = () => () => {};
 
 interface RichTextEditorV2Props {
   label: string;
@@ -77,7 +88,8 @@ export default function RichTextEditorV2({
   const [showHyperlinkModal, setShowHyperlinkModal] = useState(false);
   const [hyperlinkMode, setHyperlinkMode] = useState<'insert' | 'edit'>('insert');
   const [currentSelection, setCurrentSelection] = useState('');
-  const [mounted, setMounted] = useState(false);
+  // false during SSR and hydration, true on the client afterwards (no setState in an effect).
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -112,10 +124,6 @@ export default function RichTextEditorV2({
       }
     },
   });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (editor && mounted && value) {

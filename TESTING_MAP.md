@@ -37,7 +37,7 @@ Generated 2026-11-18 from `package.json` + `scripts/AGENT_CONTEXT.md` + guard so
 | Script | File | Purpose |
 |---|---|---|
 | `test:db:setup` | `scripts/setup-test-db.mjs` | Create `_test` DB copy + marker table + `.env.test`; needs local `pg_dump`/`psql`; disables copied admin logins |
-| `test:db:migrate` | `scripts/migrate-test-db.mjs` | `drizzle-kit migrate` against test DB, under the lock |
+| `test:db:migrate` | `scripts/migrate-test-db.mjs` | `drizzle-kit migrate` against test DB, under the lock. Needs `TEST_MIGRATOR_DATABASE_URL` (DDL-capable credential for the same `*_test` DB); the app role's `TEST_DATABASE_URL` is used only for the marker check and lock |
 | `test:server` | `scripts/start-test-server.mjs` | Isolated dev server :3200; preserves/restores `next-env.d.ts`; accepts `TEST_NEXT_DIST_DIR` |
 | `test:db:cleanup` | `scripts/cleanup-test-db.mjs` | Removes ONLY QA leftovers (`@test.invalid` admins, `test-*`/`e2e-*`/`zz-test-probe-*` universities, probe countries, their media/uploads); seeded data untouched |
 | `test:safety` | `scripts/test-safety-guards.mjs` | Verifies the guards refuse unsafe URLs + live lock serialization |
@@ -69,8 +69,8 @@ secret to match the server.
 | `test:blog-browser` | `test-blog-browser.mjs` | Blog UI (imports test-blog-workspace) | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test` / `test:country-posts` | `test-country-post-publishing.mjs` | Country posts lifecycle | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test:university-builder` | `test-university-page-builder.mjs` | University schema/page-data independence | unit | — | — | — |
-| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, 16 sections (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
-| `test:university-browser` | `test-university-browser.mjs` | University dashboard | browser | ✅ | ✅ | same |
+| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, verification grant/revoke/audit/rollback, publication review gate and canonical root redirects (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
+| `test:university-browser` | `test-university-browser.mjs` | University dashboard, inherited verification workflow, preview/public output and 10 responsive widths | browser | ✅ | ✅ | same |
 | `test:kazan-legacy-browser` | `test-kazan-legacy-browser.mjs` | Kazan legacy page (leaves draft) | browser | ✅ | ✅ | same |
 | `test:samara-draft-browser` (+`:safe`) | `test-samara-draft-browser.mjs` / `run-samara-browser-with-restore.mjs` | Samara draft (safe variant snapshots/restores rows) | browser | ✅ | ✅ | + `STUDYPALACE_TEST_LOCK_HELD_BY_PARENT` |
 | `test:cms-ordering` | `test-cms-country-ordering.mjs` | Ordering, deletion compaction, lock serialization | DB | ✅ | — | `TEST_DATABASE_URL` |

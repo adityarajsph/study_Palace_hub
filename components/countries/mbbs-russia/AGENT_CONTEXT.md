@@ -174,10 +174,10 @@ Route composition (`app/(site)/countries/mbbs-in-russia/page.tsx`, rendered top-
 
 ### `stepSection.tsx`
 
-[stepSection.tsx]: Dark "Documents Required For Samara State Medical University" band with a round logo badge and a **scrollable** column of four admission-process `InfoCard`s.
+[stepSection.tsx]: Dark admission-process band (Figma layout): the existing photo on the left with a navy overlay and the SPH logo badge; on the right the gradient heading and every configured admission-process `InfoCard` stacked inside one white rounded container (no inner scroller). Heading and steps come from CMS (`admission`) or the built-in Russia fallback.
 
 - **Runtime:** server component (no `"use client"`, no hooks). Default export is named `AdmissionProcess` (not `StepSection`).
-- **Purpose:** Seventh section of the Russia page — restates the SSMU document checklist heading and walks through the 4 admission steps (01 research/apply → 04 post-admission support) in a fixed-height scroller.
+- **Purpose:** Seventh section of the Russia page — restates the SSMU document checklist heading and walks through the admission steps in order (the number of steps is not fixed; all render, stacked vertically).
 - **Props:** none.
 - **State & effects:** none.
 - **Handlers / functions:** none; `dumyData.map((card, i) => …)` keyed by index.
@@ -192,7 +192,7 @@ Route composition (`app/(site)/countries/mbbs-in-russia/page.tsx`, rendered top-
   - Logo badge: `relative z-10 left-5 top-5 h-20 w-20 rounded-full bg-white ring-2 ring-white/30 overflow-y-hidden` rendering `image1` with `object-cover`.
   - Body grid `grid grid-cols-1 md:grid-cols-2 p-10 sm:p-14 sm:pt-10 lg:p-16`; the left column (`className="col-span1 …"` — the typo is harmless, it never had a number) is an empty spacer, the copy lives in the second column.
   - Heading `#ssmu-documents-heading` (`26/30/34/36px`, Hanken Grotesk) with the standard green→blue gradient clipped to text, preceded by a 5px `bg-[#0B8A3D]` bar.
-  - **Scroll area (currently line 80) — do not reintroduce centring:** it is `bg-white rounded-lg shadow-md p-4 sm:p-6 lg:p-8 mt-6 md:mt-0 w-full md:max-w-[560px] gap-4 flex flex-col items-stretch justify-start max-h-[46vh] min-h-[280px] sm:max-h-[40vh] lg:max-h-[30vh] lg:min-h-[260px] overflow-y-auto [scrollbar-gutter:stable]`.
+  - **Step container:** `bg-white rounded-2xl shadow-lg p-4 sm:p-6 w-full max-w-xl flex flex-col gap-4` — no inner scroll, no height caps. Layout is `lg:grid-cols-[minmax(0,42%)_1fr]` (photo panel left, content right); single column below `lg`.
     - It previously used `items-center justify-center` + `overflow-y-scroll`, which centred the overflowing column so card 01 rendered ~215px **above** the panel at 1440 (≈325px at 375) and could never be scrolled to; and `md:w-full` made it 656px wide so the four cards nearly fit and the scroll affordance was invisible. `justify-start` + `items-stretch` + the `max-w-[560px]` cap is what makes every card reachable.
     - The section previously carried `max-h-[70vh]!` and `overflow-y-hidden`; those clipped the panel itself on short viewports (< ~700px tall) and have been removed. Keep only `min-h-[50vh]!`.
     - The height cap tracks card height rather than being a flat `30vh`: cards are ~250–300px tall on phones but ~170px on desktop, so the cap is `46vh`/`40vh` below/above `lg` (measured 368 / 320 / 260px at an 800px-tall viewport) with `min-h` 280/280/260. One whole card is always visible; scrollHeight runs 788–1082px, so 3–7 cards' worth of content is reachable.
@@ -270,7 +270,7 @@ Route composition (`app/(site)/countries/mbbs-in-russia/page.tsx`, rendered top-
 
 ### `stepSection.tsx`
 - Runtime: shared · Kind: module
-- Dependencies: `components/ui/infoCard.tsx`, `lib/constants.tsx`
+- Dependencies: `components/ui/infoCard.tsx` (type), `lib/constants.tsx`
 - Packages: `next/image`
 - Consumers (4): `components/cms/previewSection.tsx`, `components/countries/CountryEntryPage.tsx`, `components/countries/CountryLandingPage.tsx`, `components/countries/CountryRoute.tsx`
 - Assets: `/countries/logo.jpg`, `/home/blog-graduation.jpg`

@@ -99,6 +99,120 @@ try {
     await request(`/mbbs-abroad/${russia.slug}/${slug}`,'GET',undefined,404);
   }
   const [a,b]=universityIds, [body,bodyB]=bodies;
+  const verificationName=`Verification Fixture ${run}`, verificationSlug=`verification-${run}`;
+  fixtureSlugs.push(verificationSlug);
+  const verificationUniversity={name:verificationName,slug:verificationSlug,description:`Verification fixture ${run}`,featuredImage:images[0],logo:'',city:'Test city',establishedYear:2001,website:'https://example.edu'};
+  const verificationCreated=(await request('/api/admin/universities','POST',{...verificationUniversity,countryId:russia.id,published:false,sortOrder:0},201)).json.data;
+  const verificationId=verificationCreated.id;
+  universityIds.push(verificationId);
+  const verificationSectionId=randomUUID();
+  const sampleClaim={title:'Globally Recognized Degree',description:'Accredited by WHO, MCI/NMC, and UNESCO, allowing graduates to practice medicine globally after clearing the screening tests.'};
+  const secondSampleClaim={...sampleClaim,title:'Second inherited claim'};
+  const repeatedBenefit={title:`Repeated benefit ${run}`,description:`Identical benefit copy ${run}`};
+  let verificationBody={status:'draft',expectedVersion:0,contentSource:'inherited-legacy',university:verificationUniversity,seo:{title:verificationName,description:'',keywords:''},sections:[{id:verificationSectionId,type:'benefits',label:'Benefits',visible:true,data:{titleGreen:'Benefits of Studying MBBS in',titleBlue:verificationName,items:[repeatedBenefit,repeatedBenefit,sampleClaim,secondSampleClaim]}}]};
+  const verificationEndpoint=endpoint(verificationId);
+  async function saveVerification({status='draft',verification,reviewConfirmed,sections=verificationBody.sections}={},expected=200,auth=cookie) {
+    const payload={...verificationBody,status,sections,...(verification?{verification}:{}),...(reviewConfirmed!==undefined?{inheritedReviewConfirmed:reviewConfirmed}:{})};
+    const result=await request(verificationEndpoint,'PUT',payload,expected,auth);
+    if(result.json?.data?.version!==undefined){verificationBody.expectedVersion=result.json.data.version;verificationBody.sections=result.json.data.sections??sections;}
+    return result;
+  }
+  await request(verificationEndpoint,'PUT',verificationBody,200);
+  verificationBody.expectedVersion=1;
+  verificationBody.sections=(await read(verificationId)).sections;
+  const sampleSection=()=>verificationBody.sections.find(section=>section.id===verificationSectionId);
+  const sampleAt=(index)=>sampleSection().data.items[index];
+  const verificationAudit=async()=>db`select l.new_values from cms_audit_logs l join cms_pages p on p.id=l.entity_id where p.university_id=${verificationId} and l.action='university_page.verification_changed' order by l.created_at`;
+
+  const forged=structuredClone(verificationBody);
+  forged.sections[0].data.items[2].verified={universityId:verificationId,snapshot:'forged'};
+  const forgedSave=await request(verificationEndpoint,'PUT',forged,200);
+  verificationBody.expectedVersion=forgedSave.json.data.version;
+  verificationBody.sections=forgedSave.json.data.sections;
+  check('ordinary content saves discard forged verification marks',()=>assert.equal(sampleAt(2).verified,undefined));
+  const versionBeforeDenied=verificationBody.expectedVersion;
+  const unauthorizedGrant={grant:[{sectionId:verificationSectionId,itemIndex:2,item:sampleClaim}]};
+  await request(verificationEndpoint,'PUT',{...verificationBody,verification:unauthorizedGrant},401,'');
+  await request(verificationEndpoint,'PUT',{...verificationBody,verification:unauthorizedGrant},403,deniedCookie);
+  await request(verificationEndpoint,'PUT',{...verificationBody,verification:{grant:[{sectionId:'bad-id',itemIndex:2,item:sampleClaim}]}},400);
+  const afterDenied=await read(verificationId);
+  const auditAfterDenied=await verificationAudit();
+  check('unauthorized and invalid verification attempts leave draft version and audit log unchanged',()=>{
+    assert.equal(afterDenied.version,versionBeforeDenied);
+    assert.equal(auditAfterDenied.length,0);
+  });
+
+  const firstGrant=await saveVerification({verification:{grant:[{sectionId:verificationSectionId,itemIndex:2,item:sampleClaim}]}});
+  const grantedItem=sampleAt(2);
+  const grantAudit=await verificationAudit();
+  check('valid grant is stored for this university and audited',()=>{
+    assert.equal(firstGrant.json.data.sections[0].data.items[2].verified.universityId,verificationId);
+    assert.equal(grantAudit.length,1);
+    assert.deepEqual(grantAudit[0].new_values.granted,[`${verificationSectionId}#2`]);
+  });
+  await saveVerification({status:'published',reviewConfirmed:true});
+  const verifiedPublic=(await request(`/${verificationSlug}`)).text;
+  check('authorized publication renders verified sample content and both identical benefit cards',()=>{
+    assert.ok(verifiedPublic.includes(sampleClaim.description));
+    assert.ok((verifiedPublic.match(new RegExp(`Identical benefit copy ${run}`,'g'))??[]).length>=2);
+  });
+
+  bodyB.sections.push({id:randomUUID(),type:'benefits',label:'Benefits',visible:true,data:{items:[grantedItem]}});
+  const copiedPage=await save(b,bodyB);
+  bodyB.sections=copiedPage.sections;
+  check('copying verified content to another university does not carry its mark',()=>assert.equal(copiedPage.sections.find(section=>section.type==='benefits').data.items[0].verified,undefined));
+  const copiedSection=bodyB.sections.find(section=>section.type==='benefits');
+  const copiedClaim={...grantedItem}; delete copiedClaim.verified;
+  const beforeWrongPageGrant=await read(b);
+  await request(endpoint(b),'PUT',{...bodyB,status:'draft',verification:{grant:[{sectionId:copiedSection.id,itemIndex:0,item:copiedClaim}]}},400);
+  const afterWrongPageGrant=await read(b);
+  check('verification grant is refused on an ordinary non-inherited university page',()=>{
+    assert.equal(afterWrongPageGrant.version,beforeWrongPageGrant.version);
+    assert.equal(afterWrongPageGrant.sections.find(section=>section.type==='benefits').data.items[0].verified,undefined);
+  });
+
+  const stableVersion=verificationBody.expectedVersion;
+  const beforeFailedAudit=(await verificationAudit()).length;
+  await saveVerification({verification:{grant:[
+    {sectionId:verificationSectionId,itemIndex:3,item:secondSampleClaim},
+    {sectionId:verificationSectionId,itemIndex:39,item:sampleClaim},
+  ]}},400);
+  const afterFailedGrant=await read(verificationId);
+  const auditAfterFailedGrant=await verificationAudit();
+  check('failed multi-item grant rolls back earlier item and creates no audit/version',()=>{
+    assert.equal(afterFailedGrant.version,stableVersion);
+    assert.equal(auditAfterFailedGrant.length,beforeFailedAudit);
+    assert.equal(afterFailedGrant.sections[0].data.items[3].verified,undefined);
+  });
+
+  await saveVerification({verification:{revoke:[{sectionId:verificationSectionId,itemIndex:2}]}});
+  const revokeAudit=await verificationAudit();
+  check('verification revocation removes the mark and creates the expected audit record',()=>{
+    assert.equal(sampleAt(2).verified,undefined);
+    assert.deepEqual(revokeAudit.at(-1).new_values.revoked,[`${verificationSectionId}#2`]);
+  });
+  await saveVerification({status:'published',reviewConfirmed:true});
+  const revokedPublic=(await request(`/${verificationSlug}`)).text;
+  check('republishing after revocation hides the inherited sample claim',()=>assert.ok(!revokedPublic.includes(sampleClaim.description)));
+
+  await saveVerification({verification:{grant:[{sectionId:verificationSectionId,itemIndex:2,item:sampleClaim}]}});
+  verificationBody.sections=structuredClone(verificationBody.sections);
+  verificationBody.sections[0].data.items[2].description+=' Edited after review.';
+  await saveVerification();
+  check('editing previously verified text invalidates its mark',()=>assert.equal(sampleAt(2).verified,undefined));
+
+  const publishVersion=verificationBody.expectedVersion;
+  const publishDenied=await saveVerification({status:'published',reviewConfirmed:false},409);
+  check('inherited content still requires explicit review before publication',()=>{
+    assert.equal(publishDenied.json.error.reviewRequired,true);
+  });
+  assert.equal((await read(verificationId)).version,publishVersion,'refused publish must not create a version');
+  await saveVerification({status:'published',reviewConfirmed:true});
+  const verificationPublic=(await request(`/${verificationSlug}`)).text;
+  check('published verification fixture renders both identical cards and filters unverified sample claims',()=>{
+    assert.ok((verificationPublic.match(new RegExp(`Identical benefit copy ${run}`,'g'))??[]).length>=2,'both identical benefits must render');
+    assert.ok(!verificationPublic.includes(sampleClaim.description),`sample claim leaked into public HTML: ${verificationPublic.slice(Math.max(0,verificationPublic.indexOf(sampleClaim.description)-120),verificationPublic.indexOf(sampleClaim.description)+sampleClaim.description.length+120)}`);
+  });
   await request(endpoint(a),'PUT',{...body,status:'draft'},401,'');
   await request(endpoint(a),'PUT',{...body,status:'draft'},403,deniedCookie);
   await request(endpoint(a),'PUT',{...body,status:'draft'},403,cookie,'https://invalid.example');
@@ -109,7 +223,15 @@ try {
   await request(`/api/admin/media/${mediaIds[0]}`,'DELETE',undefined,409);
   body.sections=body.sections.filter(s=>s.label!=='Duplicate');
   await save(a,body,'published');
-  let html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  const legacyUrl=`/mbbs-abroad/${russia.slug}/${body.university.slug}`;
+  const legacyRedirect=await request(legacyUrl,'GET',undefined,308);
+  check('legacy university URL permanently redirects to its canonical root URL',()=>{
+    const location=legacyRedirect.response.headers.get('location');
+    assert.ok(location, 'redirect includes a Location header');
+    console.log(`   Location: ${location}`);
+    assert.equal(new URL(location,base).pathname,`/${body.university.slug}`);
+  });
+  let html=(await request(`/${body.university.slug}`)).text;
   check('published page renders ordered Hero and editable accreditation, faculty, events, fees and FAQ',()=>{for(const value of [body.university.name,`Hero marker 0 ${run}`,body.university.description,'Apply 0',`Body 0 ${run}`,`Accreditation 0`,`Professor 0`,`Faculty bio 0 ${run}`,`Event 0`,`Event copy 0 ${run}`,'2026-11-12','Tuition 0',`Answer 0 ${run}`,images[0]])assert.ok(html.includes(value),value);assert.ok(html.indexOf(`Hero marker 0 ${run}`)>html.indexOf(`Introduction 0`));});
   const persisted=await db`select s.id,s.content,s.sort_order from cms_sections s join cms_pages p on p.id=s.page_id where p.university_id=${a} order by s.sort_order`;
   assert.deepEqual(persisted.map(s=>s.id),body.sections.map(s=>s.id));
@@ -122,24 +244,24 @@ try {
   checks.push('university B unchanged after A text/images/fees/FAQ edits');
   const loadedA=await read(a); assert.deepEqual(loadedA.sections,body.sections); assert.equal(loadedA.university.featuredImage,images[2]);
   await request(`/api/admin/media/${mediaIds[2]}`,'DELETE',undefined,409);
-  html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  html=(await request(`/${body.university.slug}`)).text;
   check('published/draft isolation',()=>{assert.ok(html.includes(`Description 0 ${run}`));assert.ok(!html.includes(`Private revision ${run}`));assert.ok(!html.includes(images[2]));});
   await request(endpoint(a),'PUT',{...body,status:'draft',expectedVersion:0},409);
   const concurrency=await Promise.all([1,2].map(()=>fetch(base+endpoint(a),{method:'PUT',headers:{cookie,origin:base,'Content-Type':'application/json'},body:JSON.stringify({...body,status:'draft'})})));
   check('concurrent saves have exactly one winner',()=>assert.deepEqual(concurrency.map(r=>r.status).sort(),[200,409]));
   body.expectedVersion=(await read(a)).version;
   await save(a,body,'published');
-  html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  html=(await request(`/${body.university.slug}`)).text;
   check('publishing revision updates public content',()=>{assert.ok(html.includes(`Private revision ${run}`));assert.ok(html.includes('Revised apply'));assert.ok(html.includes('9999'));assert.ok(html.includes(images[2]));});
   const heroIndex=body.sections.findIndex(section=>section.type==='hero');
   const [heroSection]=body.sections.splice(heroIndex,1); body.sections.unshift(heroSection);
   const duplicateHero={...structuredClone(heroSection),id:randomUUID(),label:'Extra Hero'};
   await request(endpoint(a),'PUT',{...body,status:'draft',sections:[...body.sections,duplicateHero]},400);
   await save(a,body,'draft');
-  html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  html=(await request(`/${body.university.slug}`)).text;
   assert.ok(html.indexOf(`Hero marker 0 ${run}`)>html.indexOf('Introduction 0'),'Draft Hero reorder must remain private');
   await save(a,body,'published');
-  html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  html=(await request(`/${body.university.slug}`)).text;
   check('moving Hero back updates the public order and duplicate Hero is rejected',()=>{assert.ok(html.indexOf(`Hero marker 0 ${run}`)<html.indexOf('Introduction 0'));});
   await save(a,body,'unpublished');
   await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`,'GET',undefined,404);
@@ -147,16 +269,18 @@ try {
   check('unpublish preserves hero action and content',()=>{assert.equal(unpublished.university.heroButtonText,body.university.heroButtonText);assert.deepEqual(unpublished.sections,body.sections);});
   const [afterUnpublish]=await db`select u.published, p.status from universities u join cms_pages p on p.university_id=u.id where u.id=${a}`;
   const listing=(await request(`/api/content/countries/${russia.slug}/universities`)).json.data;
-  const legacyRoute=await request(`/universities/${body.university.slug}`);
+  const legacyRoute=await request(`/universities/${body.university.slug}`,'GET',undefined,308);
+  const canonicalRoute=await request(`/${body.university.slug}`);
   check('unpublishing the CMS page keeps the university published and listed',()=>{
     assert.equal(afterUnpublish.status,'draft');
     assert.equal(afterUnpublish.published,true,'canonical university visibility must not change');
     assert.ok(listing.some(row=>row.id===a),'university must stay in the public listing API');
-    assert.ok(legacyRoute.text.includes(body.university.name),'standard university route must still render');
+    assert.equal(new URL(legacyRoute.response.headers.get('location'),base).pathname,`/${body.university.slug}`,'legacy university route redirects to its canonical root URL');
+    assert.ok(canonicalRoute.text.includes(body.university.name),'canonical university route must still render');
   });
   body.sections.find(s=>s.type==='faq').data.faqs=[];
   await save(a,body,'published');
-  html=(await request(`/mbbs-abroad/${russia.slug}/${body.university.slug}`)).text;
+  html=(await request(`/${body.university.slug}`)).text;
   check('removing FAQ entries does not restore shared sample answers',()=>assert.ok(!html.includes('What are the basic eligibility criteria for studying MBBS abroad?')));
   // Every successful save writes one audit entry (same transaction); refused saves (409/400) write none.
   const audit=await db`select l.action,l.admin_id,l.new_values,l.entity_id from cms_audit_logs l join cms_pages p on p.id=l.entity_id where p.university_id=${a} and l.entity_type='cms_university_page' order by l.created_at`;
@@ -195,7 +319,7 @@ try {
   const savedB=await save(b,bodyB);
   assert.deepEqual(savedB.sections,bodyB.sections,'legacy sub-section fields persist after reload');
   await save(b,bodyB,'published');
-  const htmlB=(await request(`/mbbs-abroad/${russia.slug}/${bodyB.university.slug}`)).text;
+  const htmlB=(await request(`/${bodyB.university.slug}`)).text;
   const hasImage=(url)=>htmlB.includes(url)||htmlB.includes(encodeURIComponent(url));
   check('legacy sub-sections (badge, mess, pathways, video, training, footer, headings, photos) render from CMS data',()=>{
     for(const value of [`Badge ${run}`,`Badge text ${run}`,`Document ${run}`,`Documents alt ${run}`,`Admission alt ${run}`,`Mess point ${run}`,`Mess alt ${run}`,`Room ${run}`,`FMGE quote ${run}`,`Pathways ${run}`,`Pathway paragraph ${run}`,`Standards ${run}`,`Video title ${run}`,`Video badge ${run}`,`Watch label ${run}`,`Training ${run}`,`Training intro ${run}`,`Lab highlight ${run}`,`Training alt ${run}`,`Testimonials heading ${run}`,`Testimonials intro ${run}`,`FAQ heading ${run}`,'href="#free-counselling"'])assert.ok(htmlB.includes(value),value);

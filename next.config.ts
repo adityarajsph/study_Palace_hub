@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { cloudinaryApiOrigin } from "./lib/cms/cloudinary-url";
 
 function cmsStorageImagePattern() {
   const base = process.env.CMS_S3_PUBLIC_BASE_URL;
@@ -17,6 +18,8 @@ function cmsStorageImagePattern() {
  * configured, so already-stored Cloudinary images keep rendering if the upload driver is later switched.
  */
 const cloudinaryCloud = /^[a-z0-9_-]{1,64}$/i.test(process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? "") ? process.env.CLOUDINARY_CLOUD_NAME!.trim() : undefined;
+/** Admin screens upload straight to Cloudinary (signed, lib/cms/cloudinary-direct.ts): only then may connect-src name its API origin. */
+const cloudinaryDirectUploads = process.env.CMS_STORAGE_DRIVER === "cloudinary" && Boolean(cloudinaryCloud);
 const cloudinaryImagePattern = cloudinaryCloud
   ? { protocol: "https" as const, hostname: "res.cloudinary.com", port: "", pathname: `/${cloudinaryCloud}/image/upload/**` }
   : undefined;
@@ -40,10 +43,11 @@ const httpsSite = process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ?? fa
  *    #isSafeCountryImage: Unsplash, flagcdn, Figma, the S3 public base, this account's Cloudinary image path)
  *    and YouTube still images;
  *  - fonts/styles: Google Fonts (app/globals.css @import);
- *  - frames: the embed hosts the CMS accepts (YouTube, youtube-nocookie, Vimeo player);
+ *  - frames: the embed hosts the CMS accepts (YouTube, youtube-nocookie, Vimeo player) and the About Us Google
+ *    Maps embed (components/about-us/LocationMap.tsx: maps.google.com, which redirects to www.google.com/maps/embed);
  *  - connections: this site only (development adds the hot-reload websocket and eval).
  */
-function contentSecurityPolicy(frameAncestors: "'self'" | "'none'") {
+function contentSecurityPolicy(frameAncestors: "'self'" | "'none'", adminUploads = false) {
   const storage = originOf(process.env.CMS_S3_PUBLIC_BASE_URL);
   const directives = [
     "default-src 'self'",
@@ -52,8 +56,8 @@ function contentSecurityPolicy(frameAncestors: "'self'" | "'none'") {
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: https://images.unsplash.com https://flagcdn.com https://www.figma.com https://img.youtube.com https://i.ytimg.com${storage ? ` ${storage}` : ""}${cloudinaryCloud ? ` https://res.cloudinary.com/${cloudinaryCloud}/image/upload/` : ""}`,
     "media-src 'self'",
-    "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://maps.google.com https://www.google.com/maps/embed",
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}${adminUploads && cloudinaryDirectUploads ? ` ${cloudinaryApiOrigin()}` : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -85,7 +89,7 @@ const SITE_SECURITY_HEADERS = [
  */
 const ADMIN_SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'", true) },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "same-origin" },
 ];

@@ -1,10 +1,11 @@
 import { publishedSections } from "@/lib/cms/homepage/page";
 import type { HomeSection } from "@/lib/cms/homepage/content";
 import { sitePage, sitePageSlug, sitePageTypes } from "@/lib/cms/site-pages/registry";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 /**
  * Published CMS sections of a Website Page, or null when the page has no published version (the
- * original built-in page is shown). Never throws: a database problem falls back to the original page.
+ * original built-in page is shown). A database error throws (lib/cms/public-data.ts) instead of showing the original page.
  */
 export async function getPublishedSitePage(key: string): Promise<HomeSection[] | null> {
   const page = sitePage(key);
@@ -13,8 +14,7 @@ export async function getPublishedSitePage(key: string): Promise<HomeSection[] |
     const sections = await publishedSections(sitePageSlug(key), new Set(sitePageTypes(page)));
     return sections && sections.some((section) => section.visible) ? sections : null;
   } catch (error) {
-    console.error("getPublishedSitePage failed", key, error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure(`getPublishedSitePage(${key})`, error);
   }
 }
 

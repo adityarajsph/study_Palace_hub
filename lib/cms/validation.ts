@@ -345,8 +345,10 @@ const universityPageItemSchema = z.object({
   href: z.string().max(1_000).refine(isSafePageLink).optional(),
   icon: z.enum(UNIVERSITY_ITEM_ICONS).optional(),
   date: z.string().max(120).optional(),
-  /** MBBS duration stages: the large duration figure, e.g. "5 YEARS". */
+  /** MBBS duration stages: the large duration figure, e.g. "5 YEARS". Server-owned: accepted, then recomputed on save. */
   duration: z.string().max(120).optional(),
+  /** "Reviewed and verified" mark. Ignored on input: only the server issues it (see lib/cms/university-verification.ts). */
+  verified: z.unknown().optional(),
 }).strict();
 export type UniversityPageItem = z.infer<typeof universityPageItemSchema>;
 
@@ -405,6 +407,11 @@ export const universityPageSaveSchema = z.object({
   contentSource: z.enum(["inherited-legacy"]).nullable().optional(),
   /** Publishing inherited or flagged content requires this explicit administrator confirmation. */
   inheritedReviewConfirmed: z.boolean().optional(),
+  /** Explicit verification requests for inherited sample claims (the only way a verification mark is set or removed). */
+  verification: z.object({
+    grant: z.array(z.object({ sectionId: z.uuid(), itemIndex: z.number().int().min(0).max(39), item: z.record(z.string(), z.unknown()) }).strict()).max(100).optional(),
+    revoke: z.array(z.object({ sectionId: z.uuid(), itemIndex: z.number().int().min(0).max(39) }).strict()).max(100).optional(),
+  }).strict().optional(),
   university: z.object({
     name: z.string().trim().min(1).max(200),
     slug: slugSchema,

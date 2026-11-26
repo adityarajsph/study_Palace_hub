@@ -57,17 +57,19 @@ export default function DurationSection({
                 </h2>
 
                 <div className="mx-auto mt-10 flex max-w-3xl flex-col overflow-hidden rounded-xl ring-1 ring-white/60 shadow-[0_14px_24px_rgba(15,35,65,0.2)] sm:flex-row">
-                    <div className="flex min-h-56 w-full flex-col justify-center bg-[linear-gradient(135deg,#078d4d_0%,#07926b_34%,#2d63f2_100%)] px-7 py-7 text-white sm:min-h-64 sm:w-[34%] sm:px-6">
-                        <p className="text-xs font-medium sm:text-sm">{totalLabel}</p>
-                        <div className="mt-1 flex items-end gap-3">
-                            <span className="text-8xl font-light leading-none tracking-tight sm:text-9xl">
-                                {totalDuration}
-                            </span>
-                            <span className="mb-2 text-sm sm:text-base">{totalUnit}</span>
-                        </div>
+                    <div className="relative flex min-h-56 w-full flex-col overflow-hidden bg-[linear-gradient(135deg,#078d4d_0%,#07926b_34%,#2d63f2_100%)] px-7 py-7 text-white sm:min-h-72 sm:w-[32%] sm:px-6">
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:18px_18px]"
+                        />
+                        <p className="relative text-xs font-medium sm:text-sm">{totalLabel}</p>
+                        <span className="relative my-auto self-center text-8xl font-light leading-none tracking-tight sm:text-9xl">
+                            {totalDuration}
+                        </span>
+                        <span className="relative self-end text-sm sm:text-base">{totalUnit}</span>
                     </div>
 
-                    <div className="w-full bg-[linear-gradient(135deg,#171b2b_0%,#111522_52%,#0c1020_100%)] px-5 py-5 text-white sm:w-[66%] sm:px-7 sm:py-6">
+                    <div className="w-full bg-[linear-gradient(135deg,#171b2b_0%,#111522_52%,#0c1020_100%)] px-5 py-5 text-white sm:w-[68%] sm:px-7 sm:py-6">
                         <h3 className="max-w-md font-serif text-base font-semibold leading-tight sm:text-lg">
                             {cardTitle}
                         </h3>
@@ -101,7 +103,7 @@ export default function DurationSection({
                                             {stage.title}
                                         </p>
                                     </div>
-                                    <p className="text-right text-[8px] text-slate-300">
+                                    <p className="text-right text-[9px] font-semibold text-white">
                                         {stage.label}
                                     </p>
                                 </div>

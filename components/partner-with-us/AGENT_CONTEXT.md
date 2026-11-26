@@ -212,6 +212,7 @@ Route composition (`app/(site)/about-us/partner-with-us/page.tsx`, page backgrou
 - Dependencies: `components/ui/Button.tsx`, `components/ui/OptionalImage.tsx`
 - Packages: `react`
 - Consumers (2): `app/(site)/about-us/partner-with-us/page.tsx`, `components/site-pages/SitePageRenderer.tsx`
+- Assets: `/home/partner/logo-eeu.png`, `/home/partner/logo-ibsu.png`, `/home/partner/logo-kbsu.png`, `/home/partner/logo-novosibirsk.png`, `/home/partner/logo-samara.png`, `/home/partner/logo-ural.png`
 
 ### `PartnerBenefits.tsx`
 - Runtime: shared · Kind: module

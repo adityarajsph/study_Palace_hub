@@ -36,7 +36,7 @@ export default async function ServicesPage() {
       {/* ── Services intro: the shared DropCapIntro component renders exactly the markup the CMS
           publish path (SitePageRenderer › services-intro) uses, so an unedited publish reproduces
           the original page byte-for-byte — the previous inline copy had drifted from it. ── */}
-      <DropCapIntro {...SERVICES_INTRO_DEFAULTS} />
+      <DropCapIntro {...SERVICES_INTRO_DEFAULTS} titleAlign="center" eyebrow="How We Help?" bodyClassName="max-w-4xl mx-auto text-center [&_p]:text-sm md:[&_p]:text-base" />
       <ServicesGrid />
       {/* ── Admission Process timeline ── */}
       <AdmissionProcess />

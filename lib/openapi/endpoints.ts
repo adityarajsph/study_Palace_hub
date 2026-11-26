@@ -876,7 +876,7 @@ export const ENDPOINTS: EndpointOp[] = [
     responses: std([200, "{ data: updated row }"], "cms.media.write", [R400, R404, [500, "Unable to update media details"]]),
   },
   {
-    m: "DELETE", path: "/api/admin/media/{id}", tag: "Media Library", summary: "Delete media (blocked while referenced by any CMS content; removes thumbnail/original variants).",
+    m: "DELETE", path: "/api/admin/media/{id}", tag: "Media Library", summary: "Move media to the Trash (blocked while referenced by any CMS content). Storage is removed only by the permanent-delete action (POST /api/admin/media/{id}/purge).",
     auth: "session", permission: "cms.media.write",
     pathParams: [P("id", "Media id", UUID)],
     responses: std([200, "{ success: true }"], "cms.media.write", [R404, [409, "Media is still referenced by CMS content"], [500, "Delete failed (storage cleanup issue)"]]),

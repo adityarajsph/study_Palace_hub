@@ -4,8 +4,8 @@
 // mock credentials override .env.local, so no request reaches Cloudinary. The development server is never touched.
 //
 // Always run: unauthorized/CSRF/permission rejection, invalid files, storage failure cleanup.
-// Success-path checks (cms_media rows with storage_provider = 'cloudinary') need migration
-// 0015_cms_media_cloudinary_provider applied to the test database; until then they are reported BLOCKED (not passed),
+// Success-path checks (cms_media rows with storage_provider = 'cloudinary') need migrations 0015 and 0016 applied to the
+// test database; until then they are reported BLOCKED (not passed),
 // and an upload must fail safely with every Cloudinary file removed again.
 // Every created row, mock asset and temporary admin is removed at the end (also on failure).
 //   npm run test:cloudinary-media-api
@@ -92,11 +92,12 @@ try {
   server = await startServer();
   await assertServerUsesTestDatabase(db, base);
   const [{ def }] = await db`select pg_get_constraintdef(oid) def from pg_constraint where conname = 'cms_media_storage_provider_check'`;
-  const migrated = def.includes("cloudinary");
-  console.log(`cms_media_storage_provider_check ${migrated ? "includes" : "does NOT include"} 'cloudinary' (migration 0015 ${migrated ? "applied" : "not applied"} to the test database)`);
+  // The full-CMS checks need 0015 (Cloudinary provider) AND 0016 (media status, upload intents, rate limits, permissions).
+  const [{ has16 }] = await db`select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'cms_media' and column_name = 'status') as has16`;
+  const migrated = def.includes("cloudinary") && has16;
+  console.log(`cms_media migrations: 0015 ${def.includes("cloudinary") ? "applied" : "NOT applied"}; 0016 ${has16 ? "applied" : "NOT applied"} (test database)`);
 
   const admin = await createTempAdmin(db); adminIds.push(admin.id);
-  const leadsOnly = await createTempAdmin(db, { role: "lead_manager" }); adminIds.push(leadsOnly.id);
   api = await apiLogin(base, admin);
   const photo = await photoPng(1600, 1000);
 
@@ -116,12 +117,15 @@ try {
     assert.equal(mock.requests.length, before);
   });
 
-  await check("C3 admin without cms.media.write rejected (403)", async () => {
+  // Single-admin CMS: every active admin has full media access, so the gate is the session itself.
+  await check("C3 a signed-in session whose admin account is deactivated is denied (401); no storage call", async () => {
     const before = mock.requests.length;
-    const limited = await apiLogin(base, leadsOnly);
-    const response = await upload(limited, "a.png", "image/png", photo);
-    await limited.dispose();
-    assert.equal(response.status, 403);
+    const temp = await createTempAdmin(db); adminIds.push(temp.id);
+    const session = await apiLogin(base, temp);
+    await db`update admin_users set is_active = false where id = ${temp.id}`;
+    const response = await upload(session, "a.png", "image/png", photo);
+    await session.dispose();
+    assert.equal(response.status, 401);
     assert.equal(mock.requests.length, before);
   });
 
@@ -161,9 +165,13 @@ try {
       for (const publicId of ids) assert.ok(requests.some((request) => request.action === "destroy" && request.fields.public_id === publicId), `${publicId} destroyed`);
       assert.deepEqual(ourAssets(), []);
     });
-    for (const name of ["C7 successful upload + cms_media metadata", "C8 Media Library / MediaPicker listing and rendering", "C9 PDF upload", "C10 referenced-media deletion protection",
-      "C11 image replacement", "C12 delete failure keeps the record", "C13 deletion of image, thumbnail and private original"]) {
-      blocked(name, "migration 0015_cms_media_cloudinary_provider is not applied to the test database (needs the database owner)");
+    for (const name of ["C7 successful upload + cms_media metadata", "C8 Media Library / MediaPicker listing and rendering",
+      "C9 PDF upload stored unchanged; Trash then purge", "C10 referenced-media Trash protection", "C11 replacement confirmation",
+      "C11b replacement rewrites references, old file kept", "C11c undo of a replacement", "C12 purge storage failure keeps the record; retry",
+      "C13 restore, trash, purge removes image/thumbnail/original", "C14 direct signed upload + registration + replay refused",
+      "C15 direct upload with wrong content refused; staging removed", "C16 intent ownership and unknown intents",
+      "C17 anonymous and cross-site authorisation refused"]) {
+      blocked(name, "migrations 0015 and 0016 are not applied to the test database (the test role cannot run DDL; needs the migrator credential)");
     }
   } else {
     let first;
@@ -177,6 +185,7 @@ try {
       assert.equal(row.storage_key, `image/upload/cms/${fileId}.webp`);
       assert.equal(row.file_name, `${fileId}.webp`);
       assert.match(row.file_url, new RegExp(`^https://res\\.cloudinary\\.com/${MOCK.cloud}/image/upload/v\\d+/cms/${fileId}\\.webp$`));
+      assert.equal(row.status, "active");
       assert.equal(row.mime_type, "image/webp");
       assert.equal(row.original_mime_type, "image/png");
       assert.equal(Number(row.original_size), photo.length);
@@ -187,10 +196,10 @@ try {
       assert.equal(row.optimization.thumbKey, `image/upload/cms/${fileId}-thumb.webp`);
       assert.match(row.optimization.thumbUrl, /^https:\/\/res\.cloudinary\.com\/mockcloud\/image\/upload\/v\d+\/cms\/[0-9a-f-]{36}-thumb\.webp$/);
       assert.equal(row.optimization.originalKey, `image/authenticated/cms-private/${fileId}-original.png`);
-      assert.ok(!JSON.stringify(row).includes("cms-private/") || !/https?:\/\/[^"]*cms-private/.test(JSON.stringify(row)), "no URL for the private original");
+      assert.ok(!/https?:\/\/[^"]*cms-private/.test(JSON.stringify(row)), "no URL for the private original");
       assert.ok(mock.assets.has(`image/authenticated/cms-private/${fileId}-original`));
       assert.equal(localFileExists(fileId), false, "nothing written to local disk");
-      const [audit] = await db`select action from cms_audit_logs where entity_id = ${first.id}`;
+      const [audit] = await db`select action from cms_audit_logs where entity_id = ${first.id} order by created_at limit 1`;
       assert.equal(audit?.action, "media.uploaded");
     });
 
@@ -210,7 +219,7 @@ try {
       const violations = [];
       page.on("console", (message) => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()); });
       await browserLogin(page, base, admin);
-      await page.goto(`${base}/admin/media`, { timeout: 180000 }); await hideDevOverlay(page);
+      await page.goto(`${base}/admin/dashboard/media`, { timeout: 180000 }); await hideDevOverlay(page);
       await page.getByPlaceholder(/search/i).first().fill(`photo-${run}`).catch(() => {});
       const image = page.locator(`img[src*="res.cloudinary.com/${MOCK.cloud}/"]`).first();
       await image.waitFor({ timeout: 60000 });
@@ -218,7 +227,7 @@ try {
       assert.deepEqual(violations, []);
     });
 
-    await check("C9 PDF upload stored unchanged as a raw public file", async () => {
+    await check("C9 PDF upload stored unchanged as a raw public file; delete = Trash first, then purge removes the file", async () => {
       const response = await upload(api, `brochure-${run}.pdf`, "application/pdf", pdf);
       assert.equal(response.status, 201);
       const [row] = await db`select * from cms_media where id = ${response.json.data.id}`;
@@ -227,46 +236,140 @@ try {
       assert.equal(row.optimization, null);
       assert.ok(Buffer.compare(mock.assets.get(row.storage_key).bytes, pdf) === 0);
       assert.equal((await api.delete(`/api/admin/media/${row.id}`)).status(), 200);
-      assert.ok(!mock.assets.has(row.storage_key));
+      assert.ok(mock.assets.has(row.storage_key), "trashing keeps the stored file");
+      assert.equal((await api.post(`/api/admin/media/${row.id}/purge`)).status(), 200);
+      assert.ok(!mock.assets.has(row.storage_key), "purging removes the stored file");
     });
 
-    await check("C10 referenced media cannot be deleted (409); files kept", async () => {
+    await check("C10 referenced media cannot be moved to the Trash (409); files and row kept", async () => {
       const slug = `zz-cloudinary-ref-${run}`;
       const [content] = await db`insert into cms_content (type, slug, title, status, data) values ('qa-cloudinary', ${slug}, ${slug}, 'draft', ${db.json({ image: first.fileUrl })}) returning id`;
       contentIds.push(content.id);
       const response = await api.delete(`/api/admin/media/${first.id}`);
       assert.equal(response.status(), 409);
-      assert.equal((await db`select count(*)::int n from cms_media where id = ${first.id}`)[0].n, 1);
+      assert.equal((await db`select status from cms_media where id = ${first.id}`)[0].status, "active");
       assert.ok(mock.assets.has(first.storageKey.replace(/\.webp$/, "")));
     });
 
     let replacement;
-    await check("C11 replacement: a new upload gets a new id/URL; the old file stays until it is unused and deleted", async () => {
-      const response = await upload(api, `photo2-${run}.png`, "image/png", await photoPng(1200, 800));
-      assert.equal(response.status, 201);
-      replacement = response.json.data;
+    await check("C11 replacement refuses a stale confirmation (409 with the current count); nothing changes", async () => {
+      const response = await api.post("/api/admin/media", { multipart: { file: { name: `photo2-${run}.png`, mimeType: "image/png", buffer: await photoPng(1200, 800) }, folder: "/", altText: `cloudinary test ${run}`, usage: "general", replaceMediaId: first.id, expectedReferenceCount: "0" } });
+      assert.equal(response.status(), 409);
+      assert.equal((await response.json()).error.referenceCount, 1);
+      assert.equal((await db`select status from cms_media where id = ${first.id}`)[0].status, "active");
+    });
+
+    await check("C11b replacement with the confirmed count: new id/URL, references rewritten, old file kept in the Trash", async () => {
+      const response = await api.post("/api/admin/media", { multipart: { file: { name: `photo2-${run}.png`, mimeType: "image/png", buffer: await photoPng(1200, 800) }, folder: "/", altText: `cloudinary test ${run}`, usage: "general", replaceMediaId: first.id, expectedReferenceCount: "1" } });
+      assert.equal(response.status(), 201, JSON.stringify(await response.text()));
+      replacement = (await response.json()).data;
+      mediaIds.add(replacement.id);
       assert.notEqual(replacement.fileUrl, first.fileUrl);
-      await db`update cms_content set data = ${db.json({ image: replacement.fileUrl })} where id = ${contentIds[0]}`;
-      assert.ok(mock.assets.has(first.storageKey.replace(/\.webp$/, "")), "old file untouched by the replacement");
+      const [content] = await db`select data from cms_content where id = ${contentIds[0]}`;
+      assert.equal(content.data.image, replacement.fileUrl, "the page now shows the replacement");
+      const [old] = await db`select status, replaced_by from cms_media where id = ${first.id}`;
+      assert.equal(old.status, "trashed");
+      assert.equal(old.replaced_by, replacement.id);
+      assert.ok(mock.assets.has(first.storageKey.replace(/\.webp$/, "")), "old file kept for recovery");
     });
 
-    await check("C12 storage delete failure: 502, cms_media row preserved; retry succeeds", async () => {
-      mock.failNext("destroy", /-thumb$/, { status: 500 });
-      const response = await api.delete(`/api/admin/media/${first.id}`);
-      assert.equal(response.status(), 502);
-      assert.equal((await db`select count(*)::int n from cms_media where id = ${first.id}`)[0].n, 1);
-    });
-
-    await check("C13 delete removes image, thumbnail and private original at Cloudinary, the row, and audits it", async () => {
-      const [row] = await db`select * from cms_media where id = ${first.id}`;
-      const response = await api.delete(`/api/admin/media/${first.id}`);
+    await check("C11c undo of a replacement points every reference back and restores the old file", async () => {
+      const response = await api.post(`/api/admin/media/${replacement.id}/revert-replacement`);
       assert.equal(response.status(), 200);
-      for (const key of [row.storage_key, row.optimization.thumbKey, row.optimization.originalKey]) assert.ok(!mock.assets.has(key.replace(/\.[a-z]+$/, "")), key);
+      const [content] = await db`select data from cms_content where id = ${contentIds[0]}`;
+      assert.equal(content.data.image, first.fileUrl);
+      assert.equal((await db`select status from cms_media where id = ${first.id}`)[0].status, "active");
+      assert.equal((await db`select status from cms_media where id = ${replacement.id}`)[0].status, "trashed");
+    });
+
+    await check("C12 storage failure during purge: 502, the file stays in the Trash with purge_error; retry removes it", async () => {
+      await api.delete(`/api/admin/media/${first.id}`);
+      await db`update cms_content set data = ${db.json({})} where id = ${contentIds[0]}`;
+      assert.equal((await api.delete(`/api/admin/media/${first.id}`)).status(), 200, "trash after the page stopped using it");
+      mock.failNext("destroy", /-thumb$/, { status: 500 });
+      const failed = await api.post(`/api/admin/media/${first.id}/purge`);
+      assert.equal(failed.status(), 502);
+      const [kept] = await db`select status, purge_error from cms_media where id = ${first.id}`;
+      assert.equal(kept.status, "trashed");
+      assert.equal(kept.purge_error, "storage");
+      assert.equal((await api.post(`/api/admin/media/${first.id}/purge`)).status(), 200, "retry");
       assert.equal((await db`select count(*)::int n from cms_media where id = ${first.id}`)[0].n, 0);
-      assert.equal((await db`select count(*)::int n from cms_audit_logs where entity_id = ${first.id} and action = 'media.deleted'`)[0].n, 1);
       mediaIds.delete(first.id);
     });
+
+    await check("C13 restore from the Trash, trash again, purge: image, thumbnail and private original removed; audited", async () => {
+      const fresh = (await upload(api, `photo3-${run}.png`, "image/png", await photoPng(640, 480))).json.data;
+      const [row] = await db`select * from cms_media where id = ${fresh.id}`;
+      assert.equal((await api.delete(`/api/admin/media/${fresh.id}`)).status(), 200);
+      assert.equal((await api.post(`/api/admin/media/${fresh.id}/restore`)).status(), 200);
+      assert.equal((await db`select status from cms_media where id = ${fresh.id}`)[0].status, "active");
+      assert.equal((await api.delete(`/api/admin/media/${fresh.id}`)).status(), 200);
+      assert.equal((await api.post(`/api/admin/media/${fresh.id}/purge`)).status(), 200);
+      for (const key of [row.storage_key, row.optimization.thumbKey, row.optimization.originalKey]) assert.ok(!mock.assets.has(key.replace(/\.[a-z]+$/, "")), key);
+      assert.equal((await db`select count(*)::int n from cms_media where id = ${fresh.id}`)[0].n, 0);
+      assert.equal((await db`select count(*)::int n from cms_audit_logs where entity_id = ${fresh.id} and action = 'media.purged'`)[0].n, 1);
+      mediaIds.delete(fresh.id);
+    });
+
+    await check("C14 direct upload: authorisation (signed fields), browser upload to staging, server registration, staging removed, replay refused", async () => {
+      const auth = await api.post("/api/admin/media/upload-authorization", { data: { fileName: `direct-${run}.png`, mimeType: "image/png", size: photo.length, folder: "/", usage: "general" } });
+      assert.equal(auth.status(), 200, await auth.text());
+      const grant = await auth.json();
+      assert.equal(grant.mode, "direct");
+      assert.ok(!JSON.stringify(grant).includes(MOCK.apiSecret), "the API secret is never sent to the browser");
+      const body = new FormData();
+      for (const [key, value] of Object.entries(grant.fields)) body.set(key, value);
+      body.set("file", new Blob([photo], { type: "image/png" }), `direct-${run}.png`);
+      const cloud = await fetch(grant.uploadUrl, { method: "POST", body });
+      assert.equal(cloud.status, 200, `storage upload HTTP ${cloud.status}`);
+      const registered = await api.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: `direct-${run}.png`, altText: `cloudinary test ${run}`, caption: "", expectedReferenceCount: 0 } });
+      assert.equal(registered.status(), 201, await registered.text());
+      const { data } = await registered.json();
+      mediaIds.add(data.id);
+      const [row] = await db`select storage_provider, storage_key, status from cms_media where id = ${data.id}`;
+      assert.equal(row.storage_provider, "cloudinary");
+      assert.match(row.storage_key, /^image\/upload\/cms\/[0-9a-f-]{36}\.webp$/);
+      assert.equal(row.status, "active");
+      assert.ok(![...mock.assets.keys()].some((key) => key.includes("cms-staging/")), "staging asset removed");
+      const replay = await api.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: `direct-${run}.png`, altText: "", caption: "", expectedReferenceCount: 0 } });
+      assert.equal(replay.status(), 409, "an intent can be registered once");
+    });
+
+    await check("C15 direct upload that is not the authorised content (size or type) is refused and its staging asset removed", async () => {
+      const fake = Buffer.from("this is plain text, not an image ".repeat(20));
+      const auth = await api.post("/api/admin/media/upload-authorization", { data: { fileName: `fake-${run}.png`, mimeType: "image/png", size: fake.length, folder: "/" } });
+      const grant = await auth.json();
+      const body = new FormData();
+      for (const [key, value] of Object.entries(grant.fields)) body.set(key, value);
+      body.set("file", new Blob([fake], { type: "image/png" }), "fake.png");
+      assert.equal((await fetch(grant.uploadUrl, { method: "POST", body })).status, 200);
+      const registered = await api.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: `fake-${run}.png`, altText: "", caption: "", expectedReferenceCount: 0 } });
+      assert.equal(registered.status(), 415);
+      assert.ok(![...mock.assets.keys()].some((key) => key.includes("cms-staging/")), "rejected staging asset removed");
+    });
+
+    await check("C16 an intent can be registered only by the admin who requested it; unknown intents are refused", async () => {
+      const other = await createTempAdmin(db); adminIds.push(other.id);
+      const otherApi = await apiLogin(base, other);
+      const grant = await (await api.post("/api/admin/media/upload-authorization", { data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } })).json();
+      assert.equal(grant.mode, "direct");
+      const foreign = await otherApi.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: "x.png", altText: "", caption: "", expectedReferenceCount: 0 } });
+      assert.equal(foreign.status(), 409);
+      const unknown = await api.post("/api/admin/media/upload-registration", { data: { intentId: "00000000-0000-4000-8000-000000000000", originalName: "x.png", altText: "", caption: "", expectedReferenceCount: 0 } });
+      assert.equal(unknown.status(), 409);
+      await otherApi.dispose();
+    });
+
+    await check("C17 unauthenticated or cross-site media calls are refused before any signature or storage call", async () => {
+      const before = mock.requests.length;
+      const anonymous = await (await apiClient(base)).post("/api/admin/media/upload-authorization", { data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } });
+      assert.equal(anonymous.status(), 401);
+      const crossSite = await (await apiClient(base, { Origin: "https://evil.example" })).post("/api/admin/media/upload-authorization", { data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } });
+      assert.equal(crossSite.status(), 403);
+      assert.equal(mock.requests.length, before, "no storage call was made");
+    });
   }
+
 } catch (error) {
   results.push({ name: "setup", result: "FAIL", error: String(error?.message ?? error).split("\n")[0] });
   console.log("FAIL setup -", String(error?.message ?? error).slice(0, 600));
@@ -277,7 +380,11 @@ try {
     for (const id of mediaIds) {
       const [row] = await db`select * from cms_media where id = ${id} and storage_provider = 'cloudinary' and alt_text = ${`cloudinary test ${run}`}`;
       if (!row) continue;
-      if (api) await api.delete(`/api/admin/media/${id}`).catch(() => {});
+      // DELETE only moves a file to the Trash (bytes kept); purge removes the stored variants.
+      if (api) {
+        await api.delete(`/api/admin/media/${id}`).catch(() => {});
+        await api.post(`/api/admin/media/${id}/purge`).catch(() => {});
+      }
       await db`delete from cms_media where id = ${id} and alt_text = ${`cloudinary test ${run}`}`;
     }
     await removeTempAdmins(db, adminIds);

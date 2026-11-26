@@ -30,6 +30,13 @@ type UnivOption = {
 export type { UnivOption };
 
 /**
+ * Scroll offset for every university section target (clicked sub-nav links and #hash loads alike): clears the
+ * floating site Navbar (clamp height + its 0.5rem top margin) and this sticky sub-nav (~44px) so headings are not
+ * hidden. Used by the CMS preview and the public record page; keep the literal class name for Tailwind.
+ */
+export const SECTION_SCROLL_CLASS = "scroll-mt-[calc(clamp(64px,5.21vw,100px)_+_4rem)]";
+
+/**
  * Build the sub-nav `options` for a university.
  *
  * `universityName` (when given) adapts every section's DEFAULT_CONTENT through
@@ -133,9 +140,7 @@ export default function UnivNav({
                     return;
                   }
                   event.preventDefault();
-                  // Keep the heading clear of the floating site Navbar (same height formula as its sticky offset).
-                  const navbar = Math.min(100, Math.max(64, window.innerWidth * 0.0521)) + 8;
-                  target.style.scrollMarginTop = `${Math.round(navbar + 16)}px`;
+                  // Clearance comes from SECTION_SCROLL_CLASS on the target (also honoured by #hash loads).
                   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                   target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
                 }}

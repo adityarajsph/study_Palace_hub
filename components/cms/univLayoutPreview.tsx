@@ -14,7 +14,7 @@
 import RussiaBanner from "@/components/countries/mbbs-russia/RussiaBanner";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { imageSource } from "@/lib/image-source";
-import UnivNav, { type UnivOption } from "@/components/universities/univNav";
+import UnivNav, { SECTION_SCROLL_CLASS, type UnivOption } from "@/components/universities/univNav";
 import StudentTestimonials from "@/components/universities/studentTestimonials";
 import Faq from "@/components/ui/Faq";
 import EventContactForm from "@/components/images/EventContactForm";
@@ -238,9 +238,9 @@ const UniversitySection = memo(function UniversitySection({ section, name, clear
   }
 
   return (
-    <div id={universitySectionTarget(section.id)} key={section.id}>
+    <div id={universitySectionTarget(section.id)} key={section.id} className={SECTION_SCROLL_CLASS}>
       {/* The first visible instance of a type keeps the type anchor (#admission-process, …) that existing links use. */}
-      {legacyAnchor && anchor && <span id={anchor} aria-hidden="true" className="block" />}
+      {legacyAnchor && anchor && <span id={anchor} aria-hidden="true" className={`block ${SECTION_SCROLL_CLASS}`} />}
       <SectionErrorBoundary sectionName={section.label} resetKey={section} fallback={editor ? (error) => <EditorPlaceholder state="error" label={section.label} detail={error.message} /> : undefined}>{content}</SectionErrorBoundary>
     </div>
   );
@@ -255,7 +255,8 @@ const HeroBlock = memo(function HeroBlock({ section, name, fallback, navOptions 
   const subtitle = textOf(section.data.subtitle) || textOf(section.data.body) || description ||
     `Enroll at ${name} with expert guidance, ensuring a smooth application process.`;
   const rating = textOf(section.data.rating);
-  return <div><div id="top"><RussiaBanner
+  // A fragment, not a wrapper: the sub-nav must stay a direct child of the page column to remain sticky for the whole page.
+  return <><div id="top"><RussiaBanner
     backgroundImage={imageOf(section.data.imageUrl) ?? (fallback.heroImage || undefined)}
     sectionLabel={textOf(section.data.sectionLabel) || `${name} hero banner`}
     title={textOf(section.data.title) || textOf(section.data.heading) || name}
@@ -267,9 +268,10 @@ const HeroBlock = memo(function HeroBlock({ section, name, fallback, navOptions 
     currency={textOf(section.data.currency) || fallback.heroCurrency || ""}
     rating={rating}
     ratingLabel={textOf(section.data.ratingLabel) || (rating ? `Rating: ${rating} out of 5 stars` : "")}
-  /><UnivNav options={navOptions} universityName={name} /></div>
+  /></div>
     {/* The university description appears once: it is shown here only when the hero subtitle does not already use it. */}
-    {description && description !== subtitle && <section className="mx-auto w-full max-w-6xl px-5 py-8 text-base leading-8 text-slate-600 sm:px-8">{description}</section>}</div>;
+    {description && description !== subtitle && <section className="mx-auto w-full max-w-6xl px-5 py-8 text-base leading-8 text-slate-600 sm:px-8">{description}</section>}
+    <UnivNav options={navOptions} universityName={name} /></>;
 }, (previous, next) => previous.section === next.section && previous.name === next.name &&
   JSON.stringify(previous.fallback) === JSON.stringify(next.fallback) && JSON.stringify(previous.navOptions) === JSON.stringify(next.navOptions));
 
@@ -331,8 +333,8 @@ function displayState(section: Section, clearDefaults: boolean, universityName: 
  * university other than the sample one the components whose defaults are that university's facts
  * (on inherited pages also when they still hold only the stored sample content).
  */
-export function universitySectionState(section: Section, clearDefaults: boolean, universityName: string): SectionDisplayState {
-  return displayState(clearDefaults ? section : inheritedSectionForDisplay(section, universityName), clearDefaults, universityName);
+export function universitySectionState(section: Section, clearDefaults: boolean, universityName: string, universityId?: string | null): SectionDisplayState {
+  return displayState(clearDefaults ? section : inheritedSectionForDisplay(section, universityName, undefined, universityId), clearDefaults, universityName);
 }
 
 /* ---------- whole page ---------- */
@@ -340,7 +342,7 @@ export default function UnivLayoutPreview({ selected, sections: storedSections, 
   const name = selected.title || slugToUniversityName(selected.slug);
   const editor = mode === "editor";
   // Inherited pages: the stored sample university's content is not shown (see inheritedSectionForDisplay).
-  const sections = useMemo(() => clearDefaults ? storedSections : storedSections.map((section) => inheritedSectionForDisplay(section, name, selected.slug)), [storedSections, clearDefaults, name, selected.slug]);
+  const sections = useMemo(() => clearDefaults ? storedSections : storedSections.map((section) => inheritedSectionForDisplay(section, name, selected.slug, selected.id)), [storedSections, clearDefaults, name, selected.slug, selected.id]);
   const states = sections.map((section) => displayState(section, clearDefaults, name));
   /** What visitors see: visible components with content (pages on the original designs keep every visible one). */
   const shown = sections.filter((_, index) => states[index] === "content");

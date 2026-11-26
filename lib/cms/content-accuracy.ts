@@ -44,7 +44,7 @@ const PLACEHOLDER_PATTERNS: Array<{ pattern: RegExp; detail: string }> = [
 ];
 
 /** Keys holding links or media, not readable content. */
-const NON_TEXT_KEYS = new Set(["imageUrl", "href", "ctaHref", "buttonUrl", "videoUrl", "consultationHref", "url", "image", "icon", "id"]);
+const NON_TEXT_KEYS = new Set(["imageUrl", "href", "ctaHref", "buttonUrl", "videoUrl", "consultationHref", "url", "image", "icon", "id", "verified"]);
 
 function* textFields(value: unknown, path: string): Generator<{ field: string; text: string }> {
   if (typeof value === "string") { if (value.trim()) yield { field: path, text: value }; return; }

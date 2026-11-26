@@ -18,6 +18,7 @@ import {
     ACCREDITATION_SAMPLE_CONTENT, DURATION_SAMPLE_CONTENT, EVENTS_SAMPLE_CONTENT, FACULTY_SAMPLE_CONTENT, FEES_SAMPLE_CONTENT, FMGE_SAMPLE_CONTENT,
 } from "./sampleContent";
 import { SAMPLE_ONLY_SECTION_TYPES, isSampleUniversityName, withUniversityName, withoutSampleText } from "./universityName";
+import { isVerifiedFor } from "@/lib/cms/university-verification-core";
 
 /** Shipped content of each sample-only component (the same objects the components use as DEFAULT_CONTENT). */
 const SAMPLE_CONTENT: Readonly<Record<string, unknown>> = {
@@ -58,7 +59,9 @@ function sampleTexts(type: string, name: string): Set<string> {
 }
 
 /** True when the component has body text and every body text is still the sample university's shipped text (nothing authored). */
-function isUneditedSample(section: Section, name: string): boolean {
+function isUneditedSample(section: Section, name: string, universityId?: string | null): boolean {
+    // An item an administrator verified for this university is authored content, so the component is not unedited.
+    if (Array.isArray(section.data.items) && section.data.items.some((item) => isVerifiedFor(item, universityId))) return false;
     const sample = sampleTexts(section.type, name);
     let hasText = false;
     const unedited = (value: unknown, key?: string, topLevel = false): boolean => {
@@ -76,10 +79,13 @@ function isUneditedSample(section: Section, name: string): boolean {
     return Object.entries(section.data).every(([key, value]) => unedited(value, key, true)) && hasText;
 }
 
-/** One stored section of an inherited page as visitors see it (returns `section` itself when nothing is left out). */
-export function inheritedSectionForDisplay(section: Section, universityName: string, slug?: string): Section {
+/**
+ * One stored section of an inherited page as visitors see it (returns `section` itself when nothing is left out).
+ * `universityId` is the page's university: verification marks apply only to that university.
+ */
+export function inheritedSectionForDisplay(section: Section, universityName: string, slug?: string, universityId?: string | null): Section {
     if (isSampleUniversityName(universityName)) return section;
-    if (SAMPLE_ONLY_SECTION_TYPES.has(section.type)) return isUneditedSample(section, universityName) ? { ...section, data: {} } : section;
+    if (SAMPLE_ONLY_SECTION_TYPES.has(section.type) && isUneditedSample(section, universityName, universityId)) return { ...section, data: {} };
     let data = section.data;
     if (section.type === "hero" && !(slug && slug in UNIVERSITY_CONTENT)) {
         const shipped = (key: "rating" | "languages" | "currency") => textOf(data[key]) === DEFAULT_UNIVERSITY_CONTENT[key];
@@ -93,6 +99,6 @@ export function inheritedSectionForDisplay(section: Section, universityName: str
             if (shipped("currency")) data.currency = "";
         }
     }
-    data = withoutSampleText(data, universityName);
+    data = withoutSampleText(data, universityName, universityId);
     return data === section.data ? section : { ...section, data };
 }

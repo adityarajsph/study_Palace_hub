@@ -6,11 +6,11 @@
 
 Project setup, administrator, and source-data import scripts.
 
-- `test-university-http.mjs`: real HTTP/PostgreSQL lifecycle regression suite against localhost. Creates temporary administrators, media and universities, exercises publication isolation, independent data, conflicts and deletion safety, then removes run-owned fixtures in `finally` and compares counts and the original university fingerprint. Run `npm run test:university-http` with the local server running; results go to `work/university-http-results.json`.
+- `test-university-http.mjs`: real HTTP/PostgreSQL lifecycle regression suite against localhost. Creates temporary administrators, media and universities, exercises publication isolation, independent data, conflicts and deletion safety, then removes run-owned fixtures in `finally` and compares counts and the original university fingerprint. It also covers inherited verification grants/revokes, audit records, forged marks, rollback, university isolation, review-gated publishing, identical Benefits cards, and canonical root URLs. Run `npm run test:university-http` with the local server running; results go to `work/university-http-results.json`.
 - The HTTP suite also verifies that new university creation initializes all 16 university section types in the required order and rejects a repeated university slug.
 - The HTTP suite verifies Hero moves down and back up through draft snapshots, duplicate-Hero rejection and public markup ordering; it also persists and renders accreditation, faculty and event data.
 - `university-source-inventory.mjs` performs a read-only source/catalog inventory and emits an import dry-run report. It never changes page records.
-- `test-university-browser.mjs` drives the existing dashboard on localhost with Playwright and temporary admin/media/university fixtures, then removes its fixtures and compares database counts.
+- `test-university-browser.mjs` drives the existing dashboard on localhost with Playwright and temporary admin/media/university fixtures, then removes its fixtures and compares database counts. Its inherited-page scenario verifies checkbox grant/persistence/edit invalidation/revoke, CMS preview and public rendering, duplicate Benefits cards, and overflow/label bounds at 320, 375, 390, 430, 768, 820, 1024, 1280, 1440 and 1920px.
 - `test-kazan-legacy-browser.mjs` checks Kazan's real legacy page against inherited builder content, creates one private draft, verifies full-screen draft rendering at desktop/tablet/mobile widths, confirms public and other-university data is unchanged, and cleans up its temporary admin. It intentionally leaves that Kazan draft in place.
 - `import-samara-university-draft.mjs` defaults to a read-only dry-run; `--apply` transactionally creates the Samara CMS draft only if the verified catalog target still has no page, using the existing 16-section template and a strict source-field allowlist. It preserves catalog fields, never publishes, and skips any existing CMS page.
 - `test-samara-draft-browser.mjs` opens the imported Samara draft through the real admin builder, verifies its mapped fields and empty unknown content, saves/reloads the draft, compares public output and other university records, and leaves the target draft in place.
@@ -86,7 +86,7 @@ Project setup, administrator, and source-data import scripts.
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 99 source file(s) in `scripts/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 103 source file(s) in `scripts/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `.opt-svg-all.tmp.mjs` _(not described above)_
 - Runtime: node · Kind: script (entry point)
@@ -148,6 +148,15 @@ Project setup, administrator, and source-data import scripts.
 - Packages: `node:module`
 - Consumers (1): `scripts/test-blog-deletion-marker-failure.mjs`
 
+### `lib/image-stub-hooks.mjs` _(not described above)_
+- Runtime: node · Kind: module
+- Consumers: none (orphan)
+
+### `lib/image-stub-register.mjs` _(not described above)_
+- Runtime: node · Kind: module
+- Packages: `node:module`
+- Consumers: none (orphan)
+
 ### `lib/media-references.mts`
 - Runtime: node · Kind: module
 - Dependencies: `lib/cms/media-references.ts`
@@ -157,7 +166,7 @@ Project setup, administrator, and source-data import scripts.
 ### `lib/mock-cloudinary.mjs`
 - Runtime: node · Kind: module
 - Packages: `node:crypto`, `node:http`
-- Consumers (2): `scripts/test-cloudinary-media-api.mjs`, `scripts/test-cloudinary-storage.mts`
+- Consumers (3): `scripts/test-cloudinary-direct.mts`, `scripts/test-cloudinary-media-api.mjs`, `scripts/test-cloudinary-storage.mts`
 
 ### `lib/mock-smtp.mjs`
 - Runtime: node · Kind: module
@@ -200,7 +209,7 @@ Project setup, administrator, and source-data import scripts.
 ### `migrate-test-db.mjs`
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `scripts/lib/test-safety.mjs`
-- Packages: `node:child_process`
+- Packages: `node:child_process`, `postgres`
 - Consumers: none
 
 ### `navbar-baseline.mjs`
@@ -335,6 +344,12 @@ Project setup, administrator, and source-data import scripts.
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `components/ui/threeDCarousel.tsx` (dynamic)
 - Packages: `node:assert/strict`, `react`, `react-dom/server`
+- Consumers: none
+
+### `test-cloudinary-direct.mts` _(not described above)_
+- Runtime: node · Kind: script (entry point)
+- Dependencies: `lib/cms/cloudinary-direct.ts` (dynamic), `lib/cms/storage-cloudinary.ts` (dynamic), `scripts/lib/mock-cloudinary.mjs`
+- Packages: `node:assert/strict`, `node:crypto`, `sharp`
 - Consumers: none
 
 ### `test-cloudinary-live.mts`
@@ -636,6 +651,12 @@ Project setup, administrator, and source-data import scripts.
 - Packages: `node:assert/strict`, `node:crypto`, `node:fs/promises`, `playwright`
 - Consumers: none
 - Assets: `/home/globe-image.png`, `/home/service-student.png`, `/home/team-sam.jpg`
+
+### `test-university-verification.mts` _(not described above)_
+- Runtime: node · Kind: script (entry point)
+- Dependencies: `components/universities/inheritedContent.ts`, `components/universities/universityName.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `lib/cms/validation.ts`, `types/types.ts` (type)
+- Packages: `node:assert/strict`
+- Consumers: none
 
 ### `test-university-video-nav.mjs` _(not described above)_
 - Runtime: node · Kind: script (entry point)

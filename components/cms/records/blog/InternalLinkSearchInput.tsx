@@ -19,28 +19,21 @@ export default function InternalLinkSearchInput({
 }: InternalLinkSearchInputProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Array<{ title: string; url: string; type: string }>>([]);
-  const [loading, setLoading] = useState(false);
-  const [showResults, setShowResults] = useState(false);
+  const [searchedQuery, setSearchedQuery] = useState('');
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    if (!query.trim()) {
-      setResults([]);
-      setShowResults(false);
-      return;
-    }
+    if (!query.trim()) return;
 
-    setLoading(true);
-    setShowResults(true);
     searchTimeoutRef.current = setTimeout(async () => {
       try {
         const pages = await searchPublishedPages(query);
-        setResults(pages as any);
+        setResults(pages);
       } catch {
         setResults([]);
       }
-      setLoading(false);
+      setSearchedQuery(query);
     }, 300);
 
     return () => {
@@ -51,8 +44,12 @@ export default function InternalLinkSearchInput({
   const handleSelect = (url: string) => {
     onChange(url);
     setQuery('');
-    setShowResults(false);
   };
+
+  // Derived state: the dropdown is open whenever there is a query (cleared on selection).
+  const hasQuery = query.trim().length > 0;
+  const visibleResults = hasQuery ? results : [];
+  const loading = hasQuery && searchedQuery !== query;
 
   return (
     <div className="relative">
@@ -62,20 +59,19 @@ export default function InternalLinkSearchInput({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => query && setShowResults(true)}
           placeholder="Search pages, countries, universities, blogs..."
           className="w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
         />
       </div>
 
       {/* Results dropdown */}
-      {showResults && (
+      {hasQuery && (
         <div className="absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-md border border-slate-200 bg-white shadow-md z-50">
           {loading ? (
             <div className="p-3 text-center text-xs text-slate-500">Searching...</div>
-          ) : results.length > 0 ? (
+          ) : visibleResults.length > 0 ? (
             <div className="divide-y divide-slate-100">
-              {results.map((result) => (
+              {visibleResults.map((result) => (
                 <button
                   key={result.url}
                   onClick={() => handleSelect(result.url)}
@@ -89,11 +85,11 @@ export default function InternalLinkSearchInput({
                 </button>
               ))}
             </div>
-          ) : query.trim() ? (
+          ) : (
             <div className="p-3 text-center text-xs text-slate-500">
-              No results found for "{query}"
+              No results found for &quot;{query}&quot;
             </div>
-          ) : null}
+          )}
         </div>
       )}
 

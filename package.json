@@ -64,6 +64,7 @@
     "test:blog-cms": "node --env-file=.env.test scripts/test-blog-cms.mjs",
     "test:image-optimization": "node --env-file=.env.test scripts/test-image-optimization.mjs",
     "test:cloudinary-storage": "node --env-file=.env.test --import tsx scripts/test-cloudinary-storage.mts",
+    "test:cloudinary-direct": "node --import tsx scripts/test-cloudinary-direct.mts",
     "test:cloudinary-media-api": "node --env-file=.env.test scripts/test-cloudinary-media-api.mjs",
     "test:cloudinary-live": "node --env-file=.env.local --import tsx scripts/test-cloudinary-live.mts",
     "measure:mobile-interactivity": "node scripts/measure-mobile-interactivity.mjs",

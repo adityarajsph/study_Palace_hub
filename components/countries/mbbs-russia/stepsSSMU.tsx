@@ -160,15 +160,14 @@ export default function StepsSSMU({
               </div>
             </div>
 
-            {/* Mobile: horizontal swipe-row of document cards; sm+ keeps the
-                original 2-col grid. */}
-            <ul className="flex flex-row overflow-x-auto @min-[640px]:grid @min-[640px]:grid-cols-2 gap-2.5 @min-[640px]:gap-3">
+            {/* Mobile: single-column stack of document cards; sm+ keeps the 2-col grid. */}
+            <ul className="flex flex-col @min-[640px]:grid @min-[640px]:grid-cols-2 gap-2.5 @min-[640px]:gap-3">
               {documents.map(({ label, tone, wide }, index) => {
                 const Icon = REQUIRED_DOCUMENT_ICONS[index] ?? FileText;
                 return (
                 <li
                   key={`${index}-${label}`}
-                  className={`flex w-full shrink-0 @min-[640px]:w-auto items-center gap-3 rounded-2xl border border-[#E4EDF8] bg-white px-4 py-3.5 shadow-[0px_1.5px_1.5px_rgba(16,24,40,0.05)] @min-[640px]:px-5 ${
+                  className={`flex w-full items-center gap-3 rounded-2xl border border-[#E4EDF8] bg-white px-4 py-3.5 shadow-[0px_1.5px_1.5px_rgba(16,24,40,0.05)] @min-[640px]:px-5 ${
                     wide ? "@min-[640px]:col-span-2" : ""
                   }`}
                 >

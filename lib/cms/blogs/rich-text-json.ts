@@ -58,9 +58,7 @@ export function loadContent(content: string): JSONContent {
 export function jsonToHtml(json: JSONContent): string {
   if (!json || !json.content) return '<p></p>';
 
-  let html = '';
-
-  const renderNode = (node: any): string => {
+  const renderNode = (node: JSONContent): string => {
     if (!node) return '';
 
     switch (node.type) {
@@ -110,7 +108,7 @@ export function jsonToHtml(json: JSONContent): string {
 export function jsonToInlineHtml(json: JSONContent): string {
   if (!json || !json.content) return '';
 
-  const renderNode = (node: any): string => {
+  const renderNode = (node: JSONContent): string => {
     if (!node) return '';
 
     switch (node.type) {
@@ -166,7 +164,7 @@ export function validateRichText(json: JSONContent): { valid: boolean; error?: s
     return { valid: false, error: 'Invalid document structure' };
   }
 
-  const validateNode = (node: any): boolean => {
+  const validateNode = (node: JSONContent): boolean => {
     // Allow only specific node types
     const allowedNodes = ['doc', 'paragraph', 'text', 'hardBreak'];
     if (!allowedNodes.includes(node.type)) return false;

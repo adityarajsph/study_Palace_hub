@@ -3,14 +3,14 @@ import { getDb } from "@/drizzle";
 import { cmsContent, cmsPageOverrides } from "@/drizzle/schema";
 import type { ContentType, Entry, Section } from "@/types/types";
 import { countryEntryDataSchema, countrySectionsSchema, isSafeCountryImage } from "@/lib/cms/validation";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 /** `{ [sectionType]: { [field]: string | string[] } }` */
 export type PageOverrides = Record<string, Record<string, unknown>>;
 
 /**
- * Public-site readers. They never throw: if the database is missing or not
- * migrated yet, pages fall back to the built-in (code-defined) content, so the
- * public site keeps working without the CMS.
+ * Public-site readers. A missing record falls back to the built-in (code-defined) content; a database
+ * error throws (lib/cms/public-data.ts) so it is never rendered or cached as if it were published content.
  */
 export async function getPageOverrides(type: ContentType, slug: string): Promise<PageOverrides> {
   try {
@@ -21,8 +21,7 @@ export async function getPageOverrides(type: ContentType, slug: string): Promise
       .limit(1);
     return row?.data ?? {};
   } catch (error) {
-    console.error("getPageOverrides failed", error instanceof Error ? error.message : error);
-    return {};
+    publicDataFailure("getPageOverrides", error);
   }
 }
 
@@ -54,8 +53,7 @@ export async function getPublishedEntry(type: ContentType, slug: string): Promis
       updatedAt: row.updatedAt.toISOString(),
     };
   } catch (error) {
-    console.error("getPublishedEntry failed", error instanceof Error ? error.message : error);
-    return null;
+    publicDataFailure("getPublishedEntry", error);
   }
 }
 
@@ -119,7 +117,6 @@ export async function listPublished(type: ContentType): Promise<PublishedSummary
       }];
     });
   } catch (error) {
-    console.error("listPublished failed", error instanceof Error ? error.message : error);
-    return [];
+    publicDataFailure("listPublished", error);
   }
 }

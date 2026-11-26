@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { ImagePlus, X } from "lucide-react";
 import { CMS_UPLOAD_ACCEPT_IMAGES, describeOptimization, inferImageUsage, uploadCmsMedia, type UploadProgress } from "@/components/cms/media/uploadMedia";
@@ -55,7 +56,7 @@ export default function MediaPicker({ label, value, onChange, required = false, 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">New uploads are saved in this university’s folder.</p><label className={`cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 ${uploading ? "pointer-events-none opacity-60" : ""}`}>{progress ? (progress.phase === "uploading" ? `Uploading ${progress.percent}%…` : "Optimising…") : uploading ? "Uploading…" : "Upload image"}<input type="file" accept={CMS_UPLOAD_ACCEPT_IMAGES} disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file); event.target.value = ""; }} className="sr-only" /></label></div>
       {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       {loading ? <p className="py-12 text-center text-sm text-slate-500">Loading images…</p> : <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{rows.map((item) => <button type="button" key={item.id} onClick={() => { onChange(item.fileUrl); setOpen(false); }} className="overflow-hidden rounded-xl border border-slate-200 text-left hover:border-emerald-500 hover:shadow-sm"><Image src={item.thumbUrl ?? item.fileUrl} alt={item.altText || item.fileName} width={420} height={280} unoptimized loading="lazy" className="h-32 w-full object-cover" /><span className="block truncate px-3 py-2 text-xs font-medium">{item.fileName}</span></button>)}</div>}
-      {!loading && !error && rows.length === 0 && <div className="py-10 text-center"><p className="text-sm text-slate-600">No images yet.</p><a href="/admin/dashboard/media" className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">Open Media Library to upload</a></div>}
+      {!loading && !error && rows.length === 0 && <div className="py-10 text-center"><p className="text-sm text-slate-600">No images yet.</p><Link href="/admin/dashboard/media" className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">Open Media Library to upload</Link></div>}
     </section></div>}
   </div>;
 }

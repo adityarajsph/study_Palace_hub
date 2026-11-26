@@ -256,10 +256,10 @@ Permissions/Auth: admin only. `app/admin/dashboard/page.tsx` checks the session 
 
 ### `pages/FieldEditor.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/RichContentEditor.tsx` (dynamic), `components/cms/records/blog/BlogListingArticles.tsx`, `components/homepage/MBBSAbroad.tsx`, `lib/cms/homepage-fields.ts` (type), `lib/cms/homepage/content.ts`, `lib/cms/youtube.ts`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/media/uploadMedia.ts`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/RichContentEditor.tsx` (dynamic), `components/cms/records/blog/BlogListingArticles.tsx`, `components/homepage/MBBSAbroad.tsx`, `lib/cms/homepage-fields.ts` (type), `lib/cms/homepage/content.ts`, `lib/cms/youtube.ts`
 - Packages: `@tiptap/react`, `lucide-react`, `next/dynamic`, `react`
 - Consumers (2): `components/cms/global/GlobalComponentEditor.tsx`, `components/cms/pages/CmsPageEditor.tsx`
-- Fetches: `GET /api/content/countries` -> `app/api/content/[type]/route.ts`; `GET /api/admin/media` -> `app/api/admin/media/route.ts`; `POST /api/admin/media` -> `app/api/admin/media/route.ts`
+- Fetches: `GET /api/content/countries` -> `app/api/content/[type]/route.ts`; `GET /api/admin/media` -> `app/api/admin/media/route.ts`
 
 ### `pages/SharedEventsContext.tsx` _(not described above)_
 - Runtime: client · Kind: module

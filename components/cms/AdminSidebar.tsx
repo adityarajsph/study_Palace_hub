@@ -74,7 +74,7 @@ const SECTIONS: Array<{ title: string; items: Entry[] }> = [
     { label: "Footer", href: "/admin/dashboard/global/footer", icon: PanelsTopLeft, perm: "cms.pages.write", match: startsAt("/admin/dashboard/global/footer"), title: "The footer shown on every page" },
   ] },
   { title: "Assets", items: [
-    { label: "Media Library", href: "/admin/dashboard/media", icon: Images, perm: "cms.media.read", match: startsAt("/admin/dashboard/media"), title: "Images and PDF documents" },
+    { label: "Media Library", href: "/admin/dashboard/media", icon: Images, match: startsAt("/admin/dashboard/media"), title: "Images and PDF documents" },
   ] },
 ];
 

@@ -76,11 +76,15 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - `cms/storage.ts`: `CMS_STORAGE_DRIVER=disabled` rejects new storage writes; `assertCmsUploadsConfigured` produces safe actionable configuration failures. Existing URL validation and deletion-by-original-provider contracts remain unchanged. No local production fallback.
 - `cms/homepage/page.ts`: getPublishedHomepage returns null only for absent/non-visible published content; database failures throw a sanitized availability error instead of rendering stale built-in homepage content.
 
+## Update 2026-11-25: public read failures
+- `cms/public-data.ts` — `PublicDataUnavailableError`, `databaseErrorSummary(error)` (error name + SQLSTATE/errno code; unwraps Drizzle's `Failed query` wrapper; withholds messages naming a host, address, port, user or URL) and `publicDataFailure(context, error): never` (logs `[public-data] <context> failed: …` and throws).
+- Public readers in `cms/records.ts`, `cms/content.ts`, `cms/site-pages/page.ts`, `cms/site-pages/countries-data.ts`, `cms/country-pages.ts`, `cms/university-pages.ts`, `cms/root-slugs/registry.ts` (`resolveRootSlug`, `ambiguousRootSlugs`, `rootRedirectTarget`), `cms/blogs/store.ts` and `cms/events/store.ts` (public readers and redirects), `cms/homepage/page.ts#getPublishedHomepage` and `seo/site-sitemap.ts` now **throw** on a database error instead of returning `[]`/`null`/`{}`; "no published record" still returns null. `getPublishedNavbarProps`/`getPublishedFooterProps` keep their built-in fallback (layout). Decision: `decisions.md` 2026-11-25.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 119 source file(s) in `lib/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 125 source file(s) in `lib/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `auth.ts`
 - Runtime: server · Kind: module
@@ -96,19 +100,25 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Runtime: server · Kind: module
 - Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`
 - Packages: `drizzle-orm`, `next/headers`, `next/server`, `node:crypto`
-- Consumers (110): `app/admin/dashboard/blogs/[id]/page.tsx`, `app/admin/dashboard/blogs/authors/page.tsx`, `app/admin/dashboard/blogs/categories/page.tsx`, `app/admin/dashboard/blogs/import/page.tsx`, `app/admin/dashboard/blogs/new/page.tsx`, `app/admin/dashboard/blogs/page.tsx`, `app/admin/dashboard/blogs/redirects/page.tsx`, `app/admin/dashboard/blogs/tags/page.tsx`, `app/admin/dashboard/countries/[countryId]/edit-page/page.tsx`, `app/admin/dashboard/countries/[countryId]/page.tsx`, `app/admin/dashboard/countries/page.tsx`, `app/admin/dashboard/events/[id]/page.tsx`, `app/admin/dashboard/events/new/page.tsx`, `app/admin/dashboard/events/page.tsx`, `app/admin/dashboard/events/registrations/page.tsx`, `app/admin/dashboard/gallery/[id]/page.tsx`, `app/admin/dashboard/gallery/categories/page.tsx`, `app/admin/dashboard/gallery/new/page.tsx`, `app/admin/dashboard/gallery/page.tsx`, `app/admin/dashboard/global/footer/page.tsx`, ... (+90 more; `npm run graph -- --file lib/cms/auth.ts`)
+- Consumers (116): `app/admin/dashboard/blogs/[id]/page.tsx`, `app/admin/dashboard/blogs/authors/page.tsx`, `app/admin/dashboard/blogs/categories/page.tsx`, `app/admin/dashboard/blogs/import/page.tsx`, `app/admin/dashboard/blogs/new/page.tsx`, `app/admin/dashboard/blogs/page.tsx`, `app/admin/dashboard/blogs/redirects/page.tsx`, `app/admin/dashboard/blogs/tags/page.tsx`, `app/admin/dashboard/countries/[countryId]/edit-page/page.tsx`, `app/admin/dashboard/countries/[countryId]/page.tsx`, `app/admin/dashboard/countries/page.tsx`, `app/admin/dashboard/events/[id]/page.tsx`, `app/admin/dashboard/events/new/page.tsx`, `app/admin/dashboard/events/page.tsx`, `app/admin/dashboard/events/registrations/page.tsx`, `app/admin/dashboard/gallery/[id]/page.tsx`, `app/admin/dashboard/gallery/categories/page.tsx`, `app/admin/dashboard/gallery/new/page.tsx`, `app/admin/dashboard/gallery/page.tsx`, `app/admin/dashboard/global/footer/page.tsx`, ... (+96 more; `npm run graph -- --file lib/cms/auth.ts`)
+
+### `cms/cloudinary-direct.ts` _(not described above)_
+- Runtime: server · Kind: module
+- Dependencies: `lib/cms/cloudinary-url.ts`, `lib/cms/storage-cloudinary.ts`
+- Packages: `cloudinary`, `node:crypto`
+- Consumers (3): `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `scripts/test-cloudinary-direct.mts`
 
 ### `cms/cloudinary-url.ts`
 - Runtime: shared · Kind: module
-- Consumers (5): `components/cms/records/StructuredContent.tsx`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `scripts/migrate-media-to-cloudinary.mts`
+- Consumers (7): `components/cms/records/StructuredContent.tsx`, `lib/cms/cloudinary-direct.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `next.config.ts`, `scripts/migrate-media-to-cloudinary.mts`
 
 ### `cms/content-accuracy.ts`
 - Runtime: shared · Kind: module
-- Consumers (6): `app/api/admin/universities/[id]/page/route.ts`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/universities/universityName.ts`, `scripts/audit-university-content.mjs`, `scripts/test-content-accuracy.mjs`, `scripts/test-university-content-cleanup.mjs`
+- Consumers (6): `components/cms/records/UniversityPageBuilderClient.tsx` (type), `components/universities/universityName.ts`, `lib/cms/university-verification.ts`, `scripts/audit-university-content.mjs`, `scripts/test-content-accuracy.mjs`, `scripts/test-university-content-cleanup.mjs`
 
 ### `cms/content.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/validation.ts`, `types/types.ts` (type)
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/public-data.ts`, `lib/cms/validation.ts`, `types/types.ts` (type)
 - Packages: `drizzle-orm`
 - Consumers (6): `app/(site)/universities/[slug]/page.tsx`, `components/cms/records/CountryPageEditorClient.tsx` (type), `components/cms/records/countryBuiltInContent.ts` (type), `components/countries/CountryRoute.tsx`, `components/universities/UniversityRoute.tsx`, `lib/cms/overrides.ts` (type)
 
@@ -120,7 +130,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/country-pages.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/country-page-schema.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
 - Consumers (2): `app/api/admin/countries/[id]/page/route.ts`, `components/countries/CountryRoute.tsx`
 
@@ -164,9 +174,9 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Dependencies: `lib/cms/events/dates.ts`
 - Consumers (9): `app/api/admin/events/[id]/route.ts`, `app/api/events/[slug]/register/route.ts`, `components/cms/events/EventPageBuilder.tsx`, `components/events/EventDetails.tsx` (type), `components/events/EventRoute.tsx` (type), `lib/cms/events/cards.ts`, `lib/cms/events/store.ts`, `lib/cms/events/workflow.ts`, `lib/cms/validation/editorErrors.ts` (type)
 
-### `cms/events/store.ts` _(not described above)_
+### `cms/events/store.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/events/dates.ts`, `lib/cms/events/public.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/events/dates.ts`, `lib/cms/events/public.ts`, `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
 - Consumers (9): `app/(site)/collections/events/[slug]/page.tsx`, `app/(site)/collections/events/page.tsx`, `app/(site)/collections/events/sitemap.ts`, `app/api/admin/events/[id]/route.ts`, `app/api/admin/events/registrations/route.ts`, `app/api/admin/events/route.ts`, `components/events/EventRoute.tsx`, `lib/cms/events/cards.ts`, `lib/cms/events/workflow.ts`
 
@@ -334,7 +344,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage/page.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `components/ui/footerContent.ts`, `components/ui/navbarContent.ts`, `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/homepage/content.ts`, `lib/cms/homepage/registry.ts`
+- Dependencies: `components/ui/footerContent.ts`, `components/ui/navbarContent.ts`, `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/homepage/content.ts`, `lib/cms/homepage/registry.ts`, `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
 - Consumers (4): `app/(site)/layout.tsx`, `app/(site)/page.tsx`, `lib/cms/homepage/store.ts`, `lib/cms/site-pages/page.ts`
 
@@ -352,20 +362,26 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 ### `cms/image-optimizer.ts`
 - Runtime: shared · Kind: module
 - Packages: `sharp`, `svgo`
-- Consumers (4): `app/api/admin/media/route.ts`, `scripts/.opt-svg-all.tmp.mjs`, `scripts/measure-image-optimization.mjs`, `scripts/optimize-static-images.mjs`
+- Consumers (7): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `lib/cms/media-service.ts`, `scripts/.opt-svg-all.tmp.mjs`, `scripts/measure-image-optimization.mjs`, `scripts/optimize-static-images.mjs`
 - Hazards: global-singleton (line 87): process-wide `globalThis.GATE_KEY` assignment
 
 ### `cms/media-references.ts`
 - Runtime: shared · Kind: module
 - Dependencies: `drizzle/index.ts` (type), `drizzle/schema.ts`, `lib/cms/media.ts`
 - Packages: `drizzle-orm`
-- Consumers (22): `app/api/admin/blog-templates/[id]/route.ts`, `app/api/admin/blog-templates/route.ts`, `app/api/admin/blogs/[id]/publish/route.ts`, `app/api/admin/blogs/[id]/route.ts`, `app/api/admin/blogs/route.ts`, `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/page/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/media/[id]/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `lib/cms/homepage/store.ts`, ... (+2 more; `npm run graph -- --file lib/cms/media-references.ts`)
+- Consumers (23): `app/api/admin/blog-templates/[id]/route.ts`, `app/api/admin/blog-templates/route.ts`, `app/api/admin/blogs/[id]/publish/route.ts`, `app/api/admin/blogs/[id]/route.ts`, `app/api/admin/blogs/route.ts`, `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/page/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `lib/cms/homepage/store.ts`, ... (+3 more; `npm run graph -- --file lib/cms/media-references.ts`)
+
+### `cms/media-service.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-references.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/storage.ts`
+- Packages: `drizzle-orm`
+- Consumers (7): `app/api/admin/media/[id]/purge/route.ts`, `app/api/admin/media/[id]/restore/route.ts`, `app/api/admin/media/[id]/revert-replacement/route.ts`, `app/api/admin/media/[id]/route.ts`, `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`
 
 ### `cms/media.ts`
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/cloudinary-url.ts`
 - Packages: `zod`
-- Consumers (9): `app/api/admin/media/[id]/route.ts`, `app/api/admin/media/route.ts`, `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, `lib/cms/events/validation.ts`, `lib/cms/media-references.ts`, `lib/openapi/spec.ts`, `scripts/migrate-media-to-cloudinary.mts`, `scripts/test-cloudinary-storage.mts`
+- Consumers (12): `app/api/admin/media/[id]/route.ts`, `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, `lib/cms/events/validation.ts`, `lib/cms/media-references.ts`, `lib/cms/media-service.ts`, `lib/openapi/spec.ts`, `scripts/migrate-media-to-cloudinary.mts`, `scripts/test-cloudinary-storage.mts`
 
 ### `cms/overrides.ts`
 - Runtime: shared · Kind: module
@@ -383,9 +399,19 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Packages: `drizzle-orm`
 - Consumers (9): `app/(site)/gallery/images/[slug]/page.tsx`, `app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx`, `app/(site)/mbbs-abroad/[slug]/page.tsx`, `app/(site)/mbbs-abroad/page.tsx`, `app/(site)/posts/[slug]/page.tsx`, `app/(site)/posts/page.tsx`, `app/(site)/universities/[slug]/page.tsx`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`
 
+### `cms/public-data.ts`
+- Runtime: shared · Kind: module
+- Consumers (11): `lib/cms/blogs/store.ts`, `lib/cms/content.ts`, `lib/cms/country-pages.ts`, `lib/cms/events/store.ts`, `lib/cms/homepage/page.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/site-pages/countries-data.ts`, `lib/cms/site-pages/page.ts`, `lib/cms/university-pages.ts`, `lib/seo/site-sitemap.ts`
+
+### `cms/rate-limit.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Dependencies: `drizzle/index.ts`, `lib/cms/auth.ts`
+- Packages: `drizzle-orm`, `next/server`
+- Consumers (3): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`
+
 ### `cms/records.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
 - Consumers (10): `app/(site)/countries/[slug]/page.tsx`, `app/(site)/page.tsx`, `app/(site)/universities/[slug]/page.tsx`, `app/(site)/universities/page.tsx`, `app/api/content/countries/[slug]/universities/route.ts`, `components/countries/CountryRoute.tsx`, `components/universities/UniversityRoute.tsx`, `lib/cms/site-pages/countries-data.ts`, `lib/leads/store.ts`, `lib/seo/site-sitemap.ts`
 
@@ -408,9 +434,9 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Dependencies: `lib/blogPosts.ts`, `lib/cms/blogs/public.ts` (type)
 - Consumers (13): `app/(site)/collections/blog/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/api/admin/blogs/listing/route.ts`, `components/blog-details/ArticleBlocks.tsx`, `components/blog-details/BlogArticleRoute.tsx`, `components/blog-details/BlogPostView.tsx`, `components/cms/records/BlogPostDesigner.tsx` (type), `components/cms/records/blog/BlogListingPreview.tsx`, `components/events/EventDetails.tsx` (type), `lib/cms/blogs/legacy.ts`, `lib/cms/blogs/listing.ts` (type), `lib/cms/blogs/live.ts`, `lib/cms/blogs/public.ts` (type)
 
-### `cms/site-pages/countries-data.ts` _(not described above)_
+### `cms/site-pages/countries-data.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/records.ts`, `lib/cms/site-pages/countries.ts`
+- Dependencies: `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/site-pages/countries.ts`
 - Consumers (2): `app/(site)/countries/page.tsx`, `app/admin/dashboard/pages/[page]/page.tsx`
 
 ### `cms/site-pages/countries.ts` _(not described above)_
@@ -602,7 +628,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/page.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/page.ts`, `lib/cms/site-pages/registry.ts`
+- Dependencies: `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/page.ts`, `lib/cms/public-data.ts`, `lib/cms/site-pages/registry.ts`
 - Consumers (19): `app/(site)/about-us/career/page.tsx`, `app/(site)/about-us/partner-with-us/page.tsx`, `app/(site)/about-us/services/page.tsx`, `app/(site)/collections/blog/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/(site)/collections/brochures/page.tsx`, `app/(site)/collections/page.tsx`, `app/(site)/collections/upcoming-event/page.tsx`, `app/(site)/contact-us/page.tsx`, `app/(site)/countries/page.tsx`, `app/(site)/gallery/images/page.tsx`, `app/(site)/gallery/videos/page.tsx`, `app/(site)/web-stories/page.tsx`, `components/about-us/page.tsx`, `components/site-pages/InformationPage.tsx`, `lib/cms/blogs/api.ts`, `lib/cms/blogs/legacy.ts`, `lib/cms/blogs/live.ts`, `lib/cms/blogs/validation.ts`
 
 ### `cms/site-pages/registry.ts`
@@ -615,17 +641,17 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/cloudinary-url.ts`
 - Packages: `cloudinary`
-- Consumers (4): `lib/cms/storage.ts`, `scripts/migrate-media-to-cloudinary.mts`, `scripts/test-cloudinary-live.mts`, `scripts/test-cloudinary-storage.mts`
+- Consumers (7): `lib/cms/cloudinary-direct.ts`, `lib/cms/media-service.ts`, `lib/cms/storage.ts`, `scripts/migrate-media-to-cloudinary.mts`, `scripts/test-cloudinary-direct.mts`, `scripts/test-cloudinary-live.mts`, `scripts/test-cloudinary-storage.mts`
 
 ### `cms/storage.ts`
 - Runtime: server · Kind: module
 - Dependencies: `lib/cms/storage-cloudinary.ts`
 - Packages: `@aws-sdk/client-s3`, `node:crypto`, `node:fs/promises`, `node:path`
-- Consumers (4): `app/api/admin/media/[id]/route.ts`, `app/api/admin/media/route.ts`, `scripts/test-cloudinary-live.mts`, `scripts/test-cloudinary-storage.mts`
+- Consumers (5): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `lib/cms/media-service.ts`, `scripts/test-cloudinary-live.mts`, `scripts/test-cloudinary-storage.mts`
 
 ### `cms/university-pages.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/validation.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/public-data.ts`, `lib/cms/validation.ts`
 - Packages: `drizzle-orm`
 - Consumers (4): `app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx`, `app/(site)/mbbs-abroad/[slug]/page.tsx`, `app/(site)/universities/[slug]/page.tsx`, `components/universities/UniversityRoute.tsx`
 
@@ -633,11 +659,20 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Runtime: shared · Kind: module
 - Consumers (3): `app/api/admin/universities/route.ts`, `components/cms/records/UniversityPageBuilderClient.tsx`, `scripts/import-samara-university-draft.mjs`
 
+### `cms/university-verification-core.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Consumers (6): `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/universities/inheritedContent.ts`, `components/universities/universityName.ts`, `lib/cms/university-verification.ts`, `scripts/test-university-verification.mts`
+
+### `cms/university-verification.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Dependencies: `components/universities/universityName.ts`, `lib/cms/content-accuracy.ts`, `lib/cms/university-verification-core.ts`
+- Consumers (4): `app/api/admin/universities/[id]/page/route.ts`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `scripts/test-university-verification.mts`
+
 ### `cms/validation.ts`
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/cloudinary-url.ts`
 - Packages: `zod`
-- Consumers (27): `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/login/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `app/api/content/[type]/route.ts`, `components/blog-details/RichText.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx` (type), `components/cms/univLayoutPreview.tsx` (type), `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, ... (+7 more; `npm run graph -- --file lib/cms/validation.ts`)
+- Consumers (28): `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/login/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `app/api/content/[type]/route.ts`, `components/blog-details/RichText.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx` (type), `components/cms/univLayoutPreview.tsx` (type), `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, ... (+8 more; `npm run graph -- --file lib/cms/validation.ts`)
 
 ### `cms/validation/editorErrors.ts` _(not described above)_
 - Runtime: shared · Kind: module
@@ -687,7 +722,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `seo/site-sitemap.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/blogs/seo.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/site-pages/registry.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/blogs/seo.ts`, `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/site-pages/registry.ts`
 - Packages: `drizzle-orm`
 - Consumers (1): `app/sitemap.ts`
 

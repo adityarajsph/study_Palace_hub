@@ -187,6 +187,16 @@ export async function verifyAdminPermission(permission: CmsPermission): Promise<
 }
 
 /**
+ * Gate for the single-admin CMS (media): the request must come from a signed-in, ACTIVE admin (session not revoked or
+ * expired; verifyAdmin checks the account too) and mutations must pass the Origin check. No role or permission lookup.
+ */
+export async function authorizeAdminSession(request: Request, { mutating }: { mutating: boolean }): Promise<NextResponse | null> {
+  if (mutating && !originIsValid(request)) return apiError("Invalid request origin", 403);
+  if (!(await verifyAdmin())) return apiError("Unauthorized", 401);
+  return null;
+}
+
+/**
  * CSRF guard for state-changing requests: the browser-sent Origin must be this
  * site (same host as the request, or NEXT_PUBLIC_SITE_URL when set).
  */

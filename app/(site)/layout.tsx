@@ -19,8 +19,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <>
       <Navbar {...(navbar ?? {})} />
       {/* Until the Navbar is hydrated its menu button has no handler, so a tap on a phone was lost while the
-          page was still loading. This records such a tap; the Navbar opens the menu once it is interactive
-          (components/ui/Navbar.tsx). It changes no markup and does nothing after hydration. */}
+          page was still loading. This records such a tap (mouse, touch or keyboard Enter/Space all produce a
+          click); the Navbar opens the menu once it is interactive (components/ui/Navbar.tsx). It changes no
+          markup and does nothing after hydration. */}
       <ServerScript code={NAV_TAP_RECORDER} />
       <main className="flex flex-1 flex-col relative">{children}</main>
       <Footer {...(footer ?? {})} />

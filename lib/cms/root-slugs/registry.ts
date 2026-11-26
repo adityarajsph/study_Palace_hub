@@ -14,6 +14,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { ROOT_SLUG_PATTERN, ROOT_SLUG_TYPE_LABELS, RESERVED_ROOT_SLUGS, rootPath, rootSlugProblem, type RootSlugType } from "@/lib/cms/root-slugs/rules";
 import { liveLegacyBlogSlugs } from "@/lib/cms/blogs/live";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 export type RootSlugOwner = { type: RootSlugType | "blog-legacy"; id: string; title: string; isPublic: boolean };
 type Executor = { execute: (query: SQL) => PromiseLike<ArrayLike<Record<string, unknown>> | Iterable<Record<string, unknown>>> };
@@ -48,7 +49,7 @@ export async function findRootSlugOwners(slug: string, executor: Executor = getD
   return rows.map((row) => ({ type: row.type as RootSlugType, id: String(row.id), title: String(row.title ?? ""), isPublic: row.is_public === true }));
 }
 
-/** The record a root URL renders, or null (unknown, reserved, colliding or not public). Never throws. */
+/** The record a root URL renders, or null (unknown, reserved, colliding or not public). Throws on a database error (never a false 404). */
 export async function resolveRootSlug(slug: string): Promise<RootSlugOwner | null> {
   if (!ROOT_SLUG_PATTERN.test(slug) || RESERVED_ROOT_SLUGS.has(slug) || slug.length > 160) return null;
   try {
@@ -58,8 +59,7 @@ export async function resolveRootSlug(slug: string): Promise<RootSlugOwner | nul
     const all: RootSlugOwner[] = legacy ? [...owners, { type: "blog-legacy", id: `legacy:${slug}`, title: "", isPublic: true }] : owners;
     return all.length === 1 && all[0].isPublic ? all[0] : null;
   } catch (error) {
-    console.error("resolveRootSlug failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("resolveRootSlug", error);
   }
 }
 
@@ -81,8 +81,7 @@ export async function ambiguousRootSlugs(executor: Executor = getDb()): Promise<
       ) s group by slug having count(*) > 1`));
     return new Set(rows.map((row) => String(row.slug)));
   } catch (error) {
-    console.error("ambiguousRootSlugs failed", error instanceof Error ? error.message : "Unknown error");
-    return new Set();
+    publicDataFailure("ambiguousRootSlugs", error);
   }
 }
 
@@ -142,7 +141,7 @@ export async function rootRedirectTarget(slug: string): Promise<string | null> {
       visited.add(next); current = next;
     }
     return current !== rootPath(slug) && isLocalPath(current) ? current : null;
-  } catch { return null; }
+  } catch (error) { publicDataFailure("rootRedirectTarget", error); }
 }
 
 /**

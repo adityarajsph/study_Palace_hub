@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, FileText, RotateCcw, Trash2, Upload } from "lucide-react";
 import MediaPicker from "@/components/cms/records/MediaPicker";
+import { uploadCmsMedia } from "@/components/cms/media/uploadMedia";
 import BlogListingArticles from "@/components/cms/records/blog/BlogListingArticles";
 import { cardsFromCatalogue, type CatalogueCountry } from "@/components/homepage/MBBSAbroad";
 import { editableFromDefaults, isSafeDocumentUrl, isSafeHomeLink, isSlug, linkRule, previewSrc } from "@/lib/cms/homepage/content";
@@ -118,10 +119,9 @@ function DocumentPicker({ label, value, folder, hint, onChange }: { label: strin
     try {
       const form = new FormData();
       form.set("file", file); form.set("folder", folder); form.set("altText", file.name.slice(0, 200)); form.set("caption", "");
-      const response = await fetch("/api/admin/media", { method: "POST", body: form });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.error?.message ?? "Unable to upload the document");
-      onChange(payload.data.fileUrl);
+      // Shared upload path: direct to Cloudinary when that driver is active, otherwise the server (lib/cms/media-service.ts).
+      const result = await uploadCmsMedia(form);
+      onChange(result.data.fileUrl);
       setDocuments(null);
       notify("success", "PDF uploaded successfully.");
     } catch (cause) { const message = cause instanceof Error ? cause.message : "Unable to upload the document"; setProblem(message); notify("error", message); }

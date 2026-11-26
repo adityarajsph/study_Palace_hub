@@ -73,7 +73,11 @@ spec.tsx
 /task-daily/
 # personal Claude Code permissions
 /.claude/settings.local.json
-# CMS media uploaded at runtime (lib/cms/storage.ts) lives in /public/uploads/ (public files) and
-# /storage/ (private originals kept for editing). Both are committed in this PRIVATE repository together
-# with db-seed/studypalace-content.sql, so a fresh clone shows the same content and images
-# (see db-seed/README.md). Production media belongs in S3-compatible storage.
+# Local-only data: private media originals, local content seed and local media (never published to GitHub).
+# Production media belongs in Cloudinary (see work/production-readiness); /storage/ is a local dev store.
+/storage/
+/db-seed/
+
+.vercel
+.env*
+!.env.example

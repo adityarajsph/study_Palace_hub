@@ -90,7 +90,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 ### `MediaPicker.tsx`
 - Runtime: client · Kind: module
 - Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/media/uploadMedia.ts`, `components/ui/OptionalImage.tsx`
-- Packages: `lucide-react`, `next/image`, `react`
+- Packages: `lucide-react`, `next/image`, `next/link`, `react`
 - Consumers (14): `components/cms/events/EventFieldEditor.tsx`, `components/cms/pages/CardImageEditors.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/CountryUniversitiesClient.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogSeoPanel.tsx`, `components/cms/records/blog/BlogTaxonomyManager.tsx`, `components/cms/records/blog/ImageGridFields.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`
 - Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`
 
@@ -134,14 +134,14 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `UniversityPageBuilderClient.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/UniversityComponentLibrary.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `components/cms/univLayoutPreview.tsx`, `components/ui/Faq.tsx`, `components/universities/advancedTraining.tsx`, `components/universities/studentTestimonials.tsx`, `components/universities/univNav.tsx`, `components/universities/universityName.ts`, `lib/cms/content-accuracy.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/section-content.ts`, `lib/cms/university-template.ts`, `lib/cms/validation.ts` (type), `lib/constants.tsx`, `types/types.ts` (type)
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/UniversityComponentLibrary.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `components/cms/univLayoutPreview.tsx`, `components/ui/Faq.tsx`, `components/universities/advancedTraining.tsx`, `components/universities/studentTestimonials.tsx`, `components/universities/univNav.tsx`, `components/universities/universityName.ts`, `lib/cms/content-accuracy.ts` (type), `lib/cms/root-slugs/rules.ts`, `lib/cms/section-content.ts`, `lib/cms/university-template.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `lib/cms/validation.ts` (type), `lib/constants.tsx`, `types/types.ts` (type)
 - Packages: `lucide-react`, `next/link`, `next/navigation`, `react`
 - Consumers (1): `app/admin/dashboard/universities/[id]/builder/page.tsx`
 - Fetches: `GET /api/admin/universities/:param/page` -> `app/api/admin/universities/[id]/page/route.ts`; `GET /api/admin/component-templates` -> `app/api/admin/component-templates/route.ts`; `PUT /api/admin/universities/:param/page` -> `app/api/admin/universities/[id]/page/route.ts`; `POST /api/admin/component-templates` -> `app/api/admin/component-templates/route.ts`; `DELETE /api/admin/component-templates/:param` -> `app/api/admin/component-templates/[id]/route.ts`
 
 ### `UniversitySectionSettings.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `lib/cms/section-content.ts`, `types/types.ts` (type)
+- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `lib/cms/section-content.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `types/types.ts` (type)
 - Packages: `lucide-react`, `react`
 - Consumers (2): `components/cms/records/UniversityComponentLibrary.tsx` (type), `components/cms/records/UniversityPageBuilderClient.tsx`
 

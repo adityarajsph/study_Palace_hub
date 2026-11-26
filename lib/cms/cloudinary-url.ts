@@ -18,3 +18,20 @@ export function isOwnCloudinaryUrl(url: URL, resourceTypes: ReadonlyArray<"image
   if (!cloud || url.origin !== CLOUDINARY_DELIVERY_ORIGIN || url.username || url.password || url.search || url.hash) return false;
   return resourceTypes.some((type) => url.pathname.startsWith(`/${cloud}/${type}/upload/`));
 }
+
+/** The Cloudinary API origin: https://api.cloudinary.com, or CLOUDINARY_URL's upload_prefix (tests point it at a local mock). */
+export const CLOUDINARY_API_ORIGIN = "https://api.cloudinary.com";
+export function cloudinaryApiOrigin(): string {
+  const raw = process.env.CLOUDINARY_URL?.trim();
+  if (!raw) return CLOUDINARY_API_ORIGIN;
+  try {
+    const prefix = new URL(raw).searchParams.get("upload_prefix");
+    if (!prefix) return CLOUDINARY_API_ORIGIN;
+    const url = new URL(prefix);
+    const local = url.hostname === "127.0.0.1" || url.hostname === "localhost";
+    if (url.username || url.password || url.search || url.hash || url.pathname !== "/" || !(url.protocol === "https:" || (url.protocol === "http:" && local))) return CLOUDINARY_API_ORIGIN;
+    return url.origin;
+  } catch {
+    return CLOUDINARY_API_ORIGIN;
+  }
+}

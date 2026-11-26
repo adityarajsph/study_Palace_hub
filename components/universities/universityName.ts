@@ -9,6 +9,7 @@
  * CMS-compatible (a CMS can still override any prop explicitly).
  */
 import { PLACEHOLDER_TEXT_PATTERN } from "@/lib/cms/content-accuracy";
+import { isVerifiedFor } from "@/lib/cms/university-verification-core";
 
 /** Sample university used in the shipped defaults. */
 export const DEFAULT_UNIVERSITY_NAME = "Samara State Medical University";
@@ -146,7 +147,7 @@ export const SAMPLE_CONTENT_RULES: readonly SampleContentRule[] = [
 
 
 /** The reviewed rule for a sample sentence, in its original form or with the university name already swapped in. */
-function sampleRuleFor(text: string, universityName: string): SampleContentRule | undefined {
+export function sampleRuleFor(text: string, universityName: string): SampleContentRule | undefined {
     return SAMPLE_CONTENT_RULES.find((rule) => text.startsWith(rule.prefix) || text.startsWith(replaceTokens(rule.prefix, universityName)));
 }
 
@@ -203,27 +204,38 @@ export function universityDefaults<T>(type: string, defaults: T, universityName?
  * does not start like a sample sentence is kept. Returns `data` itself when nothing matched.
  * Used at render time only: stored versions are never changed.
  */
-export function withoutSampleText<T>(data: T, universityName: string): T {
+export function withoutSampleText<T>(data: T, universityName: string, universityId?: string | null): T {
     const name = universityName.trim();
     if (isSampleUniversityName(name)) return data;
     let changed = false;
-    const walk = (value: unknown, inList: boolean): unknown => {
+    /**
+     * `rulesOff`: inside an item an administrator verified for this university (see university-verification-core).
+     * Only the sample-rule matching is skipped there; placeholder copy is still removed.
+     */
+    const walk = (value: unknown, inList: boolean, rulesOff: boolean): unknown => {
         if (typeof value === "string") {
             // Placeholder copy (sample testimonials etc.) is never this university's content.
             if (PLACEHOLDER_TEXT_PATTERN.test(value)) {
                 changed = true;
                 return SUPPRESSED;
             }
+            if (rulesOff) return value;
             const rule = sampleRuleFor(value, name);
             if (!rule) return value;
             changed = true;
             return rule.replace === null ? SUPPRESSED : rule.replace.split("{name}").join(name);
         }
-        if (Array.isArray(value)) return value.map((item) => walk(item, true)).filter((item) => item !== SUPPRESSED);
+        if (Array.isArray(value)) {
+            return value
+                .map((item) => walk(item, true, rulesOff || isVerifiedFor(item, universityId)))
+                .filter((item) => item !== SUPPRESSED);
+        }
         if (value && typeof value === "object") {
             const output: Record<string, unknown> = {};
             for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-                const next = walk(child, false);
+                // The verification mark is not copy: it is kept as stored.
+                if (key === "verified") { output[key] = child; continue; }
+                const next = walk(child, false, rulesOff);
                 if (next === SUPPRESSED) {
                     if (inList) return SUPPRESSED;
                     output[key] = "";
@@ -233,6 +245,6 @@ export function withoutSampleText<T>(data: T, universityName: string): T {
         }
         return value;
     };
-    const result = walk(data, false);
+    const result = walk(data, false, false);
     return changed ? result as T : data;
 }

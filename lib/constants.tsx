@@ -335,8 +335,8 @@ export const COUNTRY_CONTENT: Record<string, CountryContent> = {
         { label: "Bank receipt for enrollment in the first year (required for some universities).", wide: true },
       ],
     },
-    /* stepSection (admission process). Design reuses the documents heading. */
-    admissionHeading: "Documents Required For Samara State Medical University",
+    /* stepSection (admission process). */
+    admissionHeading: "MBBS Admission Process in Russia",
     admissionSteps: [
       {
         number: "01",

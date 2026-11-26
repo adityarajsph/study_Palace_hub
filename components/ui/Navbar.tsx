@@ -416,9 +416,15 @@ export default function Navbar(props: NavbarProps = {}) {
     ({ href, dropKey }) => dropKey && (pathname === href || pathname.startsWith(`${href}/`)),
   )?.dropKey ?? null;
 
-  const toggleMobile = () => {
+  // When this Navbar marked itself interactive (effect below); until then +Infinity. A click whose event time is
+  // earlier was made while the page was still loading: React may replay it after hydration and the layout script
+  // may also have recorded it. Such a click only ever opens the drawer, so one early tap is never handled as
+  // open-then-close and two early taps cannot cancel each other out.
+  const readyAt = useRef(Number.POSITIVE_INFINITY);
+
+  const toggleMobile = (event: MouseEvent) => {
     if (mobileOpen) {
-      closeMobile();
+      if (event.timeStamp >= readyAt.current) closeMobile();
     } else {
       setMobileOpen(true);
       setMobileSection(sectionForPath);
@@ -437,7 +443,12 @@ export default function Navbar(props: NavbarProps = {}) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [loginOpen]);
 
+  // Route change: close the menus. Not on the first render: there is nothing to reset yet, and a reset scheduled
+  // at hydration would close a drawer that an early tap had just opened.
+  const lastPathname = useRef(pathname);
   useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
     const timer = setTimeout(() => {
       setActiveDropdown(null);
       setMobileOpen(false);
@@ -448,13 +459,15 @@ export default function Navbar(props: NavbarProps = {}) {
   }, [pathname]);
 
   // A tap on the menu button made before this component was hydrated (recorded by the small script in
-  // app/(site)/layout.tsx) is not lost: the drawer opens as soon as the Navbar is interactive. Scheduled
-  // after the reset above (same tick order), which would otherwise close it again.
+  // app/(site)/layout.tsx) is not lost: the drawer opens as soon as the Navbar is interactive. It only ever
+  // opens (never toggles), so the same tap also replayed by React (see readyAt) still ends with an open drawer.
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.navReady = "1";
+    if (readyAt.current === Number.POSITIVE_INFINITY) readyAt.current = performance.now();
     if (root.dataset.navPending !== "1") return;
-    const timer = setTimeout(() => { delete root.dataset.navPending; setMobileOpen(true); setMobileSection(sectionForPath); }, 0);
+    delete root.dataset.navPending;
+    const timer = setTimeout(() => { setMobileOpen(true); setMobileSection(sectionForPath); }, 0);
     return () => clearTimeout(timer);
     // The flag is removed on first use, so later runs (route changes) do nothing.
   }, [sectionForPath]);

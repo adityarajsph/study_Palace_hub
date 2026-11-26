@@ -16,6 +16,7 @@ import { listActiveCountryRecords } from "@/lib/cms/records";
 import { siteOrigin } from "@/lib/cms/blogs/seo";
 import { ambiguousRootSlugs } from "@/lib/cms/root-slugs/registry";
 import { legacyCountryPath, legacyCountryPostPath, publicPathFor } from "@/lib/cms/root-slugs/rules";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 export type SitemapEntry = { url: string; lastModified?: Date; changeFrequency?: "daily" | "weekly" | "monthly"; priority?: number };
 
@@ -73,8 +74,8 @@ export async function siteSitemapEntries(): Promise<SitemapEntry[]> {
       if (isSelf(page.canonical, path)) push(path, { lastModified: page.publishedAt ?? undefined, changeFrequency: "monthly", priority: 0.6 });
     }
   } catch (error) {
-    // The static entries above are still returned; dynamic entries are retried on the next request.
-    console.error("siteSitemapEntries failed", error instanceof Error ? error.message : "Unknown error");
+    // Never serve a partial sitemap (search engines would drop the missing URLs); a 500 is retried by crawlers.
+    publicDataFailure("siteSitemapEntries", error);
   }
   return entries;
 }

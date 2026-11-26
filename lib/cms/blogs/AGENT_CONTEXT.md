@@ -114,7 +114,7 @@ Permissions/Auth: API routes enforce `authorizeAdmin` on every operation. Public
 
 ### `store.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/blogPosts.ts`, `lib/cms/blogs/public.ts` (type)
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/blogPosts.ts`, `lib/cms/blogs/public.ts` (type), `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
 - Consumers (11): `app/(site)/collections/blog/[slug]/page.tsx`, `app/(site)/collections/blog/author/[slug]/page.tsx`, `app/(site)/collections/blog/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/api/admin/blogs/import-legacy/route.ts`, `app/api/admin/blogs/listing/route.ts`, `components/blog-details/BlogArticleRoute.tsx`, `lib/cms/blogs/latest.ts`, `lib/cms/blogs/legacy.ts`, `lib/cms/blogs/live.ts`, `scripts/test-blog-deletion-marker-failure.mjs`
 

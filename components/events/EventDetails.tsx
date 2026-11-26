@@ -45,21 +45,19 @@ export type EventDetailsProps = {
   event: EventRecord; slug: string; lifecycle: ReturnType<typeof eventLifecycle>; related: RelatedEventCard[];
   /** Admin preview: no live registration submissions and no live public links. */
   preview?: boolean;
-  breadcrumbs?: Array<{ label: string; href?: string }>;
   /** Page Builder editor view: every component is shown (hidden ones dimmed), empty ones as clickable placeholders. */
   editing?: boolean;
   selectedId?: string | null;
   onSelectBlock?: (id: string) => void;
 };
 
-export default function EventDetails({ event, slug, lifecycle, related, preview = false, breadcrumbs, editing = false, selectedId = null, onSelectBlock }: EventDetailsProps) {
+export default function EventDetails({ event, slug, lifecycle, related, preview = false, editing = false, selectedId = null, onSelectBlock }: EventDetailsProps) {
   const hero = (event.components ?? []).find((block) => block.type === "event-hero" && (editing || block.visible !== false));
   const heroContent = hero?.content ?? {};
   const overlay = typeof heroContent.overlay === "number" ? Math.min(80, Math.max(0, heroContent.overlay)) : 55;
   const centred = heroContent.align !== "left";
   const zone = event.timezone || DEFAULT_EVENT_TIMEZONE;
   const when = event.startAt ? formatEventWhen(event.startAt, zone) : "";
-  const crumbs = breadcrumbs ?? [{ label: "Home", href: "/" }, { label: "Upcoming Events", href: "/collections/upcoming-event" }, { label: event.title }];
   const visible = (event.components ?? []).filter((block) => editing || block.visible !== false);
   /** Wraps one component: public = its node; editor = a selectable frame, or a clickable placeholder when empty. */
   const frame = (block: EventBlock, index: number, render: () => ReactNode) => {
@@ -78,19 +76,14 @@ export default function EventDetails({ event, slug, lifecycle, related, preview 
     {/* Compact banner: the event's own image behind its title (no fixed decorative photo). */}
     <header className="relative overflow-hidden bg-emerald-950 pt-28 text-white sm:pt-32">
       {event.featuredImage && <OptionalImage src={event.featuredImage} alt="" fill className="object-cover" style={{ opacity: (100 - overlay) / 100 }} sizes="100vw" loading="eager" />}
-      <div className={`relative mx-auto max-w-[1200px] px-4 pb-12 sm:px-8 lg:px-10 ${centred ? "text-center" : ""}`}>
-        <nav aria-label="Breadcrumb" className="text-sm text-emerald-100/80"><ol className="flex flex-wrap items-center gap-1.5">{crumbs.map((crumb, n) => <li key={n} className="min-w-0 break-words">{n > 0 && <span aria-hidden className="mx-1.5">/</span>}{crumb.href ? <Link href={crumb.href} className="hover:underline">{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}</li>)}</ol></nav>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="relative mx-auto max-w-[1200px] px-4 pb-12 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] sm:px-8 lg:px-10">
+        {/* Category and status badges, centred above the title. */}
+        <div className={`flex flex-wrap items-center gap-2 ${centred ? "justify-center" : ""}`}>
           {event.category && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">{event.category}</span>}
           <span className="rounded-full bg-emerald-400/25 px-3 py-1 text-xs font-semibold">{LIFECYCLE_LABELS[lifecycle]}</span>
         </div>
-        <h1 className="mt-4 max-w-3xl break-words text-[1.75rem] font-bold leading-[1.2] sm:text-4xl sm:leading-[1.15] lg:text-[2.6rem]">{event.title}</h1>
-        {event.subtitle && <p className="mt-4 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">{event.subtitle}</p>}
-        <div className="mt-6 flex flex-col items-start gap-3 text-sm text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-2">
-          {when && <span className="inline-flex items-start gap-2 sm:items-center"><CalendarDays size={16} aria-hidden className="mt-0.5 shrink-0 sm:mt-0" /><span className="text-left">{when}<span className="block text-white/60 sm:ml-2 sm:inline">({zone})</span></span></span>}
-          {(event.city || event.venueName) && <span className="inline-flex items-start gap-2 sm:items-center"><MapPin size={16} aria-hidden className="mt-0.5 shrink-0 sm:mt-0" /><span className="min-w-0 break-words">{[event.venueName, event.city].filter(Boolean).join(", ")}</span></span>}
-        </div>
-        {!preview && (heroContent.primaryButton || heroContent.secondaryButton) && <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{heroContent.primaryButton && <a href="#register" className="rounded-xl bg-white px-5 py-2.5 text-center text-sm font-semibold text-emerald-900 hover:bg-emerald-50">{str(heroContent.primaryButton)}</a>}{heroContent.secondaryButton && <a href="#contact" className="rounded-xl border border-white/60 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-white/10">{str(heroContent.secondaryButton)}</a>}</div>}
+        <h1 className={`mx-auto mt-4 max-w-3xl break-words text-2xl font-bold leading-[1.2] sm:text-4xl sm:leading-[1.15] lg:text-[2.6rem] ${centred ? "text-center" : ""}`}>{event.title}</h1>
+        {!preview && (heroContent.primaryButton || heroContent.secondaryButton) && <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">{heroContent.primaryButton && <a href="#register" className="w-full rounded-xl bg-white px-5 py-2.5 text-center text-sm font-semibold text-emerald-900 hover:bg-emerald-50 sm:w-44">{str(heroContent.primaryButton)}</a>}{heroContent.secondaryButton && <a href="#contact" className="w-full rounded-xl border border-white/60 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-white/10 sm:w-44">{str(heroContent.secondaryButton)}</a>}</div>}
       </div>
     </header>
 

@@ -362,7 +362,7 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 ## Generated asset index
 
 > Written by `npm run graph` (`tools/graph.mjs`); overwritten on every run, edit the prose above instead. **Referenced by** = scanned source/CSS files containing the exact path string or a `@/public/...` import; template-built paths (`/about-us/${city}.webp`) are not detected, so `unreferenced` means "no literal reference", not "safe to delete".
-> 204 files, 51251111 bytes. By type: jpg 34, png 40, svg 78, webp 52. Unreferenced: 52.
+> 205 files, 51500423 bytes. By type: jpg 34, png 41, svg 78, webp 52. Unreferenced: 52.
 
 | Path | Type | Bytes | Referenced by |
 |---|---|---|---|
@@ -456,12 +456,12 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/partner/kabardinobalkarian.svg` | svg | 15720 | `components/homepage/Marquee.tsx` |
 | `/home/partner/kazanfederal.svg` | svg | 44983 | `components/homepage/Marquee.tsx` |
 | `/home/partner/kazanstate.svg` | svg | 827161 | `components/homepage/Marquee.tsx` |
-| `/home/partner/logo-eeu.png` | png | 41431 | `components/homepage/GloballyRecognizedUniversities.tsx` |
-| `/home/partner/logo-ibsu.png` | png | 79512 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/Marquee.tsx` |
-| `/home/partner/logo-kbsu.png` | png | 107642 | `components/homepage/GloballyRecognizedUniversities.tsx` |
-| `/home/partner/logo-novosibirsk.png` | png | 36215 | `components/homepage/GloballyRecognizedUniversities.tsx` |
-| `/home/partner/logo-samara.png` | png | 38609 | `components/homepage/GloballyRecognizedUniversities.tsx` |
-| `/home/partner/logo-ural.png` | png | 127890 | `components/homepage/GloballyRecognizedUniversities.tsx` |
+| `/home/partner/logo-eeu.png` | png | 41431 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
+| `/home/partner/logo-ibsu.png` | png | 79512 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/Marquee.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
+| `/home/partner/logo-kbsu.png` | png | 107642 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
+| `/home/partner/logo-novosibirsk.png` | png | 36215 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
+| `/home/partner/logo-samara.png` | png | 38609 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
+| `/home/partner/logo-ural.png` | png | 127890 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
 | `/home/partner/ncsa.svg` | svg | 34208 | `components/homepage/Marquee.tsx` |
 | `/home/partner/novosibirsk.svg` | svg | 22715 | `components/homepage/Marquee.tsx` |
 | `/home/partner/oshinternational.svg` | svg | 428154 | `components/homepage/Marquee.tsx` |
@@ -513,6 +513,7 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/uralcontract.webp` | webp | 266156 | `components/homepage/BigNewsSection.tsx` |
 | `/home/worldmap.png` | png | 280143 | `components/countries/CountryEntryPage.tsx`, `components/countries/CountryLandingPage.tsx` |
 | `/study_ph_logo.png` | png | 331969 | `components/ui/navbarContent.ts`, `components/web-stories/WebStoriesCarousel.tsx`, `components/web-stories/WebStoriesViewer.tsx` |
+| `/study_ph_logo_footer.png` | png | 249312 | `components/ui/Footer.tsx` |
 | `/svg/arrow.svg` | svg | 158 | unreferenced |
 | `/svg/card-image.png` | png | 936104 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs`, `scripts/test-security-regression.mjs` |
 | `/svg/card-image2.png` | png | 9026 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs` |

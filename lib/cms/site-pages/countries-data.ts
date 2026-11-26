@@ -1,10 +1,12 @@
 import { listActiveCountryRecordsResult, listActiveUniversityRecords } from "@/lib/cms/records";
 import { FALLBACK_COUNTRY_IMAGE, type LiveCountriesListing } from "@/lib/cms/site-pages/countries";
+import { PublicDataUnavailableError } from "@/lib/cms/public-data";
 
 /** Server-only loader of the /countries listing records (same queries and rules as the original page). */
 export async function liveCountriesListing(): Promise<LiveCountriesListing> {
   const catalog = await listActiveCountryRecordsResult();
-  if (!catalog.available) return { countries: [], useFallback: true, showUniversities: true };
+  // The failure is already logged; never render (or cache) the built-in country list as if it were the catalogue.
+  if (!catalog.available) throw new PublicDataUnavailableError("liveCountriesListing");
   const russia = catalog.data.find((country) => country.slug === "mbbs-in-russia");
   const universities = russia ? await listActiveUniversityRecords(russia.slug) : [];
   return {

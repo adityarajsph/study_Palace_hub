@@ -22,7 +22,7 @@ Permissions/Auth: no auth of its own. Write paths call it after `authorizeAdmin`
 
 ### `registry.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `lib/cms/blogs/live.ts`, `lib/cms/root-slugs/rules.ts`
+- Dependencies: `drizzle/index.ts`, `lib/cms/blogs/live.ts`, `lib/cms/public-data.ts`, `lib/cms/root-slugs/rules.ts`
 - Packages: `drizzle-orm`
 - Consumers (29): `app/(site)/[slug]/page.tsx`, `app/(site)/collections/blog/[slug]/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/(site)/collections/events/[slug]/page.tsx`, `app/(site)/collections/events/sitemap.ts`, `app/(site)/countries/[slug]/page.tsx`, `app/(site)/gallery/images/[slug]/page.tsx`, `app/(site)/gallery/images/sitemap.ts`, `app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx`, `app/(site)/mbbs-abroad/[slug]/page.tsx`, `app/(site)/posts/[slug]/page.tsx`, `app/(site)/universities/[slug]/page.tsx`, `app/api/admin/countries/[id]/page/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/internal-link-search/route.ts`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, ... (+9 more; `npm run graph -- --file lib/cms/root-slugs/registry.ts`)
 

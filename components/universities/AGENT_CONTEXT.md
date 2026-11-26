@@ -6,6 +6,7 @@ Its `sizes` follows the rendered split-column image slot (container width on mob
 Primary Purpose: All 14 sections of the university detail route `/universities/[slug]` (13 content sections + the Free-Counselling form mount) plus the shared sticky sub-nav (`univNav`). Everything is university-name-generic: the page derives the display name from the slug, passes it through `UnivNav` / `UnivSections` / `getOptions()`, and `withUniversityName()` (see `universityName.ts`) swaps the shipped "Samara …" sample copy at render time. No `page.tsx` here — the route page lives in `app/(site)/universities/[slug]/page.tsx` and only composes these components.
 
 Permissions/Auth: Public marketing content. No auth, no server actions, no DB access.
+University-card navigation (2026-11-25): public university detail links use `UniversityNavigationLink`, a normal Next.js `Link` with `useLinkStatus` feedback. While that specific route is pending, an accessible, unfocusable full-viewport status layer covers the previous page and absorbs pointer taps; it is removed when the link is no longer pending. It does not set scroll position or intercept browser navigation.
 Section navigation (2026-11-21): each link targets one component instance, `university-section-<sectionId>` (persistent section id, never the label), rendered by `components/cms/univLayoutPreview.tsx`; duplicated types, renames and reordering keep working. The first visible instance of each type also keeps its legacy type anchor (`#admission-process`, …) for existing links. `univNav.tsx` scrolls with a top margin for the floating site Navbar (public page and builder preview canvas) and shows "section is not available yet" only when the target element is missing.
 
 Student Testimonials convention (2026-11-21, shared `studentTestimonials.tsx`): cards are flex columns (the quote grows; photo and name footer stay aligned at the bottom); fewer cards than the row holds are centred (`justify-content: safe center`), a full row scrolls from the left; photos sit in a 4:3 frame with `object-cover` and an upper-centre focus (`object-[center_25%]`) so faces are not cut; carousel pages come from card width plus gap (`layoutOf`), and Next disables only on the real last page. Every testimonial instance uses this component; do not add per-university CSS.
@@ -13,6 +14,14 @@ Student Testimonials convention (2026-11-21, shared `studentTestimonials.tsx`): 
 Video URLs (2026-11-21): `fmgeClasses.tsx` and `benefits.tsx` parse with `lib/cms/blogs/youtube.ts` (`parseYouTubeId`, `embedSrc`) — never string replacement. youtu.be short links are valid (`lib/cms/validation.ts` `isSafeYouTubeUrl`); an unsupported value shows the poster, not a broken frame.
 
 ## Files
+
+### `UniversityNavigationLink.tsx`
+
+[UniversityNavigationLink.tsx]: Shared public university-detail link wrapper. It preserves Next.js `Link` props and native anchor behavior, and renders an accessible loading message over an opaque full-viewport layer only while `useLinkStatus()` reports that link as pending. The layer is portaled to `document.body` so card transforms and overflow styles cannot clip it, absorbs pointer taps without taking keyboard focus, and disables motion for reduced-motion users.
+
+- **Runtime:** client (`"use client"`) because it observes the pending state of the parent link.
+- **Consumers:** public university cards and links in country directories, the university directory, country guides, and public posts.
+- **Auth:** Public.
 
 ### `studentTestimonials.tsx`
 
@@ -214,13 +223,18 @@ Video URLs (2026-11-21): `fmgeClasses.tsx` and `benefits.tsx` parse with `lib/cm
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 22 source file(s) in `components/universities/`. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 23 source file(s) in `components/universities/`. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `PublicUniversityPage.tsx`
 - Runtime: client · Kind: module
 - Dependencies: `components/cms/univLayoutPreview.tsx`, `components/cms/universitySectionRegistry.tsx`, `components/countries/mbbs-russia/RussiaBanner.tsx`, `components/images/EventContactForm.tsx`, `components/ui/Faq.tsx`, `components/universities/univNav.tsx`, `components/universities/universityName.ts`, `lib/constants.tsx`, `types/types.ts` (type)
 - Packages: `next/link`, `react`
 - Consumers (2): `app/(site)/universities/[slug]/page.tsx`, `components/universities/UniversityRoute.tsx`
+
+### `UniversityNavigationLink.tsx`
+- Runtime: client · Kind: module
+- Packages: `next/link`, `react`, `react-dom`
+- Consumers (4): `app/(site)/mbbs-abroad/[slug]/page.tsx`, `app/(site)/posts/[slug]/page.tsx`, `app/(site)/universities/page.tsx`, `components/countries/CountryUniversityList.tsx`
 
 ### `UniversityRoute.tsx` _(not described above)_
 - Runtime: shared · Kind: module
@@ -305,8 +319,8 @@ Video URLs (2026-11-21): `fmgeClasses.tsx` and `benefits.tsx` parse with `lib/cm
 
 ### `inheritedContent.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `components/universities/sampleContent.tsx`, `components/universities/universityName.ts`, `lib/constants.tsx`, `types/types.ts` (type)
-- Consumers (3): `app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx`, `components/cms/univLayoutPreview.tsx`, `components/universities/UniversityRoute.tsx`
+- Dependencies: `components/universities/sampleContent.tsx`, `components/universities/universityName.ts`, `lib/cms/university-verification-core.ts`, `lib/constants.tsx`, `types/types.ts` (type)
+- Consumers (4): `app/(site)/mbbs-abroad/[slug]/[universitySlug]/page.tsx`, `components/cms/univLayoutPreview.tsx`, `components/universities/UniversityRoute.tsx`, `scripts/test-university-verification.mts`
 
 ### `overview.tsx`
 - Runtime: client · Kind: module
@@ -342,8 +356,8 @@ Video URLs (2026-11-21): `fmgeClasses.tsx` and `benefits.tsx` parse with `lib/cm
 
 ### `universityName.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/content-accuracy.ts`
-- Consumers (8): `app/(site)/universities/[slug]/page.tsx`, `components/cms/liveSectionEditor.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/univLayoutPreview.tsx`, `components/cms/universitySectionRegistry.tsx`, `components/universities/PublicUniversityPage.tsx`, `components/universities/inheritedContent.ts`, `components/universities/univNav.tsx`
+- Dependencies: `lib/cms/content-accuracy.ts`, `lib/cms/university-verification-core.ts`
+- Consumers (10): `app/(site)/universities/[slug]/page.tsx`, `components/cms/liveSectionEditor.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/univLayoutPreview.tsx`, `components/cms/universitySectionRegistry.tsx`, `components/universities/PublicUniversityPage.tsx`, `components/universities/inheritedContent.ts`, `components/universities/univNav.tsx`, `lib/cms/university-verification.ts`, `scripts/test-university-verification.mts`
 
 ### `whyChooseUs.tsx`
 - Runtime: client · Kind: module

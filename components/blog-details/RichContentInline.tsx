@@ -5,7 +5,7 @@
  */
 
 import { ReactNode } from 'react';
-import { loadContent, jsonToInlineHtml, isJsonContent } from '@/lib/cms/blogs/rich-text-json';
+import { jsonToInlineHtml, isJsonContent } from '@/lib/cms/blogs/rich-text-json';
 
 interface RichContentInlineProps {
   content: string;
@@ -23,23 +23,26 @@ export default function RichContentInline({
 }: RichContentInlineProps): ReactNode {
   if (!content?.trim()) return null;
 
+  // Compute HTML outside JSX so the try/catch guards only parsing and conversion.
+  // A null result means plain-text display (legacy content or any parse failure).
+  let html: string | null = null;
   try {
-    // Check if it's TipTap JSON format
     if (isJsonContent(content)) {
-      const json = JSON.parse(content);
-      const html = jsonToInlineHtml(json);
-      return (
-        <span
-          className={`[&_a]:text-blue-600 [&_a]:underline hover:[&_a]:text-blue-700 [&_strong]:font-bold [&_em]:italic ${className}`}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      );
+      html = jsonToInlineHtml(JSON.parse(content));
     }
-
-    // Legacy plain text (no special rendering needed, just display)
-    return <span className={className}>{content}</span>;
-  } catch (err) {
-    // Fallback to plain text if anything fails
-    return <span className={className}>{content}</span>;
+  } catch {
+    html = null;
   }
+
+  if (html !== null) {
+    return (
+      <span
+        className={`[&_a]:text-blue-600 [&_a]:underline hover:[&_a]:text-blue-700 [&_strong]:font-bold [&_em]:italic ${className}`}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+
+  // Legacy plain text, or fallback when parsing fails
+  return <span className={className}>{content}</span>;
 }

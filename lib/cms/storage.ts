@@ -35,6 +35,11 @@ export function assertCmsUploadsConfigured(): void {
   }
 }
 
+/** The provider new uploads use (throws CmsStorageUnavailable when none is configured). */
+export function uploadProvider(): StorageProvider {
+  return provider();
+}
+
 function provider(): StorageProvider {
   const configured = process.env.CMS_STORAGE_DRIVER;
   if (configured === "disabled") throw new CmsStorageUnavailable("New media uploads are disabled. Select existing media, or ask an administrator to configure persistent S3 storage or Cloudinary uploads.");

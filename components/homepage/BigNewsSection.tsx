@@ -142,7 +142,7 @@ export default function BigNewsSection({
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMedia = () => setReducedMotion(motion.matches);
-    const sizeObserver = new ResizeObserver(([entry]) => setIsMobile(entry.contentRect.width < 1280));
+    const sizeObserver = new ResizeObserver(([entry]) => setIsMobile(entry.contentRect.width < 1024));
     if (sectionRef.current) sizeObserver.observe(sectionRef.current);
     const syncVisibility = () => setPageVisible(!document.hidden);
     syncMedia();
@@ -273,14 +273,74 @@ export default function BigNewsSection({
           outline: 2px solid #fff !important;
           outline-offset: 2px !important;
         }
-        @container (max-width: 1279px) {
-          .bn-panel { flex-direction: column; }
-          .bn-left { width: 100% !important; height: clamp(250px, 42cqw, 380px); }
-          .bn-right { text-align: center; }
+        /* Figma desktop layout (two columns, floating card over the photo edge) from 1024px of section width. */
+        @container (min-width: 1024px) {
+          .bn-card-float { width: 39.4cqw; max-width: none; margin-left: -9.9cqw; }
+        }
+        .bn-card-float { max-width: 760px; }
+        .bn-nav {
+          position: absolute;
+          right: clamp(18px, 2.7vw, 40px);
+          bottom: clamp(12px, 1.5vw, 24px);
+          z-index: 30;
+          display: flex;
+          gap: clamp(12px, 1.6vw, 24px);
+        }
+        .bn-nav-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 4px;
+          background: transparent;
+          border: 0;
+          color: #fff;
+          font-family: 'Lexend', sans-serif;
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          opacity: 0.85;
+          cursor: pointer;
+        }
+        .bn-nav-btn:hover { opacity: 1; }
+        .bn-nav-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        .bn-nav-btn:disabled { opacity: 0.4; cursor: default; }
+        /* Desktop: the quote marks are decorative only and not in the Figma card, so they stay hidden. */
+        @container (min-width: 1024px) {
+          .bn-quote { display: none; }
+        }
+        /* Stacked (mobile/tablet) order from the Figma mobile reference: label, photo, title, description, card,
+           supporting text, Previous/Next. The wrappers become flow-less so each part can be ordered on its own. */
+        @container (max-width: 1023px) {
+          .bn-panel {
+            flex-direction: column;
+            gap: clamp(20px, 4vw, 28px);
+            padding: clamp(18px, 2.1vw, 28px) clamp(16px, 4.2vw, 24px) 64px;
+            text-align: left;
+          }
+          .bn-right, .bn-content, .bn-content > div { display: contents; }
+          .bn-content > div > h2 { order: 0; }
+          .bn-left { order: 1; width: 100% !important; height: auto; aspect-ratio: 16 / 10; border-radius: 16px; }
+          .bn-content > div > div { order: 2; }
+          .bn-card-float { order: 3; }
+          .bn-footer { order: 4; }
+          .bn-heading {
+            font-family: 'Lexend', sans-serif !important;
+            font-size: 13px !important;
+            line-height: 18px !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+          }
           .bn-content h3, .bn-content p, .bn-footer { max-width: none !important; }
-          .bn-card-text p { text-align: center !important; }
-          /* Stacked layout centres its text; centre the (max 760px) card with it instead of leaving it flush left. */
+          .bn-card-text { padding: 44px 20px 40px !important; }
+          .bn-card-text p { text-align: left !important; }
+          /* Stacked card: normal flow, centred to the content width (max 760px). */
           .bn-card-float { margin-inline: auto; }
+          .bn-quote { opacity: 1 !important; }
+          .bn-quote-open { top: 12px !important; left: 14px !important; width: 40px !important; height: 28px !important; }
+          .bn-quote-close { right: 14px !important; bottom: 12px !important; width: 40px !important; height: 28px !important; }
+          .bn-nav { left: clamp(16px, 4.2vw, 24px); right: clamp(16px, 4.2vw, 24px); bottom: 14px; justify-content: space-between; }
         }
         @media (prefers-reduced-motion: reduce) {
           .bn-left.visible, .bn-right.visible, .bn-card-float { animation: none; opacity: 1; }
@@ -367,6 +427,7 @@ export default function BigNewsSection({
                   <div>
                     {/* "Big News" DM Serif heading */}
                     <h2
+                      className="bn-heading"
                       style={{
                         fontFamily: "'DM Serif Display', serif",
                         fontWeight: 400,
@@ -420,7 +481,6 @@ export default function BigNewsSection({
                 <div
                   className="bn-card-float relative w-full shrink-0 bg-white overflow-hidden"
                   style={{
-                    maxWidth: "760px",
                     minHeight: "clamp(120px, 16.09vw, 309px)",
                     borderRadius: "clamp(12px, 1.25vw, 24px)",
                     boxShadow: "0 8px 40px rgba(0,0,0,0.12), 0 32px 80px rgba(29,78,216,0.12)",
@@ -432,7 +492,7 @@ export default function BigNewsSection({
                 >
                   {/* Opening quote mark — top-left, partially outside card (Figma: top=-89px) */}
                   <div
-                    className="absolute pointer-events-none"
+                    className="absolute pointer-events-none bn-quote bn-quote-open"
                     style={{
                       left: "clamp(6px, 0.54vw, 10px)",
                       top: "clamp(-36px, -4.65vw, -89px)",
@@ -453,7 +513,7 @@ export default function BigNewsSection({
 
                   {/* Closing quote mark — bottom-right, partially outside (Figma: rotate-180) */}
                   <div
-                    className="absolute pointer-events-none"
+                    className="absolute pointer-events-none bn-quote bn-quote-close"
                     style={{
                       right: "clamp(-14px, -0.73vw, -14px)",
                       bottom: "clamp(-24px, -1.25vw, -24px)",
@@ -476,7 +536,7 @@ export default function BigNewsSection({
                   {/* Card text — centred vertically */}
                   <div
                     className="bn-card-text relative flex min-h-[inherit] items-center justify-center"
-                    style={{ padding: "clamp(16px,2.08vw,40px) clamp(20px,2.92vw,56px)" }}
+                    style={{ padding: "clamp(16px,2.08vw,40px) clamp(20px,5.9vw,72px)" }}
                   >
                     <p
                       style={{
@@ -484,7 +544,7 @@ export default function BigNewsSection({
                         fontSize: "clamp(1rem, 0.94vw, 18px)",
                         lineHeight: "1.5",
                         color: "#79859b",
-                        textAlign: "justify",
+                        textAlign: "left",
                         margin: 0,
                       }}
                     >
@@ -535,6 +595,16 @@ export default function BigNewsSection({
             </div>
           );
         })}
+
+        {/* Previous / Next: the same step the auto-advance and swipe use. Nothing is changed in the slide content. */}
+        <div className="bn-nav">
+          <button type="button" className="bn-nav-btn" onClick={() => step(-1)} disabled={len <= 1} aria-label="Previous slide">
+            <span aria-hidden="true">‹</span> Previous
+          </button>
+          <button type="button" className="bn-nav-btn" onClick={() => step(1)} disabled={len <= 1} aria-label="Next slide">
+            Next <span aria-hidden="true">›</span>
+          </button>
+        </div>
 
         {/* Keyboard pause control: appears only when it receives keyboard focus. */}
         <button

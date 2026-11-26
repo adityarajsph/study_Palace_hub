@@ -70,10 +70,10 @@ try {
   ]) await expectStatus(`anonymous ${label}`, 401, path, options);
   for (const [label, path, options] of [
     ["page GET", page, {}], ["page PUT", page, { method: "PUT", body: baseBody() }],
-    ["templates POST", "/api/admin/component-templates", { method: "POST", body: {} }], ["template DELETE", `/api/admin/component-templates/${randomUUID()}`, { method: "DELETE" }],
-    ["media POST", "/api/admin/media", { method: "POST", raw: "x", headers: { "content-type": "multipart/form-data; boundary=x", "content-length": "1" } }],
+    ["templates POST", "/api/admin/component-templates", { method: "POST", body: {} }], ["template DELETE", `/api/admin/component-templates/${randomUUID()}`, { method: "DELETE" }]
   ]) await expectStatus(`no-permission ${label}`, 403, path, { ...options, auth: noRoleCookie });
-  checks.push("anonymous requests get 401 and admins without the permission get 403 on every builder/template/media API");
+  // Media APIs use the single-admin session gate (any active signed-in admin): covered by test:cloudinary-media-api C3/C17.
+  checks.push("anonymous requests get 401 and admins without the permission get 403 on every builder/template API");
 
   // 2. CSRF: mutations need a same-site Origin
   await expectStatus("cross-site PUT", 403, page, { method: "PUT", body: baseBody(), origin: "https://attacker.example" });

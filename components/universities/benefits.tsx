@@ -113,7 +113,7 @@ export default function BenefitsSection({
             />
             <div
                 aria-hidden="true"
-                className="absolute -bottom-24 -left-16 size-64 rounded-full bg-emerald-900/25"
+                className="absolute -left-40 top-1/2 size-[23rem] -translate-y-1/2 rounded-full bg-teal-900/30"
             />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-25">
@@ -127,12 +127,18 @@ export default function BenefitsSection({
                         {eyebrow}
                     </p>
                 </div>
-                <h2 className="mt-3 max-w-2xl text-[clamp(1.35rem,3vw,1.9rem)] font-semibold leading-snug">
-                    <span className="text-green-400">{titleGreen}</span>{" "}
-                    <span className="text-blue-400">{titleBlue}</span>
-                </h2>
+                <div className="mt-3 flex gap-4">
+                    <div
+                        aria-hidden="true"
+                        className="w-1.5 flex-none rounded-full bg-green-600"
+                    />
+                    <h2 className="max-w-3xl bg-linear-to-r from-brand-green to-brand-blue bg-clip-text text-[clamp(1.35rem,3vw,1.9rem)] font-medium leading-tight text-transparent">
+                        <span>{titleGreen}</span>{" "}
+                        <span>{titleBlue}</span>
+                    </h2>
+                </div>
 
-                <div className="mt-10 grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
+                <div className="mt-10 grid grid-cols-1 items-center gap-12 lg:grid-cols-[5fr_7fr] lg:gap-10">
                     {/* Left: numbered benefit cards */}
                     <ul className="flex flex-col gap-4">
                         {benefits.map((benefit, index) => (
@@ -142,7 +148,7 @@ export default function BenefitsSection({
                             >
                                 <span
                                     aria-hidden="true"
-                                    className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-sky-100 text-xs font-bold text-blue-700"
+                                    className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-blue-700"
                                 >
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
@@ -159,7 +165,8 @@ export default function BenefitsSection({
                     </ul>
 
                     {/* Right: video card (placeholder until videoUrl is set) */}
-                    <div className="self-center overflow-hidden rounded-2xl bg-black shadow-lg ring-1 ring-white/10">
+                    {/* Desktop: bleeds to the right edge of the viewport, rounded top-left corner only */}
+                    <div className="self-center overflow-hidden rounded-2xl bg-black shadow-lg ring-1 ring-white/10 lg:-mr-[max(0px,calc((100vw-80rem)/2+6.25rem))] lg:rounded-none lg:rounded-tl-2xl">
                         {embedSrc ? (
                             <CoordinatedVideoFrame
                                 src={embedSrc}

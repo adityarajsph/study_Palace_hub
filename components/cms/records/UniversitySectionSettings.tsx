@@ -11,6 +11,8 @@ import MediaPicker from "@/components/cms/records/MediaPicker";
 import { getSectionOption } from "@/components/cms/sectionOptions";
 import { UNIVERSITY_SECTION_IMAGES, getUniversityPageFields, type FieldSpec } from "@/components/cms/sectionFieldSchemas";
 import { isEmptySectionData } from "@/lib/cms/section-content";
+import { canonicalItem, isVerifiedFor, verificationOf, type ItemVerification } from "@/lib/cms/university-verification-core";
+import { itemSampleClaims } from "@/lib/cms/university-verification";
 import type { Section } from "@/types/types";
 
 /** An approved reusable component saved in cms_component_templates. */
@@ -56,6 +58,31 @@ function RowTools({ index, count, onMove, onRemove, removeLabel = "Remove" }: { 
 
 const moved = <T,>(rows: T[], from: number, to: number) => { const next = [...rows]; [next[from], next[to]] = [next[to], next[from]]; return next; };
 
+/**
+ * "Reviewed and verified for this university" for an item that carries an inherited sample claim (or already has a
+ * mark). The checkbox only records a request: the server grants or revokes the mark on save, and only for the exact
+ * text shown here. Editing the text clears the checkbox (the mark no longer matches).
+ */
+function VerificationToggle({ item, universityId, universityName, onChange }: { item: Record<string, unknown>; universityId: string; universityName: string; onChange: (mark: ItemVerification | undefined) => void }) {
+  const mark = verificationOf(item);
+  const valid = isVerifiedFor(item, universityId);
+  if (itemSampleClaims(item, universityName).length === 0 && !mark) return null;
+  const checked = mark?.intent ? mark.intent === "grant" : valid;
+  const toggle = (next: boolean) => {
+    if (next) {
+      if (!valid) onChange({ universityId, snapshot: canonicalItem(item), intent: "grant" });
+    } else if (valid) {
+      onChange({ universityId, snapshot: mark?.snapshot ?? canonicalItem(item), intent: "revoke" });
+    } else {
+      onChange(undefined);
+    }
+  };
+  return <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-medium text-amber-950">
+    <input type="checkbox" checked={checked} onChange={(event) => toggle(event.target.checked)} className="mt-0.5 accent-emerald-700" />
+    <span>Reviewed and verified for this university{mark?.intent ? <span className="ml-1 font-normal text-amber-800">(saved on Save)</span> : null}</span>
+  </label>;
+}
+
 type Props = {
   section: Section;
   onChange: (next: Section) => void;
@@ -65,9 +92,11 @@ type Props = {
   onSaveTemplate?: (section: Section) => void;
   onDuplicate?: () => void;
   onRemove?: () => void;
+  /** Set only on inherited pages: the page's university, whose sample claims can be verified. */
+  verification?: { universityId: string; universityName: string } | null;
 };
 
-function UniversitySectionSettings({ section, onChange, mediaFolder, templates, warnings = [], onSaveTemplate, onDuplicate, onRemove }: Props) {
+function UniversitySectionSettings({ section, onChange, mediaFolder, templates, warnings = [], onSaveTemplate, onDuplicate, onRemove, verification = null }: Props) {
   const option = getSectionOption(section.type);
   const detailedFields = universityFields(section.type);
   const fields = option?.fields ?? {};
@@ -129,6 +158,7 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
       const update = (key: string, value: unknown) => patchRow("items", itemIndex, { [key]: value });
       return <div key={itemIndex} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
         <RowTools index={itemIndex} count={list.length} onMove={moveRow("items")} onRemove={() => removeRow("items", itemIndex)} />
+        {verification && <VerificationToggle item={item} universityId={verification.universityId} universityName={verification.universityName} onChange={(mark) => update("verified", mark)} />}
         {section.type === "mbbs-duration" && <Field label="Duration"><input value={item.duration ?? ""} onChange={(event) => update("duration", event.target.value)} placeholder="e.g. 5 YEARS" className={settingsInput} /></Field>}
         <Field label="Title"><input value={item.title ?? ""} onChange={(event) => update("title", event.target.value)} className={settingsInput} /></Field>
         {!TITLE_ONLY_ITEMS.has(section.type) && <Field label="Description"><textarea rows={2} value={item.description ?? ""} onChange={(event) => update("description", event.target.value)} className={`${settingsInput} resize-y`} /></Field>}

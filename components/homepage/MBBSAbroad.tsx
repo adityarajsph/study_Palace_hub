@@ -120,7 +120,9 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
     // lg:max-w-full keeps the fixed-width card inside its grid track: at 1024-1230px the
     // 3-column grid gives each track less than the card's md:w-92 (368px), which used to push
     // the page ~20px past the viewport (APP-008).
-    <div className="group relative w-full md:w-92 lg:max-w-full h-80 rounded-[36px] overflow-hidden shadow-2xl bg-black shrink-0 snap-center cursor-pointer mbbs-card-mobile">
+    // xl: four cards per row; each card takes 92% of its track (centred, so the spare width becomes even
+    // spacing) and is shorter to keep its proportions.
+    <div className="group relative w-full md:w-92 lg:max-w-full xl:w-[92%] xl:justify-self-center h-80 xl:h-64 rounded-[36px] overflow-hidden shadow-2xl bg-black shrink-0 snap-center cursor-pointer mbbs-card-mobile">
       
       {/* Background Image with Fallback */}
       <img 
@@ -141,7 +143,7 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
       
       {/* Country Name (Moved to Top Left) */}
       <div className="absolute top-8 left-6 z-10 pointer-events-none pr-6">
-        <h3 className="text-white text-3xl font-bold tracking-tight wrap-anywhere drop-shadow-[0_4px_4px_rgba(0,0,0,0.4)] mbbs-title-mobile">
+        <h3 className="text-white text-3xl xl:text-[26px] font-bold tracking-tight wrap-anywhere drop-shadow-[0_4px_4px_rgba(0,0,0,0.4)] mbbs-title-mobile">
           {country.name}
         </h3>
          {/* Flag Handling (Image vs Emoji) */}
@@ -151,10 +153,10 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
                 src={country.flagImg} 
                 onError={() => setFlagError(true)}
                 alt={country.flagAlt || `${country.name} flag`}
-                className="w-12 h-auto rounded-sm object-cover shadow-sm mb-1 mbbs-flag-mobile"
+                className="w-12 xl:w-10 h-auto rounded-sm object-cover shadow-sm mb-1 mbbs-flag-mobile"
               />
             ) : (
-              <span className="text-5xl block leading-none mb-1 mbbs-flag-mobile">{country.flag}</span>
+              <span className="text-5xl xl:text-4xl block leading-none mb-1 mbbs-flag-mobile">{country.flag}</span>
             )}
           </div>
       </div>
@@ -172,9 +174,8 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
               href={applyHref}
               variant="unstyled"
               size="lg"
-              fullWidth
               aria-label={`Apply for ${country.name}`}
-              className={`${APPLY_CLASS} mbbs-btn-mobile`}
+              className={`${APPLY_CLASS} mbbs-btn-mobile mbbs-apply-btn`}
             >
               <ApplyContent label={applyLabel} />
             </ButtonLink>
@@ -182,9 +183,8 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
             <Button
               variant="unstyled"   // default primary ka bg-slate-900 / dark:bg-slate-50 hataane ke liye
               size="lg"             // px-6 aur [&_svg]:size-5 (w-5 h-5 se match) already milta hai
-              fullWidth
               aria-label={`Apply for ${country.name}`}
-              className={`${APPLY_CLASS} mbbs-btn-mobile`}
+              className={`${APPLY_CLASS} mbbs-btn-mobile mbbs-apply-btn`}
             >
               <ApplyContent label={applyLabel} />
             </Button>
@@ -208,6 +208,15 @@ export default function MBBSAbroad({
   const sectionRef = useRef<HTMLElement | null>(null); // Added TS typing for useRef
   const [visible, setVisible] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+  // "Study Abroad" has no content yet: its tab shows a brief "Coming Soon!" note instead of becoming active.
+  const [comingSoon, setComingSoon] = useState(false);
+  const comingSoonTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (comingSoonTimer.current) clearTimeout(comingSoonTimer.current); }, []);
+  const showComingSoon = () => {
+    setComingSoon(true);
+    if (comingSoonTimer.current) clearTimeout(comingSoonTimer.current);
+    comingSoonTimer.current = setTimeout(() => setComingSoon(false), 2500);
+  };
   const [catalogueCountries, setCountries] = useState<Country[]>(() => initialCatalogue?.length ? cardsFromCatalogue(initialCatalogue).map(countryFromCard) : fallbackCountries);
   const usesCatalogue = !Array.isArray(cards);
   const countries = Array.isArray(cards) ? cards.map(countryFromCard) : catalogueCountries;
@@ -250,6 +259,17 @@ export default function MBBSAbroad({
         .ma-tabs { opacity: 0; }
         .ma-tabs.in { animation: maFadeUp 0.7s 0.28s forwards cubic-bezier(0.22,1,0.36,1); }
 
+        /* Compact Apply Now pill on every card: ~72% of the glass panel (about 66% of the card), 46px tall,
+           16px label, 16px arrow. Declared before the mobile block so mobile keeps its own sizing. */
+        .mbbs-apply-btn {
+          width: 72% !important;
+          height: 46px !important;
+          min-height: 46px !important;
+          padding-block: 0 !important;
+          margin-inline: auto;
+          font-size: 16px !important;
+        }
+        .mbbs-apply-btn svg { width: 16px !important; height: 16px !important; }
         @container (max-width: 767px) {
           .mbbs-grid-mobile {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -270,6 +290,7 @@ export default function MBBSAbroad({
             line-height: 1 !important;
           }
           .mbbs-btn-mobile {
+            width: 100% !important;
             font-size: clamp(11px, 3vw, 13px) !important;
             padding: 0 clamp(6px, 1.5vw, 8px) !important;
             min-height: clamp(30px, 4vw, 36px) !important;
@@ -339,14 +360,15 @@ export default function MBBSAbroad({
           {/* ── Tab toggles ── */}
           <div
             className={`ma-tabs${visible ? " in" : ""}`}
-            style={{ display: "flex", gap: "clamp(10px,1.11vw,21.333px)", alignItems: "center" }}
+            style={{ display: "flex", flexWrap: "wrap", gap: "clamp(10px,1.11vw,21.333px)", alignItems: "center" }}
           >
             {tabs.map((tab, i) => {
               const isActive = activeTab === i;
+              const isComingSoon = /^\s*study abroad\s*$/i.test(tab);
               return (
                 <Button variant="unstyled"
                   key={tab}
-                  onClick={() => setActiveTab(i)}
+                  onClick={() => (isComingSoon ? showComingSoon() : setActiveTab(i))}
                   className="shadow-none border-0"
                   style={{
                     height: "clamp(36px,3.33vw,64px)",
@@ -393,11 +415,27 @@ export default function MBBSAbroad({
                 </Button>
               );
             })}
+            {/* Always rendered so screen readers announce the text when it appears. */}
+            <span
+              role="status"
+              aria-live="polite"
+              style={{
+                fontFamily: "'Lexend', sans-serif",
+                fontSize: "clamp(12px,0.94vw,18px)",
+                fontWeight: 500,
+                color: "#00923f",
+                opacity: comingSoon ? 1 : 0,
+                transition: "opacity 0.25s ease",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {comingSoon ? "Coming Soon!" : ""}
+            </span>
           </div>
 
           {/* ── Country cards grid ── */}
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mbbs-grid-mobile"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 mbbs-grid-mobile"
             style={{
               rowGap: "clamp(16px, 1.8vw, 32px)",
               columnGap: "clamp(12px, 1vw, 16px)",

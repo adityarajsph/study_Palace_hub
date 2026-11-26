@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { cmsPages, cmsSections, cmsSeo } from "@/drizzle/schema";
 import { COUNTRY_PAGE_SECTIONS, countryPageContentSchema, type CountryPageContent } from "@/lib/cms/country-page-schema";
+import { publicDataFailure } from "@/lib/cms/public-data";
 
 /**
  * Country landing pages are `cms_pages` rows owned by one country (`country_id`, no university) with
@@ -17,7 +18,7 @@ export function contentFromSections(rows: Array<{ sectionType: string; content: 
   return parsed.success ? parsed.data : null;
 }
 
-/** For the public route. Never throws: on any problem the existing country page is shown instead. */
+/** For the public route: null when no valid page is published (the existing country page is shown); throws on a database error. */
 export async function getPublishedCountryPage(countryId: string) {
   try {
     const db = getDb();
@@ -37,7 +38,6 @@ export async function getPublishedCountryPage(countryId: string) {
     const seo = seoRows[0];
     return { content, seo: { title: seo?.metaTitle ?? "", description: seo?.metaDescription ?? "", keywords: seo?.metaKeywords ?? "", ogImage: seo?.ogImage ?? "" } };
   } catch (error) {
-    console.error("getPublishedCountryPage failed", error instanceof Error ? error.message : "Unknown error");
-    return null;
+    publicDataFailure("getPublishedCountryPage", error);
   }
 }

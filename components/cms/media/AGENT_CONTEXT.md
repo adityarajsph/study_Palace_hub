@@ -23,10 +23,11 @@ directly.
 - Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/media/uploadMedia.ts`
 - Packages: `next/image`, `next/navigation`, `react`
 - Consumers (1): `app/admin/dashboard/media/page.tsx`
-- Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`; `PATCH /api/admin/media/:param` -> `app/api/admin/media/[id]/route.ts`; `DELETE /api/admin/media/:param` -> `app/api/admin/media/[id]/route.ts`
+- Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`; `PATCH /api/admin/media/:param` -> `app/api/admin/media/[id]/route.ts`; `DELETE /api/admin/media/:param` -> `app/api/admin/media/[id]/route.ts`; `POST /api/admin/media/:param/restore` -> `app/api/admin/media/[id]/restore/route.ts`; `POST /api/admin/media/:param/purge` -> `app/api/admin/media/[id]/purge/route.ts`
 
 ### `uploadMedia.ts`
 - Runtime: shared · Kind: module
-- Consumers (6): `components/cms/gallery/GalleryComponentSettings.tsx`, `components/cms/gallery/GalleryPhotoPanel.tsx`, `components/cms/gallery/GalleryReplaceImage.tsx`, `components/cms/gallery/galleryUpload.ts`, `components/cms/media/MediaLibraryClient.tsx`, `components/cms/records/MediaPicker.tsx`
+- Consumers (7): `components/cms/gallery/GalleryComponentSettings.tsx`, `components/cms/gallery/GalleryPhotoPanel.tsx`, `components/cms/gallery/GalleryReplaceImage.tsx`, `components/cms/gallery/galleryUpload.ts`, `components/cms/media/MediaLibraryClient.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/records/MediaPicker.tsx`
+- Fetches: `POST /api/admin/media/upload-authorization` -> `app/api/admin/media/upload-authorization/route.ts`
 
 <!-- graph:generated:end -->

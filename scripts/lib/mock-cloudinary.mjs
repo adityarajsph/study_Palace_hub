@@ -55,6 +55,35 @@ export async function startMockCloudinary({ cloud, apiKey, apiSecret, port = 0 }
     req.on("data", (chunk) => chunks.push(chunk));
     req.on("end", () => {
       const send = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(json)); };
+      if (req.method === "GET") {
+        // Admin API resource lookup (basic auth with the API key and secret) and signed private downloads.
+        const url = new URL(req.url ?? "/", "http://mock.local");
+        const resource = /^\/v1_1\/([^/]+)\/resources\/(image|raw)\/([^/]+)\/(.+)$/.exec(url.pathname);
+        const download = /^\/v1_1\/([^/]+)\/(image|raw)\/download$/.exec(url.pathname);
+        if (resource) {
+          const [, requestCloud, resourceType, type, encodedId] = resource;
+          const publicId = decodeURIComponent(encodedId);
+          requests.push({ action: "resource", cloud: requestCloud, resourceType, type, publicId });
+          const basic = `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}`;
+          if (requestCloud !== cloud || req.headers.authorization !== basic) return send(401, { error: { message: "Invalid credentials" } });
+          const asset = assets.get(`${resourceType}/${type}/${publicId}`);
+          if (!asset) return send(404, { error: { message: "Resource not found" } });
+          return send(200, { public_id: publicId, resource_type: resourceType, type, format: asset.format ?? "", bytes: asset.bytes.length, version: asset.version });
+        }
+        if (download) {
+          const [, requestCloud, resourceType] = download;
+          const params = Object.fromEntries(url.searchParams.entries());
+          requests.push({ action: "download", cloud: requestCloud, resourceType, publicId: params.public_id, type: params.type });
+          if (requestCloud !== cloud || params.api_key !== apiKey) return send(401, { error: { message: "Invalid credentials" } });
+          if (params.signature !== expectedSignature(params, apiSecret)) return send(401, { error: { message: "Invalid Signature" } });
+          if (Number(params.expires_at) * 1000 < Date.now()) return send(401, { error: { message: "Expired" } });
+          const asset = assets.get(`${resourceType}/${params.type}/${params.public_id}`);
+          if (!asset) return send(404, { error: { message: "Resource not found" } });
+          res.writeHead(200, { "content-type": "application/octet-stream", "content-length": String(asset.bytes.length) });
+          return res.end(asset.bytes);
+        }
+        return send(404, { error: { message: "Not found" } });
+      }
       const route = /^\/v1_1\/([^/]+)\/(image|raw|video|auto)\/(upload|destroy)$/.exec(req.url ?? "");
       if (req.method !== "POST" || !route) return send(404, { error: { message: "Not found" } });
       const [, requestCloud, resourceType, action] = route;

@@ -6,7 +6,7 @@ import { cmsAuditLogs, cmsPageRedirects, cmsPageVersions, cmsPages, cmsSections,
 import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
 import { describeUniversityPageIssues, universityPageSaveSchema } from "@/lib/cms/validation";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
-import { findContentAccuracyFlags } from "@/lib/cms/content-accuracy";
+import { applyVerification, universityContentFlags } from "@/lib/cms/university-verification";
 import { readJsonBody } from "@/lib/cms/request";
 import { revalidatePublicPage } from "@/lib/cms/revalidate";
 import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
@@ -109,6 +109,14 @@ export async function GET(request: Request, context: Context) {
   }
 }
 
+/** Audit entry for granted or revoked "reviewed and verified" marks, written in the same transaction as the save. */
+function auditVerificationChange(tx: Tx, adminId: string, pageId: string, changes: { granted: string[]; revoked: string[] }) {
+  return tx.insert(cmsAuditLogs).values({
+    adminId, action: "university_page.verification_changed", entityType: "cms_university_page", entityId: pageId,
+    oldValues: null, newValues: changes,
+  });
+}
+
 /** Audit entry for a university page save, written in the same transaction as the change. */
 function auditUniversityPage(tx: Tx, adminId: string, action: "draft_saved" | "unpublished" | "published", pageId: string, values: Record<string, unknown>, oldStatus?: string) {
   return tx.insert(cmsAuditLogs).values({
@@ -144,14 +152,32 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
   const previousSnapshot = currentVersion?.snapshot && typeof currentVersion.snapshot === "object" && !Array.isArray(currentVersion.snapshot)
     ? currentVersion.snapshot as Record<string, unknown> : null;
   const contentSource = input.contentSource === "inherited-legacy" || previousSnapshot?.contentSource === "inherited-legacy" ? "inherited-legacy" as const : null;
+  // Verification marks are server-owned: client marks are dropped, saved marks carry over to unchanged items, and only
+  // explicit grant/revoke requests change them (validated here, audited below).
+  const previousSections = Array.isArray(previousSnapshot?.sections)
+    ? previousSnapshot.sections as Array<{ id: string; data: Record<string, unknown> }>
+    : pageCurrent ? await tx.select({ id: cmsSections.id, data: cmsSections.content }).from(cmsSections).where(eq(cmsSections.pageId, pageCurrent.id)) : [];
+  const verification = applyVerification({
+    previousSections,
+    sections: input.sections,
+    universityId,
+    universityName: input.university.name,
+    inherited: contentSource === "inherited-legacy",
+    grants: input.verification?.grant?.map((grant) => ({ sectionId: grant.sectionId, itemIndex: grant.itemIndex, item: grant.item })),
+    revokes: input.verification?.revoke,
+  });
+  if (verification.errors.length) return { verificationErrors: verification.errors };
+  const sections = verification.sections as typeof input.sections;
+  const verificationChanges = verification.granted.length || verification.revoked.length ? { granted: verification.granted, revoked: verification.revoked } : null;
   if (input.status === "published") {
     // Inherited or flagged content is published only after explicit administrator review.
-    const flags = findContentAccuracyFlags({
+    const flags = universityContentFlags({
       universityName: input.university.name,
       otherUniversityNames: await otherUniversityNames(tx, universityId),
       includeSampleFacts: contentSource === "inherited-legacy",
-      sections: input.sections,
+      sections,
       description: input.university.description,
+      universityId,
     });
     if ((contentSource || flags.length) && input.inheritedReviewConfirmed !== true) return { reviewRequired: true as const, flags, contentSource };
   }
@@ -179,11 +205,12 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
     await tx.insert(cmsPageVersions).values({
       pageId: draftPage.id,
       versionNumber: versionNumber + 1,
-      snapshot: { university: input.university, status: "draft", sections: input.sections, seo: input.seo, contentSource },
+      snapshot: { university: input.university, status: "draft", sections, seo: input.seo, contentSource },
       createdBy: adminId,
     });
     await auditUniversityPage(tx, adminId, "draft_saved", draftPage.id, { universityId, version: versionNumber + 1 }, pageCurrent?.status);
-    return { university: input.university, page: draftPage, countrySlug: current.countrySlug, oldSlug: current.slug, wasPublished: current.published, draftOnly: true as const, version: versionNumber + 1 };
+    if (verificationChanges) await auditVerificationChange(tx, adminId, draftPage.id, verificationChanges);
+    return { university: input.university, page: draftPage, sections, countrySlug: current.countrySlug, oldSlug: current.slug, wasPublished: current.published, draftOnly: true as const, version: versionNumber + 1 };
   }
   if (input.status === "unpublished") {
     if (!pageCurrent) return { missing: true as const };
@@ -253,8 +280,8 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
       }).returning())[0];
 
   await tx.delete(cmsSections).where(eq(cmsSections.pageId, page.id));
-  if (input.sections.length) {
-    await tx.insert(cmsSections).values(input.sections.map((section, index) => ({
+  if (sections.length) {
+    await tx.insert(cmsSections).values(sections.map((section, index) => ({
       id: section.id,
       pageId: page.id,
       sectionType: section.type,
@@ -287,7 +314,7 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
     pageId: page.id,
     versionNumber: versionNumber + 1,
     snapshot: {
-      university: input.university, status: input.status, sections: input.sections, seo: input.seo, contentSource,
+      university: input.university, status: input.status, sections, seo: input.seo, contentSource,
       // Audit trail of the explicit review that allowed publishing inherited/flagged content.
       ...(input.inheritedReviewConfirmed ? { review: { confirmedBy: adminId, confirmedAt: new Date().toISOString() } } : {}),
     },
@@ -299,6 +326,7 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
     ...(current.slug !== university.slug ? { previousSlug: current.slug } : {}),
     ...(input.inheritedReviewConfirmed ? { reviewConfirmed: true } : {}),
   }, pageCurrent?.status);
+  if (verificationChanges) await auditVerificationChange(tx, adminId, page.id, verificationChanges);
 
   if (current.slug !== university.slug) {
     const oldPath = `/mbbs-abroad/${current.countrySlug}/${current.slug}`;
@@ -307,7 +335,7 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
       .onConflictDoUpdate({ target: cmsPageRedirects.oldPath, set: { newPath, pageId: page.id, createdBy: adminId } });
     await recordRootSlugChange(tx, current.slug, university.slug, adminId);
   }
-  return { university, page, countrySlug: current.countrySlug, oldSlug: current.slug, wasPublished: current.published, draftOnly: false as const, version: versionNumber + 1 };
+  return { university, page, sections, countrySlug: current.countrySlug, oldSlug: current.slug, wasPublished: current.published, draftOnly: false as const, version: versionNumber + 1 };
 }
 
 export async function PUT(request: Request, context: Context) {
@@ -330,6 +358,7 @@ export async function PUT(request: Request, context: Context) {
     if ("missing" in result) return apiError("University not found", 404);
     if ("slugConflict" in result) return apiError(result.slugConflict, 409, { fieldErrors: [result.slugConflict] });
     if ("conflict" in result) return apiError("This page changed after you opened it. Reload before saving to avoid replacing newer work.", 409);
+    if ("verificationErrors" in result) return apiError(result.verificationErrors[0], 400, { fieldErrors: result.verificationErrors });
     if ("noSections" in result) return apiError("Add at least one visible component before publishing", 400);
     if ("missingImage" in result) return apiError("Choose a featured image before publishing", 400);
     if ("invalidMedia" in result) return apiError("Choose images from the Media Library", 400);

@@ -240,6 +240,7 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 - `mbbs-abroad/[slug]/page.tsx` loads the published post, SEO metadata and ordered visible sections; unknown/unpublished slugs return `notFound()` and stored redirects are resolved with a hop limit.
 - `mbbs-abroad/[slug]/[universitySlug]/page.tsx` renders a published university only when it is associated with that published post and active country.
 - `posts/page.tsx` and `posts/[slug]/page.tsx` preserve the legacy post URL space for compatibility.
+- University detail links in public listings use `components/universities/UniversityNavigationLink` for per-link pending feedback; no broad `[slug]` loading boundary is added.
 - The original `/countries/mbbs-in-russia` and `/countries/mbbs-in-kyrgyzstan` built-in layouts and their `cms_content`/`cms_page_overrides` behavior remain separate and intact.
 
 ## Navigation map for this group
@@ -262,11 +263,16 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 - `collections/blog/author/[slug]/page.tsx`: public author profile (active authors only) with Person JSON-LD and the author's published articles.
 - `collections/blog/sitemap.ts`: Blog sitemap — listing, published indexable articles, non-suppressed legacy articles and author pages; excludes drafts, scheduled and noindex articles.
 
+### `error.tsx` (error boundary for every public page)
+- **Purpose:** Client error boundary (Next 16 `error.js` convention: props `{ error: unknown, retry }`). Shown when a page throws on the server, e.g. `PublicDataUnavailableError` from `lib/cms/public-data.ts`. Keeps the layout's Navbar/Footer; the response stays HTTP 500.
+- **UI:** heading "This page could not be loaded", **Try again** (`retry()`), **Go to homepage** (`next/link`), and `Reference: <digest>` matching the server log line. Never shows the error message.
+- Permissions/Auth: public.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 36 source file(s) in `app/(site)/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 37 source file(s) in `app/(site)/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `[slug]/page.tsx`
 - Runtime: server · Kind: page `/[slug]` (entry point)
@@ -376,6 +382,11 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 - Consumers: none
 - Assets: `/bg-doctor.jpg`
 
+### `error.tsx`
+- Runtime: client · Kind: error (entry point)
+- Packages: `next/link`
+- Consumers: none
+
 ### `gallery/images/[slug]/page.tsx`
 - Runtime: server · Kind: page `/gallery/images/[slug]` (entry point)
 - Dependencies: `components/gallery/AlbumRoute.tsx`, `lib/cms/posts.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`
@@ -418,7 +429,7 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 
 ### `mbbs-abroad/[slug]/page.tsx`
 - Runtime: server · Kind: page `/mbbs-abroad/[slug]` (entry point)
-- Dependencies: `lib/cms/posts.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/university-pages.ts`
+- Dependencies: `components/universities/UniversityNavigationLink.tsx`, `lib/cms/posts.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/university-pages.ts`
 - Packages: `next`, `next/image`, `next/link`, `next/navigation`, `components/cms/public/PostPublicView.tsx`
 - Consumers: none
 
@@ -435,7 +446,7 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 
 ### `posts/[slug]/page.tsx`
 - Runtime: server · Kind: page `/posts/[slug]` (entry point)
-- Dependencies: `components/cms/records/StructuredContent.tsx`, `lib/cms/posts.ts`, `lib/cms/root-slugs/registry.ts`
+- Dependencies: `components/cms/records/StructuredContent.tsx`, `components/universities/UniversityNavigationLink.tsx`, `lib/cms/posts.ts`, `lib/cms/root-slugs/registry.ts`
 - Packages: `@tiptap/core`, `next`, `next/image`, `next/link`, `next/navigation`
 - Consumers: none
 
@@ -468,7 +479,7 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 
 ### `universities/page.tsx` _(not described above)_
 - Runtime: server · Kind: page `/universities` (entry point)
-- Dependencies: `lib/cms/records.ts`
+- Dependencies: `components/universities/UniversityNavigationLink.tsx`, `lib/cms/records.ts`
 - Packages: `next/link`
 - Consumers: none
 

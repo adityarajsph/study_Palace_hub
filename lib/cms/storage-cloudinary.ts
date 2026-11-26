@@ -44,7 +44,7 @@ export function cloudinaryKey(path: string, mimeType: string): string {
   return key;
 }
 
-function credentials() {
+export function credentials() {
   const cloud_name = cloudinaryCloudName();
   const api_key = process.env.CLOUDINARY_API_KEY?.trim();
   const api_secret = process.env.CLOUDINARY_API_SECRET?.trim();
@@ -121,4 +121,16 @@ export async function uploadToCloudinary(bytes: Buffer, key: string): Promise<st
 
 export async function deleteFromCloudinary(key: string): Promise<void> {
   await destroy(parseCloudinaryKey(key), credentials());
+}
+
+/**
+ * Removes a direct-upload staging asset (cms-staging/<uuid>[.pdf], authenticated type, never public). The public_id
+ * must be the server-generated staging id: nothing else in the account can be addressed through this function.
+ * "not found" counts as removed, so retries are safe.
+ */
+export async function deleteStagedCloudinaryAsset(publicId: string, resourceType: "image" | "raw"): Promise<void> {
+  const match = /^cms-staging\/[0-9a-f-]{36}(\.pdf)?$/i.exec(publicId);
+  if (!match || (resourceType === "raw") !== Boolean(match[1])) throw new Error("Invalid staging media id");
+  const extension = match[1] ? "pdf" : "";
+  await destroy({ resourceType, deliveryType: "authenticated", publicId, extension }, credentials());
 }

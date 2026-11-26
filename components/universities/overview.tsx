@@ -76,8 +76,8 @@ export default function UniversityOverview({
                     </div>
 
                     <div className="mt-8 space-y-6 text-sm leading-relaxed text-gray-600 lg:pl-5.5">
-                        {paragraphs.map((paragraph) => (
-                            <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+                        {paragraphs.map((paragraph, index) => (
+                            <p key={`paragraph-${index}`}>{paragraph}</p>
                         ))}
                     </div>
 

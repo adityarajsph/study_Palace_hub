@@ -41,55 +41,55 @@ export const DEFAULT_CONTENT = {
     {
       name: "Samara State Medical University",
       bg:         "https://images.unsplash.com/photo-1562774053-701939374585?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=300&q=80",
+      logo:       "/home/partner/logo-samara.png",
       footerBg:   "#1d6eb7",
       mobileBg:   "#dfe7f1",
-      mobileLogo: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=200&q=80",
+      mobileLogo: "/home/partner/logo-samara.png",
       filter: "russia",
     },
     {
       name: "Novosibirsk State University",
       bg:         "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=300&q=80",
+      logo:       "/home/partner/logo-novosibirsk.png",
       footerBg:   "#77c043",
       mobileBg:   "#e7fcd8",
-      mobileLogo: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=200&q=80",
+      mobileLogo: "/home/partner/logo-novosibirsk.png",
       filter: "russia",
     },
     {
       name: "Kabardino-Balkarian State University",
       bg:         "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=300&q=80",
+      logo:       "/home/partner/logo-kbsu.png",
       footerBg:   "#33588b",
       mobileBg:   "#d6e1f0",
-      mobileLogo: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=200&q=80",
+      mobileLogo: "/home/partner/logo-kbsu.png",
       filter: "russia",
     },
     {
       name: "Ural State Medical University",
       bg:         "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&q=80",
+      logo:       "/home/partner/logo-ural.png",
       footerBg:   "#864b08",
       mobileBg:   "#ffedd4",
-      mobileLogo: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=200&q=80",
+      mobileLogo: "/home/partner/logo-ural.png",
       filter: "russia",
     },
     {
       name: "East European University",
       bg:         "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1527192491265-7e15c55b1ed2?w=300&q=80",
+      logo:       "/home/partner/logo-eeu.png",
       footerBg:   "#910b0b",
       mobileBg:   "#ffe1e1",
-      mobileLogo: "https://images.unsplash.com/photo-1527192491265-7e15c55b1ed2?w=200&q=80",
+      mobileLogo: "/home/partner/logo-eeu.png",
       filter: "georgia",
     },
     {
       name: "International Black Sea University",
       bg:         "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=600&q=80",
-      logo:       "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=300&q=80",
+      logo:       "/home/partner/logo-ibsu.png",
       footerBg:   "#2b62a6",
       mobileBg:   "#d6e1f0",
-      mobileLogo: "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=200&q=80",
+      mobileLogo: "/home/partner/logo-ibsu.png",
       filter: "kyrgyzstan",
     },
   ] as UniversityItem[],
@@ -141,7 +141,7 @@ export default function ExclusiveUniversities({
       <div className="max-w-[1720px] mx-auto flex flex-col gap-10 lg:gap-12">
 
         {/* ── Header ── */}
-        <div className="flex flex-col items-start sm:items-center gap-3 text-center sm:text-center">
+        <div className="flex flex-col items-start gap-3 text-left">
           <p
             className="text-brand-royal font-normal tracking-[0.8533px] text-base sm:text-xl"
             style={{ fontFamily: "'Lexend', sans-serif" }}
@@ -149,17 +149,18 @@ export default function ExclusiveUniversities({
             {eyebrow}
           </p>
           <h2
-            className="font-bold text-left sm:text-center text-black"
+            className="font-bold text-left bg-clip-text text-transparent"
             style={{
               fontFamily: "'Poppins', sans-serif",
-              fontSize: "clamp(28px, 4.17vw, 64px)",
+              backgroundImage: "linear-gradient(169deg, #00923F 12.704%, #3163FF 87.17%)",
+              fontSize: "clamp(28px, 3.2vw, 46px)",
               lineHeight: 1.2,
             }}
           >
             {heading}
           </h2>
           <p
-            className="text-[#5a6777] font-normal text-sm sm:text-base leading-relaxed max-w-160 text-left sm:text-center"
+            className="text-[#5a6777] font-normal text-sm sm:text-base leading-relaxed max-w-160 text-left"
             style={{ fontFamily: "'Lexend', sans-serif" }}
           >
             {description}
@@ -175,7 +176,7 @@ export default function ExclusiveUniversities({
                 key={i}
                 onClick={() => setActive(f.key)}
                 className={[
-                  "h-12 px-6 rounded-full font-semibold text-base transition-all shadow-none",
+                  "h-10 px-5 rounded-full font-semibold text-sm transition-all shadow-none",
                   isActive
                     ? "text-white"
                     : "border border-brand-green bg-white text-transparent bg-clip-text",
@@ -210,24 +211,12 @@ export default function ExclusiveUniversities({
           {visible.map((u, i) => (
             <div
               key={i}
-              className="relative shrink-0 overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-2 hover:shadow-xl"
-              style={{ width: 180, height: 263 }}
+              className="relative overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-2 hover:shadow-xl"
+              style={{ height: 263, backgroundColor: u.mobileBg }}
             >
-              {/* Background image */}
-              <OptionalImage
-                src={u.bg}
-                fallback={u.fallbackBg}
-                alt=""
-                fill
-                className="object-cover object-center"
-                unoptimized
-                sizes="253px"
-                aria-hidden
-              />
-
-              {/* University logo — centred */}
-              <div className="absolute inset-0 flex items-center justify-center pb-12.5">
-                <div className="relative" style={{ width: 157, height: 157 }}>
+              {/* University logo — centred, sized relative to the card */}
+              <div className="absolute inset-0 flex items-center justify-center pb-14">
+                <div className="relative w-[60%] aspect-square">
                   <OptionalImage
                     src={u.logo}
                     fallback={u.fallbackLogo}

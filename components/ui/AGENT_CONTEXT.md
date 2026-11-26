@@ -371,13 +371,14 @@ Primary Purpose: Shared design-system and site-chrome layer — the single `Butt
 
 ### `Footer.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/ui/Button.tsx`, `components/ui/OptionalImage.tsx`, `components/ui/footerContent.ts`
-- Packages: `lucide-react`, `next/link`, `react`
+- Dependencies: `components/ui/Button.tsx`, `components/ui/OptionalImage.tsx`, `components/ui/footerContent.ts`, `components/ui/navbarContent.ts`
+- Packages: `lucide-react`, `next/image`, `next/link`, `react`
 - Consumers (3): `app/(site)/layout.tsx`, `components/cms/global/GlobalFooterEditorClient.tsx`, `components/cms/pages/CmsPageEditor.tsx`
+- Assets: `/study_ph_logo_footer.png`
 
 ### `HeadingOfCard.tsx`
 - Runtime: shared · Kind: module
-- Packages: `react/jsx-runtime`
+- Packages: `react`, `react/jsx-runtime`
 - Consumers (4): `components/about-us/page.tsx`, `components/countries/countryCarousal.tsx`, `components/countries/russianUni.tsx`, `components/site-pages/DropCapIntro.tsx`
 
 ### `NavDropdown.tsx`
@@ -452,11 +453,11 @@ Primary Purpose: Shared design-system and site-chrome layer — the single `Butt
 ### `infoCard.tsx`
 - Runtime: shared · Kind: module
 - Dependencies: `lib/constants.tsx`
-- Consumers (2): `components/countries/mbbs-russia/EligibilitySection.tsx`, `components/countries/mbbs-russia/stepSection.tsx`
+- Consumers (2): `components/countries/mbbs-russia/EligibilitySection.tsx`, `components/countries/mbbs-russia/stepSection.tsx` (type)
 
 ### `navbarContent.ts`
 - Runtime: shared · Kind: module
-- Consumers (6): `components/cms/global/GlobalNavbarEditorClient.tsx`, `components/cms/global/NavbarPreview.tsx` (type), `components/ui/NavDropdown.tsx` (type), `components/ui/Navbar.tsx`, `lib/cms/homepage/fields/navbar.ts`, `lib/cms/homepage/page.ts`
+- Consumers (7): `components/cms/global/GlobalNavbarEditorClient.tsx`, `components/cms/global/NavbarPreview.tsx` (type), `components/ui/Footer.tsx`, `components/ui/NavDropdown.tsx` (type), `components/ui/Navbar.tsx`, `lib/cms/homepage/fields/navbar.ts`, `lib/cms/homepage/page.ts`
 - Assets: `/home/about-graduation.jpg`, `/study_ph_logo.png`
 
 ### `searchbar.tsx`

@@ -4,7 +4,7 @@
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import RussiaBanner from "@/components/countries/mbbs-russia/RussiaBanner";
-import UnivNav, { getOptions } from "@/components/universities/univNav";
+import UnivNav, { SECTION_SCROLL_CLASS, getOptions } from "@/components/universities/univNav";
 import Faq, { UNIQUE_DEFAULT_FAQ_ITEMS } from "@/components/ui/Faq";
 import { SAMPLE_ONLY_SECTION_TYPES, isSampleUniversityName } from "@/components/universities/universityName";
 import EventContactForm from "@/components/images/EventContactForm";
@@ -44,6 +44,7 @@ export default function PublicUniversityPage({ slug, name, overrides, entry, rec
   return <div className="flex flex-col @container">
     <RussiaBanner
       {...(ov("hero") as Partial<ComponentProps<typeof RussiaBanner>>)}
+      sectionLabel={String(ov("hero").sectionLabel ?? (name.trim() ? `${name} hero banner` : "University hero banner"))}
       backgroundImage={record?.featuredImage || undefined}
       title={String(ov("hero").title ?? name)}
       subtitle={String(ov("hero").subtitle ?? (record?.description || (hasOwnContent ? content.heroSubtitle : `Enroll at ${name} with expert guidance, ensuring a smooth application process.`)))}
@@ -59,7 +60,7 @@ export default function PublicUniversityPage({ slug, name, overrides, entry, rec
       const anchor = option.href.slice(1); const type = UNIV_TYPE_BY_ANCHOR[anchor] ?? anchor;
       const def = UNIVERSITY_SECTIONS[type]; const edits = ov(type);
       const base = type === "fees-structure" ? { titleGreen: name, titleBlue: "Fee 2026" } : {};
-      return <div id={anchor} key={option.id}><SectionErrorBoundary sectionName={option.name}>{def && Object.keys(edits).length > 0 ? <def.Component {...buildSectionProps(type, name, { ...base, ...edits })} /> : option.component ?? null}</SectionErrorBoundary></div>;
+      return <div id={anchor} key={option.id} className={SECTION_SCROLL_CLASS}><SectionErrorBoundary sectionName={option.name}>{def && Object.keys(edits).length > 0 ? <def.Component {...buildSectionProps(type, name, { ...base, ...edits })} /> : option.component ?? null}</SectionErrorBoundary></div>;
     })}
     {/* No placeholder testimonials: the default quotes were sample text, not real students. */}
     <Faq items={UNIQUE_DEFAULT_FAQ_ITEMS} /><EventContactForm />

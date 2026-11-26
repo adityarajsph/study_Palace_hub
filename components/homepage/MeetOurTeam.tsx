@@ -83,7 +83,7 @@ function MemberCard({ member, visible, index, featured = false, fallbackPhoto }:
         fallback={fallbackPhoto}
         alt={member.name}
         fill
-        sizes={featured ? "(max-width:768px) 100vw, 50vw" : "(max-width:768px) 50vw, 25vw"}
+        sizes={featured ? "(max-width:768px) 100vw, 660px" : "(max-width:768px) 50vw, 330px"}
         className={`object-cover transition-transform duration-600ms ease-out
           ${hovered ? "scale-[1.06]" : "scale-100"}`}
       />
@@ -186,7 +186,8 @@ export default function MeetOurTeam({
       </div>
 
       {/* ── Grid — exactly like reference image ── */}
-   <div className="grid grid-cols-2 gap-[clamp(8px,0.9vw,14px)] px-[clamp(24px,8vw,140px)] pb-[clamp(32px,3.33vw,64px)] md:grid-cols-4">
+   {/* max-w caps the grid on wide screens so the cards stay moderate in size (same layout, same aspect ratios). */}
+   <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-[clamp(8px,0.9vw,14px)] px-[clamp(24px,8vw,140px)] pb-[clamp(32px,3.33vw,64px)] md:grid-cols-4">
         {/* Big card — 2 cols × 2 rows */}
         <MemberCard
           member={{ name: featuredName, role: featuredRole, photo: featuredPhoto }}

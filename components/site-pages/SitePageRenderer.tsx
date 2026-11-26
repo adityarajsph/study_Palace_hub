@@ -53,7 +53,7 @@ const c = (Component: unknown, defaults: unknown, fixed?: Record<string, unknown
 const RENDERERS: Record<string, Entry> = {
   "page-banner": c(PageBanner, PAGE_BANNER),
   "about-intro": c(DropCapIntro, ABOUT_INTRO_DEFAULTS),
-  "services-intro": c(DropCapIntro, SERVICES_INTRO_DEFAULTS),
+  "services-intro": c(DropCapIntro, SERVICES_INTRO_DEFAULTS, { titleAlign: "center", eyebrow: "How We Help?", bodyClassName: "max-w-4xl mx-auto text-center [&_p]:text-sm md:[&_p]:text-base" }),
   "about-image-section": c(AboutImageSection, ABOUT_IMAGE),
   "about-text-content": c(AboutTextContent, ABOUT_TEXT),
   "mission-core-values": c(MissionCoreValues, MISSION),

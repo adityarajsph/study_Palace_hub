@@ -74,7 +74,7 @@ export default function FmgeClassesSection({
         >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-25">
                 {/* Top: left copy + right video card */}
-                <div className="grid grid-cols-1 gap-12 lg:grid-cols-[5fr_6fr] lg:gap-16">
+                <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-10">
                     {/* Left: heading, intro, features, quote */}
                     <div>
                         <div className="flex gap-4">
@@ -82,20 +82,20 @@ export default function FmgeClassesSection({
                                 aria-hidden="true"
                                 className="w-1.5 flex-none rounded-full bg-green-600"
                             />
-                            <h2 className="text-2xl font-semibold leading-snug text-blue-600 lg:text-3xl">
+                            <h2 className="bg-linear-to-r from-brand-green to-brand-blue bg-clip-text pb-1 text-2xl font-medium leading-tight text-transparent lg:text-3xl">
                                 {title}
                             </h2>
                         </div>
 
-                        <p className="mt-6 text-xs leading-relaxed text-slate-500 lg:pl-5.5">
+                        <p className="mt-6 text-xs leading-relaxed text-slate-500">
                             {intro}
                         </p>
 
-                        <div className="mt-6 space-y-3 lg:pl-5.5">
+                        <div className="mt-6 space-y-2.5">
                             {features.map((feature, index) => (
                                 <div
                                     key={`feature-${index}`}
-                                    className="flex items-center gap-3 rounded-lg bg-[#eef0f7] px-4 py-3"
+                                    className="flex min-h-10 items-center gap-3 rounded-lg border border-slate-200 bg-[#eef0f7] px-4 py-3"
                                 >
                                     {feature.icon}
                                     <span className="text-xs font-medium text-slate-700">
@@ -105,19 +105,21 @@ export default function FmgeClassesSection({
                             ))}
                         </div>
 
-                        <div className="mt-6 flex items-start gap-3 rounded-lg bg-[#eaf1fd] p-4 lg:ml-5.5">
+                        <div className="mt-6 flex items-stretch gap-3 rounded-lg bg-[#eaf1fd] p-4">
                             <div
                                 aria-hidden="true"
-                                className="h-full w-1 flex-none rounded-full bg-green-600"
+                                className="w-1 flex-none self-stretch rounded-full bg-green-600"
                             />
-                            <p className="text-sm font-medium italic text-blue-600">
-                                &ldquo;{quote}&rdquo;
+                            <p className="text-sm font-semibold italic">
+                                <span className="bg-linear-to-r from-brand-green to-brand-blue bg-clip-text text-transparent">
+                                    &ldquo;{quote}&rdquo;
+                                </span>
                             </p>
                         </div>
                     </div>
 
                     {/* Right: video card (placeholder until videoUrl is set) */}
-                    <div className="self-center overflow-hidden rounded-2xl bg-white shadow-lg">
+                    <div className="overflow-hidden rounded-2xl bg-white shadow-lg">
                         {embedSrc ? (
                             <CoordinatedVideoFrame
                                 src={embedSrc}
@@ -152,10 +154,10 @@ export default function FmgeClassesSection({
                                 </div>
                             </div>
                         )}
-                        <div className="flex items-center gap-2 px-4 py-3">
+                        <div className="flex items-center gap-4 px-6 py-4">
                             <div
                                 aria-hidden="true"
-                                className="w-1 flex-none rounded-full bg-green-600"
+                                className="h-8 w-1 flex-none rounded-full bg-green-600"
                             />
                             <p className="text-sm font-medium text-blue-600">
                                 {videoCaption}

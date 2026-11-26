@@ -269,7 +269,7 @@ function ServiceCard({ service, isVisible, cardDelay, fallbackImage }: ServiceCa
       {/* ── Photo ── */}
       <div
         className="service-card-image relative w-full rounded-2xl overflow-hidden shrink-0 z-10"
-        style={{ height: "clamp(150px, 13vw, 230px)" }}
+        style={{ height: "clamp(172px, 15.2vw, 270px)" }}
       >
         <OptionalImage
           src={image}
@@ -297,7 +297,7 @@ function ServiceCard({ service, isVisible, cardDelay, fallbackImage }: ServiceCa
         ].join(" ")}
         style={{
           fontFamily: "'Poppins', sans-serif",
-          fontSize: "clamp(16px, 1.25vw, 22px)",
+          fontSize: "clamp(18px, 1.46vw, 26px)",
           animationDelay: isVisible ? `${cardDelay + 120}ms` : undefined,
         }}
       >
@@ -317,7 +317,7 @@ function ServiceCard({ service, isVisible, cardDelay, fallbackImage }: ServiceCa
             ].join(" ")}
             style={{
               fontFamily: "Inter, sans-serif",
-              fontSize: "clamp(12px, 0.8vw, 14.5px)",
+              fontSize: "clamp(13px, 0.93vw, 17px)",
               animationDelay: isVisible ? `${cardDelay + 200 + i * 80}ms` : undefined,
               overflowWrap: "break-word",
               wordBreak: "normal",
@@ -384,7 +384,7 @@ export default function ServicesGrid({
           padding: "clamp(20px, 2.5vw, 46px) clamp(16px, 8.33vw, 160px)",
         }}
       >
-        <div className="max-w-261 mx-auto flex flex-col items-center" style={{ gap: "clamp(32px, 4vw, 64px)" }}>
+        <div className="max-w-288 mx-auto flex flex-col items-center" style={{ gap: "clamp(32px, 4vw, 64px)" }}>
 
           {/* ── Grid ── */}
           <div className="services-grid">

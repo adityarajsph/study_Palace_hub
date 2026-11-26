@@ -44,7 +44,7 @@ export async function renderUniversity(slug: string): Promise<React.ReactNode | 
   const page = await getPublishedUniversityPage(record.countrySlug, slug);
   if (page) {
     const selected: Entry = { id: page.universityId, type: "universities", slug: page.universitySlug, title: page.universityName, status: "published", data: { description: page.universityDescription || "", heroImage: page.featuredImage || "", heroButtonText: page.heroButtonText, heroButtonUrl: page.heroButtonUrl } };
-    return <main className="min-h-screen bg-white"><UnivLayoutPreview selected={selected} sections={page.contentSource === "inherited-legacy" ? (page.sections as Section[]).map((section) => inheritedSectionForDisplay(section, page.universityName, page.universitySlug)) : page.sections as Section[]} clearDefaults={page.contentSource !== "inherited-legacy"} /></main>;
+    return <main className="min-h-screen bg-white"><UnivLayoutPreview selected={selected} sections={page.contentSource === "inherited-legacy" ? (page.sections as Section[]).map((section) => inheritedSectionForDisplay(section, page.universityName, page.universitySlug, selected.id)) : page.sections as Section[]} clearDefaults={page.contentSource !== "inherited-legacy"} /></main>;
   }
   const [entry, overrides] = await Promise.all([getPublishedEntry("universities", slug), getPageOverrides("universities", slug)]);
   return <PublicUniversityPage slug={slug} name={record.name} overrides={overrides} entry={entry} record={record} />;

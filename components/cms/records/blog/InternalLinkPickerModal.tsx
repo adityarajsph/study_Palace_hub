@@ -25,25 +25,28 @@ const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text
 export default function InternalLinkPickerModal({ selectedText, onSelect, onCancel }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Array<{ title: string; url: string; type: string }>>([]);
-  const [loading, setLoading] = useState(false);
+  const [searchedQuery, setSearchedQuery] = useState('');
   const [linkText, setLinkText] = useState(selectedText);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    if (!query.trim()) { setResults([]); return; }
+    if (!query.trim()) return;
 
-    setLoading(true);
     searchTimeoutRef.current = setTimeout(async () => {
       const pages = await searchPublishedPages(query);
-      setResults(pages as any);
-      setLoading(false);
+      setResults(pages);
+      setSearchedQuery(query);
     }, 300);
 
     return () => {
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     };
   }, [query]);
+
+  // Derived state: an empty query shows no results; "Searching..." shows until the current query has been answered.
+  const visibleResults = query.trim() ? results : [];
+  const loading = query.trim() !== '' && searchedQuery !== query;
 
   const handleSelect = (url: string) => {
     onSelect({
@@ -104,10 +107,10 @@ export default function InternalLinkPickerModal({ selectedText, onSelect, onCanc
           <div className="space-y-2">
             {loading ? (
               <p className="text-sm text-slate-500">Searching...</p>
-            ) : results.length === 0 && query ? (
+            ) : visibleResults.length === 0 && query ? (
               <p className="text-sm text-slate-500">No results found</p>
             ) : (
-              results.slice(0, 12).map((page) => (
+              visibleResults.slice(0, 12).map((page) => (
                 <button
                   key={page.url}
                   type="button"
@@ -153,7 +156,7 @@ export default function InternalLinkPickerModal({ selectedText, onSelect, onCanc
               type="button"
               disabled={!linkText.trim() || !query.trim()}
               onClick={() => {
-                const selected = results[0];
+                const selected = visibleResults[0];
                 if (selected) handleSelect(selected.url);
               }}
               className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"

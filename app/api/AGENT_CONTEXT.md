@@ -81,7 +81,7 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 86 source file(s) in `app/api/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 91 source file(s) in `app/api/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `admin/blog-authors/[id]/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/blog-authors/[id]` (entry point)
@@ -407,16 +407,46 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 - Packages: `next/server`
 - Consumers: none
 
+### `admin/media/[id]/purge/route.ts` _(not described above)_
+- Runtime: server · Kind: route `/api/admin/media/[id]/purge` (entry point)
+- Dependencies: `lib/cms/auth.ts`, `lib/cms/media-service.ts`
+- Packages: `next/server`, `zod`
+- Consumers: none
+
+### `admin/media/[id]/restore/route.ts` _(not described above)_
+- Runtime: server · Kind: route `/api/admin/media/[id]/restore` (entry point)
+- Dependencies: `lib/cms/auth.ts`, `lib/cms/media-service.ts`
+- Packages: `next/server`, `zod`
+- Consumers: none
+
+### `admin/media/[id]/revert-replacement/route.ts` _(not described above)_
+- Runtime: server · Kind: route `/api/admin/media/[id]/revert-replacement` (entry point)
+- Dependencies: `lib/cms/auth.ts`, `lib/cms/media-service.ts`
+- Packages: `next/server`, `zod`
+- Consumers: none
+
 ### `admin/media/[id]/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/media/[id]` (entry point)
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/media-references.ts`, `lib/cms/media.ts`, `lib/cms/storage.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`
 - Packages: `drizzle-orm`, `next/server`, `zod`
 - Consumers: none
 
 ### `admin/media/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/media` (entry point)
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media.ts`, `lib/cms/storage.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/rate-limit.ts`, `lib/cms/storage.ts`
 - Packages: `drizzle-orm`, `next/server`
+- Consumers: none
+
+### `admin/media/upload-authorization/route.ts` _(not described above)_
+- Runtime: server · Kind: route `/api/admin/media/upload-authorization` (entry point)
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/cloudinary-direct.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-references.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/rate-limit.ts`, `lib/cms/storage.ts`
+- Packages: `drizzle-orm`, `next/server`, `zod`
+- Consumers: none
+
+### `admin/media/upload-registration/route.ts` _(not described above)_
+- Runtime: server · Kind: route `/api/admin/media/upload-registration` (entry point)
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/cloudinary-direct.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/rate-limit.ts`
+- Packages: `drizzle-orm`, `next/server`, `zod`
 - Consumers: none
 
 ### `admin/navbar/route.ts`
@@ -492,7 +522,7 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 
 ### `admin/universities/[id]/page/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/universities/[id]/page` (entry point)
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/content-accuracy.ts`, `lib/cms/media-references.ts`, `lib/cms/request.ts`, `lib/cms/revalidate.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/validation.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/media-references.ts`, `lib/cms/request.ts`, `lib/cms/revalidate.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/university-verification.ts`, `lib/cms/validation.ts`
 - Packages: `drizzle-orm`, `next/cache`, `next/server`
 - Consumers: none
 

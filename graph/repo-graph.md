@@ -7,20 +7,20 @@
 
 | Metric | Value |
 |---|---|
-| Source files | 669 ((root) 4, app 162, components 247, drizzle 2, lib 151, scripts 99, store 1, tools 1, types 2) |
-| Internal import edges | 1806 (148 type-only) |
+| Source files | 687 ((root) 4, app 168, components 249, drizzle 2, lib 157, scripts 103, store 1, tools 1, types 2) |
+| Internal import edges | 1880 (151 type-only) |
 | External packages | 47 |
-| Routes | 68 pages, 86 route handlers |
+| Routes | 68 pages, 91 route handlers |
 | Import cycles (runtime edges) | 2 |
 | Shared-state / race hazards | 4 |
 | Client components reaching server-only imports | 0 |
 | `fetch("/api/...")` calls without a matching handler | 0 |
-| `fetch` calls with a non-static URL (not checked) | 16 |
+| `fetch` calls with a non-static URL (not checked) | 20 |
 | Unresolved internal imports | 1 |
 | Import path case mismatches | 0 |
 | Missing local asset references | 9 |
-| Orphans (no importers, not an entry point) | 22 |
-| Public assets | 204 (52 unreferenced) |
+| Orphans (no importers, not an entry point) | 24 |
+| Public assets | 205 (52 unreferenced) |
 
 ## Routes
 
@@ -161,6 +161,11 @@ Route groups `(name)` and parallel slots `@name` add no URL segment; `_private` 
 | `/api/admin/me` | GET | `app/api/admin/me/route.ts` |
 | `/api/admin/media` | GET, POST | `app/api/admin/media/route.ts` |
 | `/api/admin/media/[id]` | DELETE, PATCH | `app/api/admin/media/[id]/route.ts` |
+| `/api/admin/media/[id]/purge` | POST | `app/api/admin/media/[id]/purge/route.ts` |
+| `/api/admin/media/[id]/restore` | POST | `app/api/admin/media/[id]/restore/route.ts` |
+| `/api/admin/media/[id]/revert-replacement` | POST | `app/api/admin/media/[id]/revert-replacement/route.ts` |
+| `/api/admin/media/upload-authorization` | POST | `app/api/admin/media/upload-authorization/route.ts` |
+| `/api/admin/media/upload-registration` | POST | `app/api/admin/media/upload-registration/route.ts` |
 | `/api/admin/navbar` | GET, PUT | `app/api/admin/navbar/route.ts` |
 | `/api/admin/overview` | GET | `app/api/admin/overview/route.ts` |
 | `/api/admin/pages` | DELETE, GET, PUT | `app/api/admin/pages/route.ts` |
@@ -237,6 +242,7 @@ flowchart LR
   g38["store"]
   g39["tools"]
   g40["types"]
+  g0 -->|1| g31
   g1 -->|2| g31
   g1 -->|1| g35
   g2 -->|2| g8
@@ -258,7 +264,7 @@ flowchart LR
   g3 -->|2| g23
   g3 -->|16| g24
   g3 -->|16| g25
-  g3 -->|4| g26
+  g3 -->|7| g26
   g3 -->|1| g27
   g3 -->|2| g28
   g3 -->|3| g30
@@ -268,8 +274,8 @@ flowchart LR
   g4 -->|53| g12
   g4 -->|2| g29
   g4 -->|36| g31
-  g5 -->|90| g29
-  g5 -->|253| g31
+  g5 -->|94| g29
+  g5 -->|274| g31
   g5 -->|13| g32
   g5 -->|3| g33
   g5 -->|1| g34
@@ -299,7 +305,7 @@ flowchart LR
   g12 -->|18| g25
   g12 -->|25| g26
   g12 -->|5| g30
-  g12 -->|84| g31
+  g12 -->|88| g31
   g12 -->|1| g32
   g12 -->|4| g38
   g12 -->|9| g40
@@ -308,6 +314,7 @@ flowchart LR
   g15 -->|2| g18
   g15 -->|3| g19
   g15 -->|13| g25
+  g15 -->|1| g26
   g15 -->|9| g30
   g15 -->|5| g31
   g15 -->|5| g40
@@ -355,7 +362,7 @@ flowchart LR
   g26 -->|2| g19
   g26 -->|16| g25
   g26 -->|5| g30
-  g26 -->|6| g31
+  g26 -->|8| g31
   g26 -->|3| g40
   g27 -->|2| g25
   g27 -->|1| g30
@@ -364,7 +371,8 @@ flowchart LR
   g28 -->|1| g30
   g30 -->|2| g40
   g31 -->|3| g25
-  g31 -->|39| g29
+  g31 -->|1| g26
+  g31 -->|42| g29
   g31 -->|6| g30
   g31 -->|1| g35
   g31 -->|3| g40
@@ -375,14 +383,16 @@ flowchart LR
   g34 -->|1| g29
   g34 -->|2| g31
   g35 -->|2| g29
-  g35 -->|5| g31
+  g35 -->|6| g31
   g36 -->|1| g25
+  g36 -->|2| g26
   g36 -->|1| g29
   g36 -->|1| g30
-  g36 -->|22| g31
+  g36 -->|27| g31
   g36 -->|3| g32
   g36 -->|1| g34
-  g36 -->|79| g37
+  g36 -->|80| g37
+  g36 -->|1| g40
   g37 -->|1| g31
 ```
 
@@ -392,23 +402,23 @@ Changing these files has the largest blast radius (`npm run graph -- --file <pat
 
 | File | Direct importers | Transitive importers |
 |---|---|---|
-| `lib/cms/auth.ts` | 110 | 119 |
-| `drizzle/index.ts` | 74 | 210 |
-| `drizzle/schema.ts` | 65 | 211 |
+| `lib/cms/auth.ts` | 116 | 125 |
+| `drizzle/index.ts` | 78 | 217 |
+| `drizzle/schema.ts` | 68 | 218 |
 | `components/ui/OptionalImage.tsx` | 64 | 153 |
 | `lib/cms/homepage-fields.ts` | 59 | 219 |
 | `scripts/lib/test-safety.mjs` | 57 | 58 |
 | `components/ui/Button.tsx` | 37 | 107 |
 | `components/cms/AdminFeedbackProvider.tsx` | 30 | 70 |
 | `lib/cms/root-slugs/registry.ts` | 29 | 79 |
+| `lib/cms/validation.ts` | 28 | 177 |
 | `lib/cms/blogs/public.ts` | 28 | 130 |
-| `lib/cms/validation.ts` | 27 | 176 |
+| `lib/cms/media-references.ts` | 23 | 35 |
 | `lib/cms/homepage/content.ts` | 22 | 141 |
-| `lib/cms/media-references.ts` | 22 | 28 |
-| `lib/constants.tsx` | 21 | 52 |
+| `lib/constants.tsx` | 21 | 53 |
+| `types/types.ts` | 20 | 74 |
 | `lib/cms/blogs/seo.ts` | 20 | 45 |
 | `lib/cms/site-pages/page.ts` | 19 | 105 |
-| `types/types.ts` | 19 | 73 |
 | `lib/cms/root-slugs/rules.ts` | 18 | 101 |
 | `components/ui/PageBanner.tsx` | 17 | 34 |
 | `scripts/lib/test-admins.mjs` | 16 | 17 |
@@ -444,6 +454,8 @@ Not imported by any scanned file and not an entry point (app route files, top-le
 - `lib/cms/site-pages/fields/event-description.ts`
 - `lib/cms/site-pages/fields/event-gallery-grid.ts`
 - `scripts/lib/asset-hooks.mjs`
+- `scripts/lib/image-stub-hooks.mjs`
+- `scripts/lib/image-stub-register.mjs`
 
 ## Import cycles
 
@@ -515,21 +527,21 @@ Path strings that look like local assets (`/x.png`, `@/public/...`) but do not e
 | `@tiptap/react` | 5 |
 | `@tiptap/starter-kit` | 2 |
 | `class-variance-authority` | 1 |
-| `cloudinary` | 3 |
+| `cloudinary` | 4 |
 | `clsx` | 1 |
 | `drizzle-kit` | 1 |
-| `drizzle-orm` | 77 |
+| `drizzle-orm` | 81 |
 | `eslint` | 1 |
 | `eslint-config-next` | 1 |
 | `lucide-react` | 90 |
-| `next` | 239 |
-| `node:assert/strict` | 65 |
+| `next` | 247 |
+| `node:assert/strict` | 67 |
 | `node:child_process` | 8 |
-| `node:crypto` | 66 |
+| `node:crypto` | 68 |
 | `node:fs` | 33 |
 | `node:fs/promises` | 45 |
 | `node:http` | 3 |
-| `node:module` | 6 |
+| `node:module` | 7 |
 | `node:net` | 1 |
 | `node:os` | 1 |
 | `node:path` | 22 |
@@ -540,13 +552,13 @@ Path strings that look like local assets (`/x.png`, `@/public/...`) but do not e
 | `nodemailer` | 1 |
 | `pg` | 4 |
 | `playwright` | 50 |
-| `postgres` | 13 |
-| `react` | 171 |
-| `react-dom` | 1 |
+| `postgres` | 14 |
+| `react` | 172 |
+| `react-dom` | 2 |
 | `server-only` | 1 |
-| `sharp` | 7 |
+| `sharp` | 8 |
 | `svgo` | 1 |
 | `tailwind-merge` | 1 |
 | `typescript` | 6 |
-| `zod` | 26 |
+| `zod` | 31 |
 | `zustand` | 1 |

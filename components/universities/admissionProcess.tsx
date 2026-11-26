@@ -129,32 +129,40 @@ export default function AdmissionProcessSection({
             />
             <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[#0a1828]/90"
+                className="absolute inset-0 bg-[#0a1828]/92"
             />
 
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-                <h2 className="text-center text-[clamp(1.5rem,3.5vw,2.25rem)] font-semibold leading-tight">
-                    <span className="bg-linear-to-r from-emerald-500 to-sky-400 bg-clip-text text-transparent">
+                <div className="flex gap-4">
+                    <div
+                        aria-hidden="true"
+                        className="w-1.5 flex-none rounded-full bg-green-600"
+                    />
+                    <h2 className="bg-linear-to-r from-brand-green to-brand-blue bg-clip-text pb-1 text-[clamp(1.5rem,3.5vw,2.25rem)] font-medium leading-tight text-transparent">
                         {title}
-                    </span>
-                </h2>
-                <p className="mx-auto mt-3 max-w-xl text-center text-sm text-gray-200">
+                    </h2>
+                </div>
+                <p className="mt-3 text-sm text-gray-200">
                     {subtitle}
                 </p>
 
-                {/* Timeline rail with dots — desktop only (aligns with the 5-col card row) */}
+                {/* Timeline rail with dots — desktop only. Dots sit under each card's icon (card padding 16px + half icon 20px − half dot 6px). */}
                 <div
                     aria-hidden="true"
-                    className="relative mt-14 hidden lg:block"
+                    className="relative mt-10 hidden lg:block"
                 >
-                    <div className="absolute inset-x-10 top-1/2 h-px -translate-y-1/2 bg-white/50" />
-                    <div className="grid grid-cols-5">
+                    <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/50" />
+                    <div className="grid grid-cols-5 gap-3">
                         {steps.map((step, index) => (
                             <div
                                 key={`step-${index}`}
-                                className="flex justify-center"
+                                className="flex pl-[30px]"
                             >
-                                <span className="relative z-10 block size-3 rounded-full border-2 border-white bg-[#0a1828]" />
+                                <span
+                                    className={`relative z-10 block size-3 rounded-full ${
+                                        index === steps.length - 1 ? "bg-blue-600" : "bg-white"
+                                    }`}
+                                />
                             </div>
                         ))}
                     </div>
@@ -167,20 +175,26 @@ export default function AdmissionProcessSection({
                         return (
                             <li
                                 key={`step-${index}`}
-                                className="rounded-xl border border-white/30 bg-white/5 p-4 backdrop-blur-sm"
+                                className="rounded-xl border border-white/15 bg-[#0b1628]/80 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-sm"
                             >
-                                <StepIcon
-                                    aria-hidden="true"
-                                    className="h-6 w-6 text-white/90"
-                                    strokeWidth={1.5}
-                                />
-                                <p className="mt-3 text-[12px] lg:text-[10px] font-semibold tracking-wide text-emerald-400 uppercase">
-                                    {step.stepLabel ?? `Step ${index + 1}`}
-                                </p>
-                                <h3 className="mt-1 text-sm font-semibold text-emerald-300">
-                                    {step.title}
-                                </h3>
-                                <p className="mt-2 text-xs leading-relaxed text-gray-300">
+                                <div className="flex items-start gap-3">
+                                    <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-white shadow-sm">
+                                        <StepIcon
+                                            aria-hidden="true"
+                                            className="size-5 text-slate-700"
+                                            strokeWidth={1.75}
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-emerald-400">
+                                            {step.stepLabel ?? `Step ${index + 1}`}
+                                        </p>
+                                        <h3 className="mt-0.5 text-sm font-bold leading-snug text-white">
+                                            {step.title}
+                                        </h3>
+                                    </div>
+                                </div>
+                                <p className="mt-3 text-xs leading-relaxed text-gray-200">
                                     {step.description}
                                 </p>
                             </li>

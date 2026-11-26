@@ -4,9 +4,10 @@ import { CLOUDINARY_DELIVERY_ORIGIN, cloudinaryCloudName } from "@/lib/cms/cloud
 /**
  * Cloudinary storage driver for CMS media (CMS_STORAGE_DRIVER=cloudinary); called only from lib/cms/storage.ts.
  *
- * Files are stored exactly as the upload route prepared them (already optimised, thumbnail already made by
- * lib/cms/image-optimizer.ts): no incoming/eager transformation, no format conversion, and delivery URLs carry no
- * transformation, so Cloudinary serves the stored bytes and uses no transformation credits.
+ * Files are stored exactly as the upload route prepared them (already optimised by lib/cms/image-optimizer.ts): no
+ * incoming/eager transformation and no format conversion; the stored file URL carries no transformation, so the site
+ * serves the stored bytes. New uploads store ONE asset each; the CMS thumbnail is a delivery transformation of it
+ * (lib/cms/cloudinary-url.ts cloudinaryThumbnailUrl). "-thumb"/"-original" keys below exist only on older uploads.
  *
  * Storage key (persisted in cms_media.storage_key / optimization.thumbKey / optimization.originalKey) =
  *   "<resource_type>/<delivery_type>/<path>.<ext>", e.g. "image/upload/cms/<uuid>.webp".

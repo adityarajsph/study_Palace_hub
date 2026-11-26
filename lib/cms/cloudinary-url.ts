@@ -19,6 +19,27 @@ export function isOwnCloudinaryUrl(url: URL, resourceTypes: ReadonlyArray<"image
   return resourceTypes.some((type) => url.pathname.startsWith(`/${cloud}/${type}/upload/`));
 }
 
+/**
+ * Thumbnail transformation (Media Library grid, pickers, gallery thumbnails): fit inside 320×320, never upscaled
+ * (c_limit), format/quality chosen per browser. Derived on demand from the one stored asset; nothing extra is stored.
+ */
+export const CLOUDINARY_THUMB_TRANSFORMATION = "c_limit,f_auto,h_320,q_auto,w_320";
+
+/**
+ * The thumbnail delivery URL of an untransformed public image of this account, or null when the URL is not one
+ * (PDF/raw, other accounts, local/S3 files, or a URL that already carries a transformation).
+ */
+export function cloudinaryThumbnailUrl(fileUrl: string): string | null {
+  let url: URL;
+  try { url = new URL(fileUrl); } catch { return null; }
+  if (!isOwnCloudinaryUrl(url, ["image"])) return null;
+  const prefix = `/${cloudinaryCloudName()}/image/upload/`;
+  const rest = url.pathname.slice(prefix.length);
+  // Only the shape storeCmsMedia produces: [v<version>/]cms/<path>.
+  if (!/^(?:v\d+\/)?cms\/[^/]/.test(rest)) return null;
+  return `${CLOUDINARY_DELIVERY_ORIGIN}${prefix}${CLOUDINARY_THUMB_TRANSFORMATION}/${rest}`;
+}
+
 /** The Cloudinary API origin: https://api.cloudinary.com, or CLOUDINARY_URL's upload_prefix (tests point it at a local mock). */
 export const CLOUDINARY_API_ORIGIN = "https://api.cloudinary.com";
 export function cloudinaryApiOrigin(): string {

@@ -47,10 +47,11 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ## Update 2026-11-14: CMS image optimisation
 
-- `cms/image-optimizer.ts` — server-only. `optimizeCmsImage(bytes, mimeType, usage)` validates, orients, resizes (usage profiles: general/logo/icon/flag/card/event/hero/background/gallery/thumbnail), encodes with Sharp, guards quality by PSNR against the decoded upload, keeps the original when nothing better exists, sanitises/optimises SVG with SVGO (rejects scripts, handlers, external references, entity DOCTYPEs) and returns the served bytes, a 320 px WebP thumbnail, the original (when information was lost) and a report. Throws `CmsImageRejected` (status 413/415/422/503). Concurrency gate on `globalThis` (2 running, 8 queued) — intentional process-wide state like the DB pool. No `@/` imports: scripts load it directly with Node type stripping. Only caller: `app/api/admin/media/route.ts`.
+- `cms/image-optimizer.ts` — server-only. `optimizeCmsImage(bytes, mimeType, usage)` validates, orients, resizes (usage profiles: general/logo/icon/flag/card/event/hero/background/gallery/thumbnail), encodes with Sharp, guards quality by PSNR against the decoded upload, keeps the original when nothing better exists, sanitises/optimises SVG with SVGO (rejects scripts, handlers, external references, entity DOCTYPEs) and returns the served bytes, the `original` marker (informational: set when information was lost; never stored) and a report. Since 2026-11-26 it no longer produces a thumbnail (single-asset policy, below). Throws `CmsImageRejected` (status 413/415/422/503). Concurrency gate on `globalThis` (2 running, 8 queued) — intentional process-wide state like the DB pool. No `@/` imports: scripts load it directly with Node type stripping. Only caller: `app/api/admin/media/route.ts`.
 - `cms/media.ts` — `sniffCmsImage` also detects GIF and SVG (`sniffSvg`: text with an `<svg>` root after XML declaration/comments/DOCTYPE); `isCmsMediaUrl` accepts `.gif`/`.svg`.
 - `cms/storage.ts` — `storeCmsMedia(…, { id, variant })` stores `<id>-thumb.webp` / `<id>-original.<ext>` next to `<id>.<ext>`; key validation covers the variants; `newCmsMediaId()`.
-  Kept originals (`variant: "original"`) are private: local key `private/<key>` → `storage/cms-private/` (outside `public/`, mode 600, git-ignored), S3 key prefix `cms-private/` (bucket policy must not expose it); no URL. `cms/image-optimizer.ts` `stripImageMetadata()` removes EXIF/XMP/IPTC/text losslessly from JPEG/PNG/WebP served unchanged (JPEG keeps an orientation-only EXIF).
+  **Single-asset policy (2026-11-26):** `cms/media-service.ts#ingestCmsUpload` stores exactly ONE permanent file per upload/replacement (the optimised image or the PDF) and one `cms_media` row; no thumbnail file and no original are stored (`optimization.originalStored: false`). On Cloudinary `optimization.thumbUrl` is a delivery transformation of that file (`cms/cloudinary-url.ts#cloudinaryThumbnailUrl`, `c_limit,f_auto,h_320,q_auto,w_320`); local/S3 rows have no `thumbUrl` and every grid falls back to `fileUrl`. A replacement rewrites old-thumbnail references to the new derived thumbnail (or the new file); revert maps them back. Rows uploaded earlier keep their `thumbKey`/`originalKey` files, which purge still removes.
+  Legacy kept originals (`variant: "original"`, uploads before 2026-11-26) are private: local key `private/<key>` → `storage/cms-private/` (outside `public/`, mode 600, git-ignored), S3 key prefix `cms-private/` (bucket policy must not expose it); no URL. `cms/image-optimizer.ts` `stripImageMetadata()` removes EXIF/XMP/IPTC/text losslessly from JPEG/PNG/WebP served unchanged (JPEG keeps an orientation-only EXIF).
 
 ## Update 2026-11-16: SEO
 
@@ -66,7 +67,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 ## Update 2026-11-24: Cloudinary media storage (`CMS_STORAGE_DRIVER=cloudinary`)
 
 - `cms/storage.ts` — third driver `cloudinary` beside `local`/`s3`; `StoredFile.provider` / `StorageProvider` = `"local" | "s3" | "cloudinary"`. Production still refuses `local` (accepts `s3` or `cloudinary`; unset still defaults to `s3`). `deleteCmsMedia` dispatches on the provider recorded with the file, not the current driver, so old local/S3 rows stay deletable after a switch.
-- `cms/storage-cloudinary.ts` — server-only adapter on the official `cloudinary` SDK (`upload_stream` / `uploader.destroy`), credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) passed per call, never logged or put in errors (errors carry the HTTP status only). Storage key = `<resource_type>/<delivery_type>/<path>.<ext>`: images `image/upload/cms/<id>[-thumb].<ext>`, PDFs `raw/upload/cms/<id>.pdf` (bytes unchanged), kept originals `image/authenticated/cms-private/<id>-original.<ext>` (signed delivery only, no URL stored). Keys are regex-validated; deletion never derives targets from URLs. No incoming/eager/delivery transformations (the existing optimiser runs first), `overwrite: false`; failed/unexpected uploads remove their own fresh public_id. Needs migration 0015 (CHECK constraint) before rows can be stored.
+- `cms/storage-cloudinary.ts` — server-only adapter on the official `cloudinary` SDK (`upload_stream` / `uploader.destroy`), credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) passed per call, never logged or put in errors (errors carry the HTTP status only). Storage key = `<resource_type>/<delivery_type>/<path>.<ext>`: images `image/upload/cms/<id>.<ext>`, PDFs `raw/upload/cms/<id>.pdf` (bytes unchanged); legacy uploads also have `image/upload/cms/<id>-thumb.webp` and `image/authenticated/cms-private/<id>-original.<ext>` (signed delivery only, no URL stored), still parsed so they can be deleted. Keys are regex-validated; deletion never derives targets from URLs. No incoming/eager transformations and the stored file URL is untransformed (the existing optimiser runs first); only the CMS thumbnail URL is a delivery transformation, `overwrite: false`; failed/unexpected uploads remove their own fresh public_id. Needs migration 0015 (CHECK constraint) before rows can be stored.
 - `cms/cloudinary-url.ts` — SDK-free helper: `cloudinaryCloudName()`, `isOwnCloudinaryUrl(url)`; accepts only `https://res.cloudinary.com/<own cloud>/image/upload/…` (shared host, so never host-only). Used by `cms/media.ts#isCmsMediaUrl` (image + raw PDF under `cms/`), `cms/validation.ts#isSafeCountryImage` and `components/cms/records/StructuredContent.tsx`. `next.config.ts` mirrors it for `images.remotePatterns` and CSP `img-src`.
 
 - **2026-11-25:** `constants.tsx` JSX list items (`introParagraphs`, default `whyPoints`) carry static `Fragment` keys — rendering them as server-passed props otherwise logged "unique key" warnings.
@@ -110,7 +111,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/cloudinary-url.ts`
 - Runtime: shared · Kind: module
-- Consumers (7): `components/cms/records/StructuredContent.tsx`, `lib/cms/cloudinary-direct.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `next.config.ts`, `scripts/migrate-media-to-cloudinary.mts`
+- Consumers (8): `components/cms/records/StructuredContent.tsx`, `lib/cms/cloudinary-direct.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `next.config.ts`, `scripts/migrate-media-to-cloudinary.mts`
 
 ### `cms/content-accuracy.ts`
 - Runtime: shared · Kind: module
@@ -363,7 +364,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Runtime: shared · Kind: module
 - Packages: `sharp`, `svgo`
 - Consumers (7): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `lib/cms/media-service.ts`, `scripts/.opt-svg-all.tmp.mjs`, `scripts/measure-image-optimization.mjs`, `scripts/optimize-static-images.mjs`
-- Hazards: global-singleton (line 87): process-wide `globalThis.GATE_KEY` assignment
+- Hazards: global-singleton (line 89): process-wide `globalThis.GATE_KEY` assignment
 
 ### `cms/media-references.ts`
 - Runtime: shared · Kind: module
@@ -371,9 +372,9 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Packages: `drizzle-orm`
 - Consumers (23): `app/api/admin/blog-templates/[id]/route.ts`, `app/api/admin/blog-templates/route.ts`, `app/api/admin/blogs/[id]/publish/route.ts`, `app/api/admin/blogs/[id]/route.ts`, `app/api/admin/blogs/route.ts`, `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/page/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `lib/cms/homepage/store.ts`, ... (+3 more; `npm run graph -- --file lib/cms/media-references.ts`)
 
-### `cms/media-service.ts` _(not described above)_
+### `cms/media-service.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-references.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/storage.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/cloudinary-url.ts`, `lib/cms/image-optimizer.ts`, `lib/cms/media-references.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/storage.ts`
 - Packages: `drizzle-orm`
 - Consumers (7): `app/api/admin/media/[id]/purge/route.ts`, `app/api/admin/media/[id]/restore/route.ts`, `app/api/admin/media/[id]/revert-replacement/route.ts`, `app/api/admin/media/[id]/route.ts`, `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`
 

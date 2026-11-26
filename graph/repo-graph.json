@@ -31,7 +31,7 @@
    "tools": 1,
    "types": 2
   },
-  "internalEdges": 1880,
+  "internalEdges": 1881,
   "typeOnlyEdges": 151,
   "packages": 47,
   "routes": {
@@ -42,7 +42,7 @@
   "hazards": 4,
   "clientImportsServer": 0,
   "unresolvedFetches": 0,
-  "dynamicFetches": 20,
+  "dynamicFetches": 21,
   "unresolvedImports": 1,
   "importCaseMismatches": 0,
   "missingAssets": 9,
@@ -1218,7 +1218,7 @@
   {
    "file": "lib/cms/image-optimizer.ts",
    "kind": "global-singleton",
-   "line": 87,
+   "line": 89,
    "detail": "process-wide `globalThis.GATE_KEY` assignment"
   },
   {
@@ -9168,31 +9168,31 @@
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 42,
+     "line": 43,
      "handler": "app/api/admin/media/route.ts"
     },
     {
      "method": "PATCH",
      "url": "/api/admin/media/:param",
-     "line": 55,
+     "line": 60,
      "handler": "app/api/admin/media/[id]/route.ts"
     },
     {
      "method": "DELETE",
      "url": "/api/admin/media/:param",
-     "line": 86,
+     "line": 91,
      "handler": "app/api/admin/media/[id]/route.ts"
     },
     {
      "method": "POST",
      "url": "/api/admin/media/:param/restore",
-     "line": 92,
+     "line": 97,
      "handler": "app/api/admin/media/[id]/restore/route.ts"
     },
     {
      "method": "POST",
      "url": "/api/admin/media/:param/purge",
-     "line": 99,
+     "line": 104,
      "handler": "app/api/admin/media/[id]/purge/route.ts"
     }
    ]
@@ -15836,6 +15836,7 @@
    "importedBy": [
     "components/cms/records/StructuredContent.tsx",
     "lib/cms/cloudinary-direct.ts",
+    "lib/cms/media-service.ts",
     "lib/cms/media.ts",
     "lib/cms/storage-cloudinary.ts",
     "lib/cms/validation.ts",
@@ -17052,7 +17053,7 @@
    "hazards": [
     {
      "kind": "global-singleton",
-     "line": 87,
+     "line": 89,
      "detail": "process-wide `globalThis.GATE_KEY` assignment"
     }
    ]
@@ -17114,6 +17115,9 @@
     },
     {
      "path": "drizzle/schema.ts"
+    },
+    {
+     "path": "lib/cms/cloudinary-url.ts"
     },
     {
      "path": "lib/cms/image-optimizer.ts"

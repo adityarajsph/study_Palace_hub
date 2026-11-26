@@ -6,6 +6,7 @@ import { CmsImageRejected, optimizeCmsImage, type CmsImageUsage, type OptimizedC
 import { countMediaReferences, findMediaReferences, rewriteMediaReferences } from "@/lib/cms/media-references";
 import { deleteCmsMedia, newCmsMediaId, storeCmsMedia, type StoredFile } from "@/lib/cms/storage";
 import { deleteStagedCloudinaryAsset } from "@/lib/cms/storage-cloudinary";
+import { cloudinaryThumbnailUrl } from "@/lib/cms/cloudinary-url";
 
 /**
  * Media lifecycle shared by the proxied upload (POST /api/admin/media) and the direct registration
@@ -17,6 +18,11 @@ import { deleteStagedCloudinaryAsset } from "@/lib/cms/storage-cloudinary";
  *                        └──purge──▶ purging ──(storage removed)──▶ row deleted
  *                                       └──(storage failed)──▶ trashed (purge_error set; retry allowed)
  *   active ──replace──▶ new row active; old row trashed with replaced_by = new (revertible while the old file exists)
+ *
+ * Single-asset policy (new uploads and replacements): exactly ONE permanent file is stored per upload, the optimised
+ * image (or the validated PDF). No private original and no thumbnail file are stored; on Cloudinary the thumbnail is
+ * a delivery transformation of that file (optimization.thumbUrl). Older rows may still carry thumbKey/originalKey
+ * from the previous policy: they keep working and are removed together with their row on purge.
  */
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 type MediaRow = typeof cmsMedia.$inferSelect;
@@ -28,7 +34,7 @@ export class MediaServiceError extends Error {
 
 const REFERENCE_CHANGED = "The file's usage changed since it was checked. Review the replacement and confirm again.";
 
-/** Every URL a media row can be referenced by: the public file and its thumbnail. */
+/** Every URL a media row can be referenced by: the public file and its thumbnail (stored legacy file or derived URL). */
 export function referenceUrlsOf(row: Pick<MediaRow, "fileUrl" | "optimization">): string[] {
   const thumb = typeof row.optimization?.thumbUrl === "string" ? row.optimization.thumbUrl : "";
   return [row.fileUrl, thumb].filter((url) => url.length > 0);
@@ -114,20 +120,17 @@ export async function ingestCmsUpload(input: IngestInput): Promise<IngestResult>
   const stored: StoredFile[] = [];
   try {
     const id = newCmsMediaId();
+    // The only permanent file of this upload.
     const main = await storeCmsMedia(served.bytes, served.extension, served.mimeType, folder, { id });
     stored.push(main);
-    const thumb = optimized ? await storeCmsMedia(optimized.thumbnail, "webp", "image/webp", folder, { id, variant: "thumb" }) : null;
-    if (thumb) stored.push(thumb);
-    const kept = optimized?.original
-      ? await storeCmsMedia(optimized.original.bytes, optimized.original.extension, optimized.original.mimeType, folder, { id, variant: "original" })
-      : null;
-    if (kept) stored.push(kept);
+    // Cloudinary: thumbnail = delivery transformation of the stored image. Local/S3: no thumbnail; the file is shown.
+    const thumbUrl = optimized && main.provider === "cloudinary" ? cloudinaryThumbnailUrl(main.url) : null;
     const report = optimized?.report ?? null;
     const optimization = optimized && report ? {
       action: report.action, usage: report.usage, targetKB: report.targetKB, format: report.format, originalFormat: report.originalFormat,
       originalWidth: report.originalWidth, originalHeight: report.originalHeight, psnr: report.psnr, lossless: report.lossless,
       animated: report.animated, frames: report.frames, durationMs: report.durationMs, savedBytes: report.savedBytes, savedPercent: report.savedPercent,
-      thumbKey: thumb?.key, thumbUrl: thumb?.url, originalKey: kept?.key ?? null, notes: report.notes.slice(0, 12),
+      ...(thumbUrl ? { thumbUrl } : {}), originalStored: false, notes: report.notes.slice(0, 12),
     } : null;
 
     const row = await getDb().transaction(async (tx) => {
@@ -152,7 +155,8 @@ export async function ingestCmsUpload(input: IngestInput): Promise<IngestResult>
       if (oldRow) {
         const oldThumb = typeof oldRow.optimization?.thumbUrl === "string" ? oldRow.optimization.thumbUrl : "";
         let rewritten = await rewriteMediaReferences(tx, oldRow.fileUrl, created.fileUrl);
-        if (oldThumb && thumb) rewritten += await rewriteMediaReferences(tx, oldThumb, thumb.url);
+        // Places that used the old thumbnail follow the new file: its derived thumbnail, or the file itself.
+        if (oldThumb) rewritten += await rewriteMediaReferences(tx, oldThumb, thumbUrl ?? created.fileUrl);
         // The old file is kept in the Trash (recoverable until purged); its URL can no longer be referenced.
         await tx.update(cmsMedia).set({ status: "trashed", deletedAt: new Date(), deletedBy: input.adminId, replacedBy: created.id, updatedAt: new Date() })
           .where(eq(cmsMedia.id, oldRow.id));
@@ -263,7 +267,7 @@ export async function revertReplacement(newId: string, adminId: string): Promise
     const newThumb = typeof replacement.optimization?.thumbUrl === "string" ? replacement.optimization.thumbUrl : "";
     const oldThumb = typeof previous.optimization?.thumbUrl === "string" ? previous.optimization.thumbUrl : "";
     await rewriteMediaReferences(tx, replacement.fileUrl, previous.fileUrl);
-    if (newThumb && oldThumb) await rewriteMediaReferences(tx, newThumb, oldThumb);
+    if (newThumb) await rewriteMediaReferences(tx, newThumb, oldThumb || previous.fileUrl);
     await tx.update(cmsMedia).set({ status: "active", deletedAt: null, deletedBy: null, replacedBy: null, updatedAt: new Date() }).where(eq(cmsMedia.id, previous.id));
     await tx.update(cmsMedia).set({ status: "trashed", deletedAt: new Date(), deletedBy: adminId, updatedAt: new Date() }).where(eq(cmsMedia.id, newId));
     await audit(tx, { adminId, action: "media.replacement_reverted", entityId: newId, newValues: { restored: previous.id } });

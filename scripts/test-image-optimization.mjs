@@ -2,7 +2,8 @@
 // uploads generated fixtures through POST /api/admin/media and checks the stored files, the cms_media metadata,
 // visual quality (PSNR against the uploaded image), transparency, animation, orientation, SVG safety,
 // decompression-bomb limits, failed-processing cleanup, authorization/CSRF, Media Library UI (progress + savings
-// notice + thumbnails), public delivery headers and responsive next/image resizing of uploaded files.
+// notice + grid images), public delivery headers and responsive next/image resizing of uploaded files.
+// Single-asset policy: every upload stores exactly ONE file (no separate thumbnail, no private original).
 // Every created media row, file and temporary admin is removed at the end (also on failure).
 //   npm run test:image-optimization
 import assert from "node:assert/strict";
@@ -122,10 +123,14 @@ async function verifyStored(id, uploaded) {
   assert.equal(Number(media.original_size), uploaded.length, "original_size equals the uploaded size");
   assert.equal(media.width, meta.width, "width matches the stored file");
   assert.equal(media.height, meta.pageHeight ?? meta.height, "height matches the stored file");
-  assert.ok(media.optimization?.thumbKey && fs.existsSync(localFile(media.optimization.thumbKey)), "thumbnail stored");
-  const thumbMeta = await sharp(fs.readFileSync(localFile(media.optimization.thumbKey))).metadata();
-  assert.ok(Math.max(thumbMeta.width, thumbMeta.height) <= 320 && thumbMeta.format === "webp", "thumbnail is a ≤320 px WebP");
-  if (media.optimization.originalKey) assert.ok(fs.readFileSync(localFile(media.optimization.originalKey)).equals(uploaded), "kept original is byte-identical to the upload");
+  // Single-asset policy: one stored file, no thumbnail file, no private original.
+  assert.equal(media.optimization?.thumbKey, undefined, "no thumbnail file stored");
+  assert.equal(media.optimization?.thumbUrl, undefined, "local storage has no derived thumbnail URL");
+  assert.equal(media.optimization?.originalKey, undefined, "no original stored");
+  assert.equal(media.optimization?.originalStored, false);
+  const fileId = path.basename(media.storage_key).slice(0, 36);
+  assert.deepEqual([...listUploads()].filter((file) => file.includes(fileId)).map((file) => file.replace(/\\/g, "/")), [media.storage_key], "exactly one stored file");
+  assert.deepEqual([...listPrivate()].filter((file) => file.includes(fileId)), [], "nothing in the private folder");
   return { media, stored, meta };
 }
 function record(name, uploaded, result, media, quality, extra = {}) {
@@ -144,7 +149,7 @@ try {
   const filesBefore = listUploads();
   const privateBefore = listPrivate();
 
-  await check("large JPEG: EXIF orientation corrected, resized for its usage without distortion, high-quality WebP, original kept", async () => {
+  await check("large JPEG: EXIF orientation corrected, resized for its usage without distortion, high-quality WebP, no original kept", async () => {
     // 4000×3000 stored pixels with EXIF orientation 6 (display = rotated 90° clockwise → 3000×4000). Red marker at stored top-left.
     const base4k = await (await photo(4000, 3000, 2)).composite([{ input: { create: { width: 300, height: 300, channels: 3, background: "#ff0000" } }, left: 0, top: 0 }]).jpeg({ quality: 95 }).toBuffer();
     const uploaded = await sharp(base4k).withMetadata({ orientation: 6 }).jpeg({ quality: 95 }).toBuffer();
@@ -159,11 +164,8 @@ try {
     const quality = await psnr(uploaded, stored, media.width, media.height);
     assert.ok(quality >= 38, `visual quality PSNR ${quality.toFixed(1)} dB`);
     assert.ok(Number(media.file_size) < uploaded.length * 0.2, "at least 80 % smaller");
-    assert.ok(media.optimization.originalKey, "original kept for future editing");
-    assert.match(media.optimization.originalKey, /^private\//, "original stored privately");
-    assert.equal(media.optimization.originalUrl, undefined, "no public URL for the original");
-    const guessed = await api.get(`/uploads/cms/${path.basename(media.optimization.originalKey)}`);
-    assert.equal(guessed.status(), 404, "original not reachable under the public upload path");
+    assert.equal(media.optimization.originalKey, undefined, "the 4000×3000 upload itself is not stored");
+    assert.equal(media.optimization.originalUrl, undefined, "no URL for an original");
     assert.ok(!(await sharp(stored).metadata()).exif, "served copy carries no EXIF");
     assert.equal(result.json.optimization.savedBytes, uploaded.length - Number(media.file_size), "response reports the real saving");
     record("Large JPEG 4000×3000 (EXIF 6, hero)", uploaded, result, media, quality);
@@ -205,7 +207,7 @@ try {
     const { media, stored } = await verifyStored(result.json.data.id, uploaded);
     assert.equal(media.optimization.action, "kept-original");
     assert.ok(stored.equals(uploaded), "stored bytes are the upload");
-    assert.equal(media.optimization.originalKey, null, "no duplicate original stored");
+    assert.equal(media.optimization.originalKey, undefined, "no duplicate original stored");
     record("Optimised WebP 1200×800 (card)", uploaded, result, media, 99);
   });
 
@@ -330,8 +332,7 @@ try {
     assert.equal(response.headers()["content-type"], "image/webp");
     assert.match(response.headers()["cache-control"] ?? "", /max-age=31536000.*immutable/);
     assert.equal(response.headers()["x-content-type-options"], "nosniff");
-    const thumb = await api.get(first.optimization.thumbUrl);
-    assert.equal(thumb.status(), 200);
+    assert.equal(first.optimization.thumbUrl, undefined, "no separate thumbnail file to deliver");
   });
 
   await check("responsive rendering: next/image serves smaller widths of an uploaded image (no full-size download for small slots)", async () => {
@@ -348,7 +349,7 @@ try {
     assert.ok(sizes[0] < sizes[2] && sizes[2] < Number(media.file_size), `smaller slots get smaller files (${sizes.join(" < ")} < ${media.file_size})`);
   });
 
-  await check("Media Library: upload shows progress and savings, grid uses thumbnails, metadata listed", async () => {
+  await check("Media Library: upload shows progress and savings, grid shows the single stored image, metadata listed", async () => {
     browser = await chromium.launch({ headless: true });
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await browserLogin(page, base, admin);
@@ -369,25 +370,26 @@ try {
     await card.waitFor({ timeout: 30_000 });
     const media = await row(payload.data.id);
     const src = await card.locator("img").getAttribute("src");
-    assert.equal(src, media.optimization.thumbUrl, "grid shows the thumbnail, not the full image");
+    assert.equal(src, media.file_url, "local storage: the grid shows the one stored (optimised) file");
     await card.getByText(`${media.width}×${media.height}`, { exact: false }).waitFor();
     const natural = await card.locator("img").evaluate((img) => new Promise((resolve) => img.complete ? resolve(img.naturalWidth) : img.addEventListener("load", () => resolve(img.naturalWidth))));
-    assert.ok(natural > 0 && natural <= 320, `thumbnail decoded (${natural} px)`);
+    assert.ok(natural > 0 && natural <= 2560, `grid image decoded (${natural} px)`);
     const list = await (await api.get(`/api/admin/media?type=images&q=${encodeURIComponent(fileName)}`)).json();
     const listed = list.data.find((item) => item.id === payload.data.id);
-    assert.equal(listed.width, media.width); assert.equal(listed.thumbUrl, media.optimization.thumbUrl); assert.equal(Number(listed.originalSize), uploaded.length);
+    assert.equal(listed.width, media.width); assert.equal(listed.thumbUrl, null); assert.equal(Number(listed.originalSize), uploaded.length);
     record("Media Library UI upload: JPEG 3000×2000", uploaded, { elapsedMs: null }, media, await psnr(uploaded, fs.readFileSync(localFile(media.storage_key)), media.width, media.height));
   });
 
-  await check("image replacement: deleting the replaced (unused) image removes its file, thumbnail and kept original", async () => {
+  await check("unused image: one stored file; Trash then permanent delete removes it and its row", async () => {
     const first = await upload(api, `before-${run}.jpg`, "image/jpeg", await (await photo(3200, 2000, 21)).jpeg({ quality: 93 }).toBuffer(), "card");
     const second = await upload(api, `after-${run}.jpg`, "image/jpeg", await (await photo(3200, 2000, 22)).jpeg({ quality: 93 }).toBuffer(), "card");
     assert.equal(first.status, 201); assert.equal(second.status, 201);
     const old = await row(first.json.data.id);
     const keys = [old.storage_key, old.optimization.thumbKey, old.optimization.originalKey].filter(Boolean);
-    assert.equal(keys.length, 3, "file, thumbnail and original were stored");
-    const removed = await api.delete(`/api/admin/media/${old.id}`);
-    assert.equal(removed.status(), 200);
+    assert.equal(keys.length, 1, "only the optimised file was stored");
+    assert.equal((await api.delete(`/api/admin/media/${old.id}`)).status(), 200, "moved to the Trash");
+    assert.ok(fs.existsSync(localFile(old.storage_key)), "Trash keeps the file");
+    assert.equal((await api.post(`/api/admin/media/${old.id}/purge`)).status(), 200, "permanent delete");
     mediaIds.delete(old.id);
     for (const key of keys) assert.ok(!fs.existsSync(localFile(key)), `${key} removed`);
     assert.equal(await row(old.id), undefined, "row removed");
@@ -414,7 +416,9 @@ try {
   if (browser) await browser.close().catch(() => {});
   // Remove every uploaded file and row through the real DELETE route (exercises variant cleanup), then verify.
   for (const id of mediaIds) {
-    const response = await api?.delete(`/api/admin/media/${id}`).catch(() => null);
+    // DELETE moves to the Trash; purge removes the stored file and the row.
+    await api?.delete(`/api/admin/media/${id}`).catch(() => null);
+    const response = await api?.post(`/api/admin/media/${id}/purge`).catch(() => null);
     if (!response || response.status() !== 200) {
       const media = await row(id);
       if (media) {

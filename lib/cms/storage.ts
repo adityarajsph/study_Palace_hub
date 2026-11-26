@@ -8,8 +8,9 @@ import { assertCloudinaryConfigured, cloudinaryKey, deleteFromCloudinary, upload
 export type StorageProvider = "local" | "s3" | "cloudinary";
 export type StoredFile = { provider: StorageProvider; key: string; url: string };
 /**
- * Extra copies stored under the same id as an optimised image: the Media Library thumbnail (public, next to the
- * file) and the untouched upload kept for future editing ("original"). Originals are PRIVATE: they may carry camera,
+ * Extra copies stored under the same id as an optimised image by uploads made BEFORE the single-asset policy (new
+ * uploads store only the optimised file; lib/cms/media-service.ts): the Media Library thumbnail (public, next to the
+ * file) and the untouched upload ("original"). Still parsed so those older files can be deleted with their row. Originals are PRIVATE: they may carry camera,
  * location or author metadata, so they are stored outside the public folder (local: storage/cms-private/, never
  * served), under a separate S3 prefix (cms-private/, which the bucket policy must not expose) or as Cloudinary
  * "authenticated" assets under cms-private/ (signed delivery only; lib/cms/storage-cloudinary.ts), with no URL.

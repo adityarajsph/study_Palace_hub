@@ -85,6 +85,9 @@ async function upload(client, name, mimeType, buffer, extra = {}) {
   return { status: response.status(), json };
 }
 const ourAssets = () => [...mock.assets.keys()];
+/** Permanent (non-staging) assets stored under one media file id: the single-asset policy expects exactly one. */
+const permanentAssetsOf = (fileId) => ourAssets().filter((key) => key.includes(fileId) && !key.includes("cms-staging/"));
+const thumbPattern = (fileId) => new RegExp(`^https://res\\.cloudinary\\.com/${MOCK.cloud}/image/upload/c_limit,f_auto,h_320,q_auto,w_320/v\\d+/cms/${fileId}\\.webp$`);
 const localUploadsDir = path.resolve("public", "uploads", "cms");
 const localFileExists = (id) => fs.existsSync(localUploadsDir) && fs.readdirSync(localUploadsDir, { recursive: true }).map(String).some((file) => file.includes(id));
 
@@ -137,8 +140,8 @@ try {
     assert.equal(mock.requests.length, before);
   });
 
-  await check("C5 storage failure mid-upload (thumbnail): 500, image already stored is removed, no row, no local file", async () => {
-    mock.failNext("upload", /-thumb$/, { status: 500 });
+  await check("C5 storage failure of the single upload: 500, nothing left in storage, no row, no local file", async () => {
+    mock.failNext("upload", /^cms\/[0-9a-f-]{36}$/, { status: 500 });
     const before = mock.requests.length;
     const response = await upload(api, `fail-${run}.png`, "image/png", photo);
     assert.equal(response.status, 500);
@@ -146,7 +149,8 @@ try {
     assert.ok(!JSON.stringify(response.json).includes(MOCK.apiSecret));
     const requests = mock.requests.slice(before);
     const mainUpload = requests.find((request) => request.action === "upload" && /^cms\/[0-9a-f-]{36}$/.test(request.fields.public_id));
-    assert.ok(mainUpload, "main image was uploaded first");
+    assert.ok(mainUpload, "the optimised image upload was attempted");
+    assert.equal(requests.filter((request) => request.action === "upload").length, 1, "no thumbnail or original upload");
     const id = mainUpload.fields.public_id.slice(4);
     assert.ok(requests.some((request) => request.action === "destroy" && request.fields.public_id === `cms/${id}`), "main image destroyed");
     assert.deepEqual(ourAssets().filter((key) => key.includes(id)), []);
@@ -155,13 +159,13 @@ try {
   });
 
   if (!migrated) {
-    await check("C6 database rejects the row (constraint not yet widened): 500, all three Cloudinary files removed", async () => {
+    await check("C6 database rejects the row (constraint not yet widened): 500, the single Cloudinary file removed", async () => {
       const before = mock.requests.length;
       const response = await upload(api, `db-${run}.png`, "image/png", photo);
       assert.equal(response.status, 500);
       const requests = mock.requests.slice(before);
       const ids = new Set(requests.filter((request) => request.action === "upload").map((request) => request.fields.public_id));
-      assert.equal(ids.size, 3, "image, thumbnail and private original were uploaded");
+      assert.equal(ids.size, 1, "only the optimised image was uploaded");
       for (const publicId of ids) assert.ok(requests.some((request) => request.action === "destroy" && request.fields.public_id === publicId), `${publicId} destroyed`);
       assert.deepEqual(ourAssets(), []);
     });
@@ -175,7 +179,7 @@ try {
     }
   } else {
     let first;
-    await check("C7 successful upload: optimised once, cms_media metadata and storage keys, private original without URL", async () => {
+    await check("C7 successful upload: optimised once, ONE permanent asset, one cms_media row, derived thumbnail, no original", async () => {
       const response = await upload(api, `photo-${run}.png`, "image/png", photo);
       assert.equal(response.status, 201, JSON.stringify(response.json));
       first = response.json.data;
@@ -193,11 +197,14 @@ try {
       assert.equal(Number(row.file_size), stored.bytes.length, "file_size = bytes stored at Cloudinary");
       const meta = await sharp(stored.bytes).metadata();
       assert.deepEqual([row.width, row.height], [meta.width, meta.height]);
-      assert.equal(row.optimization.thumbKey, `image/upload/cms/${fileId}-thumb.webp`);
-      assert.match(row.optimization.thumbUrl, /^https:\/\/res\.cloudinary\.com\/mockcloud\/image\/upload\/v\d+\/cms\/[0-9a-f-]{36}-thumb\.webp$/);
-      assert.equal(row.optimization.originalKey, `image/authenticated/cms-private/${fileId}-original.png`);
-      assert.ok(!/https?:\/\/[^"]*cms-private/.test(JSON.stringify(row)), "no URL for the private original");
-      assert.ok(mock.assets.has(`image/authenticated/cms-private/${fileId}-original`));
+      assert.deepEqual(permanentAssetsOf(fileId), [`image/upload/cms/${fileId}`], "exactly one permanent Cloudinary asset");
+      assert.ok(!ourAssets().some((key) => key.includes("cms-private/")), "no private original stored");
+      assert.equal(row.optimization.thumbKey, undefined, "no stored thumbnail");
+      assert.equal(row.optimization.originalKey, undefined, "no stored original");
+      assert.equal(row.optimization.originalStored, false);
+      assert.match(row.optimization.thumbUrl, thumbPattern(fileId), "thumbnail = delivery transformation of the stored image");
+      assert.equal(row.optimization.thumbUrl.replace("c_limit,f_auto,h_320,q_auto,w_320/", ""), row.file_url);
+      assert.equal(Number((await db`select count(*)::int n from cms_media where storage_key like ${`%${fileId}%`}`)[0].n), 1, "one cms_media row");
       assert.equal(localFileExists(fileId), false, "nothing written to local disk");
       const [audit] = await db`select action from cms_audit_logs where entity_id = ${first.id} order by created_at limit 1`;
       assert.equal(audit?.action, "media.uploaded");
@@ -206,13 +213,13 @@ try {
     await check("C8 Media Library API + browser: listed with thumbnail, image renders under the CSP", async () => {
       const list = await (await api.get(`/api/admin/media?q=${encodeURIComponent(`photo-${run}`)}`)).json();
       const item = list.data.find((entry) => entry.id === first.id);
-      assert.ok(item?.thumbUrl?.startsWith(`https://res.cloudinary.com/${MOCK.cloud}/`));
+      assert.ok(item?.thumbUrl?.startsWith(`https://res.cloudinary.com/${MOCK.cloud}/image/upload/c_limit,`), "listing returns the derived thumbnail");
       browser = await chromium.launch();
       const page = await browser.newPage();
       // The mock cloud does not exist on the real CDN: serve its bytes locally. CSP is evaluated before routing, so a
       // blocked image would never reach this handler.
       await page.route("https://res.cloudinary.com/**", async (route) => {
-        const match = new URL(route.request().url()).pathname.match(/^\/mockcloud\/image\/upload\/v\d+\/(.+)\.(webp|png)$/);
+        const match = new URL(route.request().url()).pathname.match(/^\/mockcloud\/image\/upload\/(?:c_limit,[a-z0-9_,]+\/)?v\d+\/(.+)\.(webp|png)$/);
         const asset = match && mock.assets.get(`image/upload/${match[1]}`);
         return asset ? route.fulfill({ status: 200, contentType: `image/${match[2]}`, body: asset.bytes }) : route.fulfill({ status: 404 });
       });
@@ -224,6 +231,7 @@ try {
       const image = page.locator(`img[src*="res.cloudinary.com/${MOCK.cloud}/"]`).first();
       await image.waitFor({ timeout: 60000 });
       await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await image.elementHandle(), { timeout: 30000 });
+      assert.equal(await image.getAttribute("src"), item.thumbUrl, "the grid shows the transformation thumbnail");
       assert.deepEqual(violations, []);
     });
 
@@ -271,6 +279,9 @@ try {
       assert.equal(old.status, "trashed");
       assert.equal(old.replaced_by, replacement.id);
       assert.ok(mock.assets.has(first.storageKey.replace(/\.webp$/, "")), "old file kept for recovery");
+      const newFileId = replacement.storageKey.match(/cms\/([0-9a-f-]{36})\./)[1];
+      assert.deepEqual(permanentAssetsOf(newFileId), [`image/upload/cms/${newFileId}`], "replacement stored ONE permanent asset");
+      assert.match(replacement.optimization.thumbUrl, thumbPattern(newFileId));
     });
 
     await check("C11c undo of a replacement points every reference back and restores the old file", async () => {
@@ -286,7 +297,7 @@ try {
       await api.delete(`/api/admin/media/${first.id}`);
       await db`update cms_content set data = ${db.json({})} where id = ${contentIds[0]}`;
       assert.equal((await api.delete(`/api/admin/media/${first.id}`)).status(), 200, "trash after the page stopped using it");
-      mock.failNext("destroy", /-thumb$/, { status: 500 });
+      mock.failNext("destroy", /^cms\/[0-9a-f-]{36}$/, { status: 500 });
       const failed = await api.post(`/api/admin/media/${first.id}/purge`);
       assert.equal(failed.status(), 502);
       const [kept] = await db`select status, purge_error from cms_media where id = ${first.id}`;
@@ -297,7 +308,7 @@ try {
       mediaIds.delete(first.id);
     });
 
-    await check("C13 restore from the Trash, trash again, purge: image, thumbnail and private original removed; audited", async () => {
+    await check("C13 restore from the Trash, trash again, purge: the single stored image removed; audited", async () => {
       const fresh = (await upload(api, `photo3-${run}.png`, "image/png", await photoPng(640, 480))).json.data;
       const [row] = await db`select * from cms_media where id = ${fresh.id}`;
       assert.equal((await api.delete(`/api/admin/media/${fresh.id}`)).status(), 200);
@@ -305,7 +316,8 @@ try {
       assert.equal((await db`select status from cms_media where id = ${fresh.id}`)[0].status, "active");
       assert.equal((await api.delete(`/api/admin/media/${fresh.id}`)).status(), 200);
       assert.equal((await api.post(`/api/admin/media/${fresh.id}/purge`)).status(), 200);
-      for (const key of [row.storage_key, row.optimization.thumbKey, row.optimization.originalKey]) assert.ok(!mock.assets.has(key.replace(/\.[a-z]+$/, "")), key);
+      assert.ok(!mock.assets.has(row.storage_key.replace(/\.[a-z]+$/, "")), row.storage_key);
+      assert.deepEqual(permanentAssetsOf(row.storage_key.match(/cms\/([0-9a-f-]{36})\./)[1]), []);
       assert.equal((await db`select count(*)::int n from cms_media where id = ${fresh.id}`)[0].n, 0);
       assert.equal((await db`select count(*)::int n from cms_audit_logs where entity_id = ${fresh.id} and action = 'media.purged'`)[0].n, 1);
       mediaIds.delete(fresh.id);
@@ -331,6 +343,9 @@ try {
       assert.match(row.storage_key, /^image\/upload\/cms\/[0-9a-f-]{36}\.webp$/);
       assert.equal(row.status, "active");
       assert.ok(![...mock.assets.keys()].some((key) => key.includes("cms-staging/")), "staging asset removed");
+      const fileId = row.storage_key.match(/cms\/([0-9a-f-]{36})\./)[1];
+      assert.deepEqual(permanentAssetsOf(fileId), [`image/upload/cms/${fileId}`], "direct upload leaves exactly one permanent asset");
+      assert.ok(!ourAssets().some((key) => key.includes("cms-private/")), "no private original stored");
       const replay = await api.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: `direct-${run}.png`, altText: "", caption: "", expectedReferenceCount: 0 } });
       assert.equal(replay.status(), 409, "an intent can be registered once");
     });
@@ -358,6 +373,32 @@ try {
       const unknown = await api.post("/api/admin/media/upload-registration", { data: { intentId: "00000000-0000-4000-8000-000000000000", originalName: "x.png", altText: "", caption: "", expectedReferenceCount: 0 } });
       assert.equal(unknown.status(), 409);
       await otherApi.dispose();
+    });
+
+    await check("C18 a page using the THUMBNAIL url follows a direct replacement to the new derived thumbnail, and back on undo", async () => {
+      const original = (await upload(api, `thumbref-${run}.png`, "image/png", await photoPng(900, 600))).json.data;
+      const slug = `zz-cloudinary-thumb-${run}`;
+      const [content] = await db`insert into cms_content (type, slug, title, status, data) values ('qa-cloudinary', ${slug}, ${slug}, 'draft', ${db.json({ cover: original.optimization.thumbUrl })}) returning id`;
+      contentIds.push(content.id);
+      const next = await photoPng(1000, 700);
+      const auth = await api.post("/api/admin/media/upload-authorization", { data: { fileName: `thumbref2-${run}.png`, mimeType: "image/png", size: next.length, folder: "/", usage: "general", replaceMediaId: original.id } });
+      const grant = await auth.json();
+      assert.equal(grant.referenceCount, 1, "the thumbnail reference is counted");
+      const body = new FormData();
+      for (const [key, value] of Object.entries(grant.fields)) body.set(key, value);
+      body.set("file", new Blob([next], { type: "image/png" }), `thumbref2-${run}.png`);
+      assert.equal((await fetch(grant.uploadUrl, { method: "POST", body })).status, 200);
+      const registered = await api.post("/api/admin/media/upload-registration", { data: { intentId: grant.intentId, originalName: `thumbref2-${run}.png`, altText: `cloudinary test ${run}`, caption: "", expectedReferenceCount: 1 } });
+      assert.equal(registered.status(), 201, await registered.text());
+      const created = (await registered.json()).data;
+      mediaIds.add(created.id);
+      const newFileId = created.storageKey.match(/cms\/([0-9a-f-]{36})\./)[1];
+      assert.deepEqual(permanentAssetsOf(newFileId), [`image/upload/cms/${newFileId}`], "replacement via direct upload: one permanent asset");
+      assert.ok(![...mock.assets.keys()].some((key) => key.includes("cms-staging/")), "staging removed");
+      assert.equal((await db`select data from cms_content where id = ${content.id}`)[0].data.cover, created.optimization.thumbUrl);
+      assert.equal((await api.post(`/api/admin/media/${created.id}/revert-replacement`)).status(), 200);
+      assert.equal((await db`select data from cms_content where id = ${content.id}`)[0].data.cover, original.optimization.thumbUrl, "undo restores the old thumbnail");
+      await db`update cms_content set data = ${db.json({})} where id = ${content.id}`;
     });
 
     await check("C17 unauthenticated or cross-site media calls are refused before any signature or storage call", async () => {

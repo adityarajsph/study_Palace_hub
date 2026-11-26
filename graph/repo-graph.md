@@ -8,14 +8,14 @@
 | Metric | Value |
 |---|---|
 | Source files | 687 ((root) 4, app 168, components 249, drizzle 2, lib 157, scripts 103, store 1, tools 1, types 2) |
-| Internal import edges | 1880 (151 type-only) |
+| Internal import edges | 1881 (151 type-only) |
 | External packages | 47 |
 | Routes | 68 pages, 91 route handlers |
 | Import cycles (runtime edges) | 2 |
 | Shared-state / race hazards | 4 |
 | Client components reaching server-only imports | 0 |
 | `fetch("/api/...")` calls without a matching handler | 0 |
-| `fetch` calls with a non-static URL (not checked) | 20 |
+| `fetch` calls with a non-static URL (not checked) | 21 |
 | Unresolved internal imports | 1 |
 | Import path case mismatches | 0 |
 | Missing local asset references | 9 |
@@ -472,7 +472,7 @@ Module scope is shared by every request in one server process and survives hot r
 |---|---|---|---|
 | `drizzle/index.ts` | 36 | global-singleton | process-wide `globalThis.__spDb` assignment |
 | `lib/cms/db.ts` | 6 | global-singleton | process-wide `globalThis.cmsPool` assignment |
-| `lib/cms/image-optimizer.ts` | 87 | global-singleton | process-wide `globalThis.GATE_KEY` assignment |
+| `lib/cms/image-optimizer.ts` | 89 | global-singleton | process-wide `globalThis.GATE_KEY` assignment |
 | `lib/cms/site-pages/fields/country-universities.ts` | 10 | mutable-singleton | top-level `const CARD_FIELDS = []` (empty at load, presumably filled later) |
 
 ## Client components reaching server-only imports

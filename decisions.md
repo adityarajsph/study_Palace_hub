@@ -576,3 +576,11 @@ Use the existing account-scoped Cloudinary delivery allow-list (cloud name only)
 - **Scope:** items only (Benefits, Faculty, Admission, FMGE, Duration and other item lists). Plain text fields (for example an overview paragraph) cannot be verified and stay hidden and flagged until edited.
 - **Safeguards kept:** `withoutSampleText` is not disabled; verified items skip only sample-rule matching, placeholder text is still removed; other-university and sample-fact flags still apply; inherited pages still require page-level review confirmation before publishing.
 - Status: Active.
+
+## Single optimised asset per media upload (2026-11-26)
+- **Decision:** a new upload or replacement stores exactly one permanent file (the optimised image, or the validated PDF unchanged) and one `cms_media` row. The separate WebP thumbnail file and the private original are no longer stored. On Cloudinary the CMS thumbnail is the delivery transformation `c_limit,f_auto,h_320,q_auto,w_320` of the stored file (`lib/cms/cloudinary-url.ts#cloudinaryThumbnailUrl`), saved as `optimization.thumbUrl` so pickers, grids and gallery thumbnails keep working; local/S3 fall back to the file itself.
+- **Why:** the owner asked to stop spending Cloudinary storage on thumbnails and originals; no CMS feature read the private originals (they were kept "for future editing").
+- **Limitation:** an image can no longer be re-optimised from the untouched upload later; re-editing means uploading the source again. Replacement history and undo are unchanged (they use the previous optimised file, kept in the Trash).
+- **Existing media:** untouched. Older rows keep their thumbnails/originals and URLs; nothing is reprocessed; purge still removes their variant files.
+- **Staging:** unchanged: direct uploads stage under `cms-staging/` (authenticated), the staging asset is removed after registration in every outcome, and abandoned ones are reaped (`reapStagingIntents`).
+- Status: Active.

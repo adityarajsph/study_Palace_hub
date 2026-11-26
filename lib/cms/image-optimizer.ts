@@ -1,8 +1,10 @@
 /**
  * Central image optimisation for every Admin CMS upload (called only by POST /api/admin/media).
  * Validates real file contents, corrects orientation, resizes oversized images (aspect ratio kept, never
- * upscaled), re-encodes with Sharp/SVGO, verifies the result pixel by pixel and keeps the original whenever the
- * optimised copy would be larger or visibly worse. Runs once per upload, never per page request.
+ * upscaled), re-encodes with Sharp/SVGO, verifies the result pixel by pixel and keeps the upload's own encoding
+ * whenever the optimised copy would be larger or visibly worse. Runs once per upload, never per page request.
+ * Single-asset policy: the caller stores ONLY `bytes` (no separate original, no stored thumbnail; thumbnails are
+ * Cloudinary delivery transformations of that one asset, see lib/cms/cloudinary-url.ts).
  *
  * No `@/` imports: the module is also loaded directly by the test/measurement scripts (Node type stripping).
  */
@@ -41,7 +43,6 @@ const QUEUE_WAIT_MS = 60_000;
 const MIN_PSNR_PHOTO = 40;
 const MIN_PSNR_GRAPHIC = 42;
 const MIN_PSNR_SVG = 42;
-const THUMB_EDGE = 320;
 
 export class CmsImageRejected extends Error {
   readonly status: number;
@@ -59,9 +60,10 @@ export type CmsImageReport = {
 };
 export type OptimizedCmsImage = {
   bytes: Buffer; mimeType: string; extension: string; width: number; height: number;
-  /** Small WebP for the Media Library grid (never used on the public site). */
-  thumbnail: Buffer;
-  /** The uploaded file, kept for future editing when the served copy was resized or re-encoded lossily. */
+  /**
+   * Set when the served copy was resized or re-encoded lossily (information was removed). Informational only: under
+   * the single-asset policy the upload itself is never stored (lib/cms/media-service.ts).
+   */
   original: { bytes: Buffer; mimeType: string; extension: string } | null;
   report: CmsImageReport;
 };
@@ -265,7 +267,6 @@ async function optimizeRaster(bytes: Buffer, kind: Exclude<Kind, "svg">, usage: 
     original: OptimizedCmsImage["original"], action: CmsImageReport["action"], psnr: number | null, lossless: boolean): Promise<OptimizedCmsImage> {
     return {
       bytes: out, ...type, width: outWidth, height: outHeight, original,
-      thumbnail: await thumbnailOf(out),
       report: report(usage, kind, type.extension, bytes.length, out.length, info.orientedWidth, info.orientedHeight, outWidth, outHeight, action, psnr, lossless || action === "kept-original", animated, frames, notes),
     };
   }
@@ -433,7 +434,6 @@ async function optimizeSvg(bytes: Buffer, usage: CmsImageUsage): Promise<Optimiz
   return {
     bytes: out, ...OUTPUT.svg, width: outMeta.width ?? svgWidth, height: outMeta.height ?? svgHeight,
     original: rasterChanged ? { bytes, ...OUTPUT.svg } : null,
-    thumbnail: await thumbnailOf(out),
     report: report(usage, "svg", "svg", bytes.length, out.length, svgWidth, svgHeight, outMeta.width ?? svgWidth, outMeta.height ?? svgHeight, action, psnr, !rasterChanged, false, 1, notes),
   };
 }
@@ -540,11 +540,6 @@ function psnrOf(a: Comparable, b: Comparable): number {
   if (sum === 0) return 99;
   const mse = sum / a.data.length;
   return Math.min(99, 10 * Math.log10((255 * 255) / mse));
-}
-
-async function thumbnailOf(bytes: Buffer): Promise<Buffer> {
-  return sharp(bytes, { animated: false, limitInputPixels: MAX_SVG_EMBEDDED_PIXELS }).timeout({ seconds: SHARP_TIMEOUT_SECONDS }).autoOrient()
-    .resize(THUMB_EDGE, THUMB_EDGE, { fit: "inside", withoutEnlargement: true }).webp({ quality: 76, alphaQuality: 90, effort: 4 }).toBuffer();
 }
 
 function report(usage: CmsImageUsage, originalFormat: string, format: string, originalSize: number, optimizedSize: number,

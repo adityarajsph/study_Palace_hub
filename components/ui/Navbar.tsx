@@ -599,15 +599,22 @@ export default function Navbar(props: NavbarProps = {}) {
         @media (max-height: 760px) {
           .nb-submenu-scroll { max-height: 170px; }
         }
+
+        /* Figma 1920 artboard: the pill is 1720px wide with 100px side margins (5.21%). Applied from xl
+           (narrower desktops need the full width for the links). The CMS preview stage keeps 20px. */
+        @media (min-width: 1280px) {
+          .nb-header { padding-left:5.21%; padding-right:5.21%; }
+          [data-navbar-preview-stage] .nb-header { padding-left:20px; padding-right:20px; }
+        }
       `}</style>
 
       <header
-        className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-5"
+        className="nb-header fixed top-0 left-0 right-0 z-50 px-4 sm:px-5"
         style={{ fontFamily:"'Plus Jakarta Sans',sans-serif", overflow:"visible" }}
       >
         <nav
           ref={navRef}
-          className="relative z-10 flex items-center justify-between w-full mt-2 gap-2"
+          className="relative z-10 flex items-center justify-between w-full max-w-[1720px] mx-auto mt-2 gap-2"
           style={{
             height:          "clamp(64px,5.21vw,100px)",
             borderRadius:    "clamp(40px,5.73vw,110px)",

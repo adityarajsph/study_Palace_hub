@@ -4,6 +4,19 @@ import { getPublishedFooterProps, getPublishedNavbarProps } from "@/lib/cms/home
 import LeadSourceTracker from "@/components/leads/LeadSourceTracker";
 import ServerScript from "@/components/seo/ServerScript";
 
+/**
+ * Every public page renders the published CMS navbar and footer (below) and most render published CMS page content,
+ * so they are rendered at request time from the database. Without this, pages with no other request-time input were
+ * prerendered at build and served from the Next.js response cache (`x-nextjs-cache: HIT`, `s-maxage=31536000`);
+ * the publish APIs' revalidatePath only clears that cache on the one server instance that handled the publish
+ * request (node_modules/next/dist/docs/01-app/02-guides/self-hosting.md: on-demand revalidation needs a single
+ * instance with persistent disk or a shared cache handler). AWS Amplify runs several ephemeral instances, so
+ * published changes (e.g. /about-us/career) never reached visitors until the next build. Request-time rendering
+ * needs no shared cache and no redeploy: a published change is visible on the next request. Applies to every
+ * route under this layout, including pages that also export `revalidate`.
+ */
+export const dynamic = "force-dynamic";
+
 /** Records a tap on the mobile menu button made before the Navbar is hydrated (see below). */
 const NAV_TAP_RECORDER = `document.addEventListener("click",function(e){var r=document.documentElement;if(r.dataset.navReady)return;var t=e.target;if(t&&t.closest&&t.closest('header button[aria-label="Open menu"]'))r.dataset.navPending="1";},true);`;
 

@@ -252,6 +252,7 @@ Primary Purpose: Public marketing site (route group — `(site)` adds **no** URL
 - Footer (`components/ui/Footer.tsx`): the original footer has no destinations (its `href="#"` placeholders now render as plain text). Destinations can be set in Global Components › Footer and go live only when the footer is published.
 - `page.tsx` (homepage) is now a server component rendered on demand: it shows the published CMS homepage (`HomePageRenderer`) when one exists, otherwise `ClassicHomePage` (the original composition, unchanged).
 - `layout.tsx` is an async server component: it reads the published CMS footer (`getPublishedFooterProps()`, never throws) and passes it to `Footer`; without one the original footer renders. Publishing/unpublishing the footer calls `revalidatePath("/", "layout")`.
+- **2026-11-28:** `layout.tsx` exports `dynamic = "force-dynamic"`, so every public route under `(site)` renders per request from the database (build output: all `ƒ`). Prerendered pages had served build-time CMS content on AWS Amplify, because `revalidatePath` reaches only the one instance that handled the publish (see `decisions.md`, "Public CMS pages render per request"). Page-level `revalidate = 300` exports (countries, universities) are now superseded by the layout.
 
 ## Update 2026-11-13: navbar, information pages, lead source tracking
 

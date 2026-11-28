@@ -380,6 +380,84 @@ function ChevronDownIcon({ size = 20, color = "white", className }: { size?: num
   );
 }
 
+/**
+ * Mobile drawer country row: the name opens the country page, the arrow toggles its university list
+ * (same published-universities API and ordering as the desktop mega-menu, fetched on first expand).
+ */
+function MobileCountryItem({ label, href, expanded, onToggle, onNavigate, pathname, databaseAvailable }: {
+  label: string; href: string; expanded: boolean; onToggle: () => void; onNavigate: () => void; pathname: string; databaseAvailable: boolean;
+}) {
+  const slug = href.slice("/countries/".length);
+  const fallback = databaseAvailable ? null : COUNTRIES_DATA.find(c => slugify(c.name) === slug)?.colleges.map(name => ({ name, slug: slugify(name) }));
+  const [colleges, setColleges] = useState<{ name: string; slug: string }[] | null>(fallback ?? null);
+  useEffect(() => {
+    if (!expanded || colleges) return;
+    let cancelled = false;
+    fetch(`/api/content/countries/${encodeURIComponent(slug)}/universities`)
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((payload: { data?: Array<{ name: string; slug: string | null }> } | null) => {
+        if (!cancelled) setColleges((payload?.data ?? []).map(u => ({ name: u.name, slug: u.slug || slugify(u.name) })));
+      })
+      .catch(() => { if (!cancelled) setColleges([]); });
+    return () => { cancelled = true; };
+  }, [colleges, expanded, slug]);
+  const listId = `mobile-country-${slug}`;
+  return (
+    <li>
+      <div className="flex min-w-0 items-center">
+        <Link
+          href={href}
+          onClick={onNavigate}
+          aria-current={pathname === href ? "page" : undefined}
+          className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2.5 pl-7 pr-2 text-[13.5px] transition-colors hover:bg-white/8 hover:text-white ${
+            pathname === href || expanded ? "text-white" : "text-white/65"
+          }`}
+        >
+          <span aria-hidden className="size-1 shrink-0 rounded-full"
+            style={{ backgroundImage:"linear-gradient(135deg,#00923F,#3163FF)" }} />
+          <span className="min-w-0 break-words">{label}</span>
+        </Link>
+        <Button
+          variant="unstyled"
+          size="bare"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-label={`${expanded ? "Hide" : "Show"} universities in ${label}`}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/8 hover:text-white"
+        >
+          <span className="inline-flex transition-transform duration-300" style={{ transform: expanded ? "rotate(180deg)" : "rotate(0deg)" }}>
+            <ChevronDownIcon size={16} />
+          </span>
+        </Button>
+      </div>
+      {expanded && (
+        <ul id={listId} className="nb-submenu nb-submenu-scroll mb-1 ml-9 flex flex-col border-l border-white/10">
+          {colleges === null && <li className="px-3 py-2.5 text-[12.5px] text-white/45">Loading universities…</li>}
+          {colleges?.length === 0 && <li className="px-3 py-2.5 text-[12.5px] text-white/45">No active universities listed yet.</li>}
+          {colleges?.map(college => {
+            const collegeHref = `/universities/${college.slug}`;
+            return (
+              <li key={college.slug}>
+                <Link
+                  href={collegeHref}
+                  onClick={onNavigate}
+                  aria-current={pathname === collegeHref ? "page" : undefined}
+                  className={`flex min-w-0 items-center rounded-lg py-2 pl-3 pr-3 text-[13px] break-words transition-colors hover:bg-white/8 hover:text-white ${
+                    pathname === collegeHref ? "text-white" : "text-white/55"
+                  }`}
+                >
+                  {college.name}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 export default function Navbar(props: NavbarProps = {}) {
   const content = resolveNavbarContent(props);
   const NAV_LINKS = navLinks(content);
@@ -387,6 +465,7 @@ export default function Navbar(props: NavbarProps = {}) {
   const [mobileOpen,     setMobileOpen]     = useState<boolean>(false);
   const [mobileSection,  setMobileSection]  = useState<string | null>(null);
   const [countryQuery,   setCountryQuery]   = useState<string>("");
+  const [mobileCountry,  setMobileCountry]  = useState<string | null>(null);
   const [scrolled,       setScrolled]       = useState<boolean>(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const navRef                              = useRef<HTMLElement | null>(null);
@@ -428,6 +507,7 @@ export default function Navbar(props: NavbarProps = {}) {
     } else {
       setMobileOpen(true);
       setMobileSection(sectionForPath);
+      setMobileCountry(null);
     }
   };
 
@@ -744,7 +824,7 @@ export default function Navbar(props: NavbarProps = {}) {
 
             <div
               id="mobile-nav-menu"
-              className="nb-mobile-menu relative z-10 mt-2 flex flex-col overflow-y-auto lg:hidden"
+              className="nb-mobile-menu relative z-10 mt-2 flex flex-col overflow-x-hidden overflow-y-auto lg:hidden"
               style={{
                 maxHeight:            "calc(100dvh - 88px)",
                 overscrollBehavior:   "contain",
@@ -785,6 +865,7 @@ export default function Navbar(props: NavbarProps = {}) {
                           }`}
                           onClick={() => {
                             setMobileSection(section => (section === dropKey ? null : dropKey));
+                            setMobileCountry(null);
                             if (dropKey !== "countries" || mobileSection === "countries") setCountryQuery("");
                           }}
                           aria-expanded={sectionOpen}
@@ -852,11 +933,22 @@ export default function Navbar(props: NavbarProps = {}) {
 
                           <ul
                             id={`mobile-section-${dropKey}`}
-                            className="nb-submenu nb-submenu-scroll mb-2 flex flex-col"
+                            className={`nb-submenu mb-2 flex flex-col ${isCountries ? "" : "nb-submenu-scroll"}`}
                           >
                             {visibleItems && visibleItems.length > 0 ? (
                               <>
-                                {visibleItems.map(item => (
+                                {visibleItems.map((item, itemIndex) => isCountries && itemIndex > 0 ? (
+                                  <MobileCountryItem
+                                    key={`${countriesAvailable}-${item.href}`}
+                                    label={item.label}
+                                    href={item.href}
+                                    expanded={mobileCountry === item.href}
+                                    onToggle={() => setMobileCountry(current => (current === item.href ? null : item.href))}
+                                    onNavigate={closeMobile}
+                                    pathname={pathname}
+                                    databaseAvailable={countriesAvailable}
+                                  />
+                                ) : (
                                   <li key={item.href}>
                                     <Link
                                       href={item.href}

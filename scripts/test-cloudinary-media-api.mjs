@@ -405,7 +405,8 @@ try {
       const before = mock.requests.length;
       const anonymous = await (await apiClient(base)).post("/api/admin/media/upload-authorization", { data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } });
       assert.equal(anonymous.status(), 401);
-      const crossSite = await (await apiClient(base, { Origin: "https://evil.example" })).post("/api/admin/media/upload-authorization", { data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } });
+      // Cross-site must be tested with a SIGNED-IN admin: an anonymous request is refused for lack of a session (401) first.
+      const crossSite = await api.post("/api/admin/media/upload-authorization", { headers: { Origin: "https://evil.example" }, data: { fileName: "x.png", mimeType: "image/png", size: 10, folder: "/" } });
       assert.equal(crossSite.status(), 403);
       assert.equal(mock.requests.length, before, "no storage call was made");
     });

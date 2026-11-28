@@ -1,0 +1,31 @@
+# AWS Amplify Hosting build spec (platform: WEB_COMPUTE / Next.js SSR). Contains NO secrets.
+# Values come from Amplify console environment variables (branch-scoped). Amplify does not expose console variables to
+# the Next.js server runtime, so the build writes ONLY the variables listed below into .env.production (git-ignored).
+# DATABASE_URL must be the Neon POOLED host with the restricted studypalace_app role — never the owner role.
+# The build itself also needs DATABASE_URL: some public pages are prerendered from the CMS.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 22 && nvm use 22
+        - node --version
+        - npm ci
+    build:
+      commands:
+        - |
+          for v in DATABASE_URL CMS_SESSION_SECRET NEXT_PUBLIC_SITE_URL CMS_STORAGE_DRIVER CLOUDINARY_CLOUD_NAME \
+                   CLOUDINARY_API_KEY CLOUDINARY_API_SECRET SCHEDULED_PUBLISHING_ENABLED \
+                   SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASSWORD SMTP_FROM LEADS_NOTIFICATION_EMAIL; do
+            if [ -n "$(printenv "$v")" ]; then printf '%s=%s\n' "$v" "$(printenv "$v")" >> .env.production; fi
+          done
+        - echo "runtime variables written:" && cut -d= -f1 .env.production
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*

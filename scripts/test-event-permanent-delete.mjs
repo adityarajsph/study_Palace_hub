@@ -230,17 +230,18 @@ try {
     assert.equal((await api(adminContext, "POST", `/api/admin/events/${live.id}/publish`, { expectedVersion: live.draftVersion }, { "Content-Type": "application/json" })).status(), 200, "publish");
     const keep = await createEvent(adminContext, "public-keep");
     assert.equal((await api(adminContext, "POST", `/api/admin/events/${keep.id}/publish`, { expectedVersion: keep.draftVersion }, { "Content-Type": "application/json" })).status(), 200, "publish keep");
-    const pagePath = `/collections/events/${live.slug}`;
+    // Events are served at the root address since the root-slug migration (/collections/events/<slug> answers 308 → /<slug>).
+    const pagePath = `/${live.slug}`;
     assert.equal((await adminContext.request.get(`${base}${pagePath}`)).status(), 200, "published page is live before deletion");
-    assert.equal((await adminContext.request.get(`${base}/collections/events/sitemap.xml`).then((r) => r.text())).includes(`/collections/events/${live.slug}</loc>`), true, "published event listed in the sitemap before deletion");
+    assert.equal((await adminContext.request.get(`${base}/collections/events/sitemap.xml`).then((r) => r.text())).includes(`/${live.slug}</loc>`), true, "published event listed in the sitemap before deletion");
     assert.equal((await api(adminContext, "DELETE", `/api/admin/events/${live.id}`)).status(), 200, "published event deleted directly");
     assert.equal((await adminContext.request.get(`${base}${pagePath}`)).status(), 404, "deleted public URL answers 404");
     const listing = await adminContext.request.get(`${base}/collections/events`);
-    assert.equal((await listing.text()).includes(`/collections/events/${live.slug}"`), false, "removed from the public listing");
+    assert.equal((await listing.text()).includes(`href="/${live.slug}"`), false, "removed from the public listing");
     const sitemap = await (await adminContext.request.get(`${base}/collections/events/sitemap.xml`)).text();
-    assert.equal(sitemap.includes(`/collections/events/${live.slug}</loc>`), false, "removed from the sitemap");
-    assert.equal((await adminContext.request.get(`${base}/collections/events/${keep.slug}`)).status(), 200, "other published event still live");
-    assert.equal((await adminContext.request.get(`${base}/collections/events/sitemap.xml`).then((r) => r.text())).includes(`/collections/events/${keep.slug}</loc>`), true, "other event still in the sitemap");
+    assert.equal(sitemap.includes(`/${live.slug}</loc>`), false, "removed from the sitemap");
+    assert.equal((await adminContext.request.get(`${base}/${keep.slug}`)).status(), 200, "other published event still live");
+    assert.equal((await adminContext.request.get(`${base}/collections/events/sitemap.xml`).then((r) => r.text())).includes(`/${keep.slug}</loc>`), true, "other event still in the sitemap");
   });
   await check("20. the listing: Delete asks for confirmation, Cancel keeps the Event, Delete removes it from the list after reload", async () => {
     const row = await createEvent(adminContext, "listing");

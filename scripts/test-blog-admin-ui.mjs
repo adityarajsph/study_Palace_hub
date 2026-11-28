@@ -14,6 +14,9 @@ import { apiLogin, browserLogin, checker, createTempAdmin, hideDevOverlay, remov
 const base = testServerUrl();
 const { db, release } = await openTestDatabase();
 const results = []; const check = checker(results);
+// Scheduled publishing is deferred for this release: the schedule check is recorded as DEFERRED, never PASS or FAIL.
+const SCHEDULING_ENABLED = process.env.SCHEDULED_PUBLISHING_ENABLED === "true";
+const deferredCheck = (name, fn) => SCHEDULING_ENABLED ? check(name, fn) : results.push({ name, result: "DEFERRED", reason: "scheduled publishing deferred for this release" });
 const run = randomUUID().slice(0, 8);
 const dir = "work/blog-editor-screenshots";
 const adminIds = []; const postIds = new Set(); const taxonomy = { author: [], category: [], tag: [] };
@@ -161,7 +164,7 @@ try {
     await page.getByRole("button", { name: "Fit", exact: true }).click();
   });
 
-  await check("schedule from the Publish tab (exact revision), revision history listed, cancel schedule", async () => {
+  await deferredCheck("schedule from the Publish tab (exact revision), revision history listed, cancel schedule", async () => {
     await go(`/admin/dashboard/blogs/${B.id}?panel=publish`);
     const panel = page.locator("[data-blog-publish-panel]"); await panel.waitFor();
     const future = new Date(Date.now() + 3 * 24 * 3600 * 1000); const local = `${future.toISOString().slice(0, 10)}T10:30`;
@@ -226,7 +229,9 @@ try {
   const [left] = await db`select (select count(*)::int from cms_blog_posts where slug like ${`%${run}`}) posts, (select count(*)::int from cms_blog_authors where slug like ${`%${run}`}) authors, (select count(*)::int from cms_blog_tags where slug like ${`%${run}`}) tags, (select count(*)::int from cms_blog_categories where slug like ${`%${run}`}) categories`;
   await release();
   const passed = results.filter((r) => r.result === "PASS").length;
-  fs.writeFileSync("work/blog-admin-ui-test-results.json", JSON.stringify({ run, passed, failed: results.length - passed, results, left }, null, 2));
-  console.log(JSON.stringify({ passed, failed: results.length - passed, left }, null, 2));
+  const failed = results.filter((r) => r.result === "FAIL").length;
+  const deferred = results.filter((r) => r.result === "DEFERRED").length;
+  fs.writeFileSync("work/blog-admin-ui-test-results.json", JSON.stringify({ run, passed, failed, deferred, results, left }, null, 2));
+  console.log(JSON.stringify({ passed, failed, deferred, left }, null, 2));
   if (results.some((r) => r.result === "FAIL") || Object.values(left).some(Boolean)) process.exitCode = 1;
 }

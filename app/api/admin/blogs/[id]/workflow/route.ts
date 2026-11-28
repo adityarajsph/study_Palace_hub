@@ -8,6 +8,7 @@ import { articleSchema } from "@/lib/cms/blogs/validation";
 import { isUuid, slugProblem } from "@/lib/cms/blogs/api";
 import { TRANSITIONS, recordEvent, syncArticleRelations, versionSnapshot, type WorkflowStatus } from "@/lib/cms/blogs/workflow";
 import type { BlogArticle } from "@/lib/cms/blogs/public";
+import { SCHEDULING_DISABLED_MESSAGE, scheduledPublishingEnabled } from "@/lib/cms/scheduling";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await recordEvent(tx, id, admin.id, input.action, row.workflowStatus, rule.to, row.draftVersion, input.note);
       await audit(input.action, { from: row.workflowStatus, to: rule.to, version: row.draftVersion });
     } else if (input.action === "schedule") {
+      if (!scheduledPublishingEnabled()) return { status: 409, message: SCHEDULING_DISABLED_MESSAGE };
       const when = new Date(input.scheduledFor);
       if (when.getTime() <= Date.now() + 30_000) return { status: 400, message: "Choose a publication time in the future", issues: [{ path: ["scheduledFor"], message: "Must be in the future" }] };
       // The exact current draft revision is scheduled; later edits stay drafts until scheduled again.

@@ -8,7 +8,7 @@ type Context = { params: Promise<{ id: string }> };
 
 /** Undoes a replacement while the replaced file is still in the Trash: references point back to it. */
 export async function POST(request: Request, context: Context) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) return apiError("Media item not found", 404);

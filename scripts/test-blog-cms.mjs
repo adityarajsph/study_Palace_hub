@@ -13,6 +13,10 @@ import { apiClient, apiLogin, checker, createTempAdmin, removeTempAdmins } from 
 const base = testServerUrl();
 const { db, release } = await openTestDatabase();
 const results = []; const check = checker(results);
+// Scheduled publishing is deferred for this release (SCHEDULED_PUBLISHING_ENABLED is not "true"): scheduler-only checks
+// are recorded as DEFERRED, never as PASS or FAIL, and run unchanged once the flag is enabled.
+const SCHEDULING_ENABLED = process.env.SCHEDULED_PUBLISHING_ENABLED === "true";
+const deferredCheck = (name, fn) => SCHEDULING_ENABLED ? check(name, fn) : results.push({ name, result: "DEFERRED", reason: "scheduled publishing deferred for this release" });
 const run = randomUUID().slice(0, 8);
 const adminIds = []; const postIds = new Set(); const taxonomy = { author: [], category: [], tag: [] };
 let taxonomyBefore = null; // tag/category ids that existed before the legacy import
@@ -154,7 +158,7 @@ try {
     assert.ok(!(await html(`/collections/blog/${A.slug}`)).text.includes(`UNPUBLISHED EDIT ${run}`));
   });
 
-  await check("Blog B (News template, other author/category): schedule → not public, not in sitemap; exact scheduled revision published by the scheduler (idempotent, concurrent-safe)", async () => {
+  await deferredCheck("Blog B (News template, other author/category): schedule → not public, not in sitemap; exact scheduled revision published by the scheduler (idempotent, concurrent-safe)", async () => {
     const created = await json(await publisher.post("/api/admin/blogs", { data: article({ title: `Blog B ${run} news`, slug: `blog-b-${run}`, components: news.components.map((c) => ({ ...structuredClone(c), id: randomUUID() })), authorId: author2.id, categoryId: category2.id, tagIds: [tag2.id], introduction: `Scheduled intro B ${run}.`, seo: { ...article().seo, title: `News B ${run}` } }) }));
     assert.equal(created.status, 201, JSON.stringify(created.body)); B = created.body.data; postIds.add(B.id);
     assert.equal(B.countryId, countryId, "country inherited from the country category");
@@ -185,7 +189,7 @@ try {
     assert.equal(page.status, 200); assert.ok(page.text.includes(`Scheduled intro B ${run}`)); assert.ok(!page.text.includes(`Unique intro for A ${run}`), "independent content");
   });
 
-  await check("schedule cancellation; featured placement deterministic (A featured, B not)", async () => {
+  await deferredCheck("schedule cancellation; featured placement deterministic (A featured, B not)", async () => {
     const created = await json(await publisher.post("/api/admin/blogs", { data: article({ title: `Blog C ${run}`, slug: `blog-c-${run}`, featured: true }) }));
     postIds.add(created.body.data.id);
     const s = await json(await publisher.post(`/api/admin/blogs/${created.body.data.id}/workflow`, { data: { action: "schedule", scheduledFor: new Date(Date.now() + 7200e3).toISOString(), expectedVersion: created.body.data.draftVersion } }));
@@ -308,7 +312,9 @@ try {
   const [left] = await db`select (select count(*)::int from cms_blog_posts) posts, (select count(*)::int from cms_blog_authors) authors, (select count(*)::int from cms_blog_tags) tags, (select count(*)::int from cms_blog_categories) categories`;
   await release();
   const passed = results.filter((r) => r.result === "PASS").length;
-  fs.writeFileSync("work/blog-cms-test-results.json", JSON.stringify({ run, passed, failed: results.length - passed, results, left }, null, 2));
-  console.log(JSON.stringify({ passed, failed: results.length - passed, left }, null, 2));
+  const failed = results.filter((r) => r.result === "FAIL").length;
+  const deferred = results.filter((r) => r.result === "DEFERRED").length;
+  fs.writeFileSync("work/blog-cms-test-results.json", JSON.stringify({ run, passed, failed, deferred, results, left }, null, 2));
+  console.log(JSON.stringify({ passed, failed, deferred, left }, null, 2));
   if (results.some((r) => r.result === "FAIL")) process.exitCode = 1;
 }

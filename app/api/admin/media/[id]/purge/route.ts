@@ -11,7 +11,7 @@ type Context = { params: Promise<{ id: string }> };
  * the record in the Trash (purge_error set); calling this again retries.
  */
 export async function POST(request: Request, context: Context) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) return apiError("Media item not found", 404);

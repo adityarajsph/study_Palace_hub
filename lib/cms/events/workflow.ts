@@ -11,6 +11,7 @@ import { isNeverPublished } from "@/lib/cms/events/store";
 import { localToIso } from "@/lib/cms/events/dates";
 import { emptyEvent, normalizeEvent, type EventBlock, type EventRecord } from "@/lib/cms/events/public";
 import { eventSchema } from "@/lib/cms/events/validation";
+import { SCHEDULING_DISABLED_MESSAGE, scheduledPublishingEnabled } from "@/lib/cms/scheduling";
 import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
 import { legacyEventPath, rootPath } from "@/lib/cms/root-slugs/rules";
 
@@ -323,6 +324,7 @@ function withoutEventLink(record: Record<string, unknown> | null, eventId: strin
 
 /** Schedules publication of the CURRENT draft version at a future time. The public page is unchanged until then. */
 export async function scheduleEvent(id: string, scheduledFor: string, expectedVersion: number, adminId: string): Promise<WorkflowResult> {
+  if (!scheduledPublishingEnabled()) return { ok: false, status: 409, message: SCHEDULING_DISABLED_MESSAGE };
   const when = new Date(scheduledFor);
   if (Number.isNaN(when.getTime())) return { ok: false, status: 400, message: "Choose a valid publication date and time", issues: [{ path: ["scheduledFor"], message: "Choose a valid publication date and time" }] };
   if (when.getTime() <= Date.now() + 60_000) return { ok: false, status: 400, message: "The scheduled time must be at least a minute in the future", issues: [{ path: ["scheduledFor"], message: "Choose a time in the future" }] };

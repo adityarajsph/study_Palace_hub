@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 const MAX_MULTIPART_BYTES = MAX_CMS_IMAGE_BYTES + 256 * 1024;
 
 export async function GET(request: Request) {
-  const denied = await authorizeAdminSession(request, { mutating: false });
+  const denied = await authorizeAdminSession(request, { mutating: false, permission: "cms.media.read" });
   if (denied) return denied;
   const params = new URL(request.url).searchParams;
   const query = (params.get("q") ?? "").trim().slice(0, 120);
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
  * Optional fields replaceMediaId + expectedReferenceCount turn the upload into a replacement.
  */
 export async function POST(request: Request) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   try { assertCmsUploadsConfigured(); }
   catch (error) {

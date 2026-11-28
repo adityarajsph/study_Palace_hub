@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { apiError } from "@/lib/cms/auth";
 import { runDueEventSchedules } from "@/lib/cms/events/workflow";
 import { revalidateEventPaths } from "@/lib/cms/events/api";
+import { scheduledPublishingEnabled } from "@/lib/cms/scheduling";
 
 /**
  * Scheduled Event publication (cron). Disabled (404) unless EVENT_SCHEDULER_SECRET is set to at least 32 characters;
@@ -13,6 +14,8 @@ import { revalidateEventPaths } from "@/lib/cms/events/api";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  // Deferred in this release: refused before any secret is read, so nothing can run while the flag is off.
+  if (!scheduledPublishingEnabled()) return apiError("Not found", 404);
   const secret = process.env.EVENT_SCHEDULER_SECRET ?? "";
   if (secret.length < 32) return apiError("Not found", 404);
   const supplied = Buffer.from(request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");

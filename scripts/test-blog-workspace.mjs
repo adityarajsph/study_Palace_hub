@@ -125,7 +125,8 @@ try {
     const [{ draft_version: version }] = await db`select draft_version from cms_blog_posts where id = ${id}`;
     assert.equal((await api.post(`/api/admin/blogs/${id}/publish`, { data: { expectedVersion: version } })).status(), 200);
     const listing = await (await anonymous.get("/collections/blog")).text();
-    assert.ok(listing.includes(`/collections/blog/ws-all-${run}`), "card links to the article");
+    // Articles are served at the root address since the root-slug migration (/collections/blog/<slug> answers 308 → /<slug>).
+    assert.ok(listing.includes(`href="/ws-all-${run}"`), "card links to the article");
     assert.ok(!listing.includes(`Workspace draft ${run}`), "drafts never listed");
     assert.ok((await (await anonymous.get(`/collections/blog?q=${encodeURIComponent(`Workspace ws-all-${run}`)}`)).text()).includes(`ws-all-${run}`), "search finds it");
     assert.ok((await (await anonymous.get(`/collections/blog?category=${encodeURIComponent(`WS ${run}`)}`)).text()).includes(`ws-all-${run}`), "category filter");

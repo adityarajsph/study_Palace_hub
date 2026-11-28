@@ -67,7 +67,7 @@ try {
   const controlRedirect = { old: `/collections/blog/zz-control-old-${run}`, new: `/collections/blog/del-keep-${run}` };
   await db`insert into cms_page_redirects (old_path, new_path) values (${controlRedirect.old}, ${controlRedirect.new})`;
   const mediaBefore = (await db`select count(*)::int n from cms_media`)[0].n;
-  const redirectsForP3Before = (await db`select count(*)::int n from cms_page_redirects where new_path = ${`/collections/blog/del-p3-new-${run}`}`)[0].n;
+  const redirectsForP3Before = (await db`select count(*)::int n from cms_page_redirects where new_path = ${`/del-p3-new-${run}`}`)[0].n;
   assert.equal(redirectsForP3Before, 1, "re-slugging created the redirect that the deletion must remove");
   const deletedIds = [P1.id, P2.id, P3.id, P4.id, LONG.id];
   const versionsBefore = (await db`select count(*)::int n from cms_blog_versions where post_id in ${db(deletedIds)}`)[0].n;
@@ -198,7 +198,7 @@ try {
     await page.getByRole("toolbar", { name: "Selected blog posts" }).getByRole("button", { name: "Delete Permanently" }).click();
     await page.getByRole("dialog", { name: "Delete blog permanently?" }).getByRole("button", { name: "Delete Permanently" }).click();
     await page.getByText("1 blog post permanently deleted.").waitFor({ timeout: 60000 });
-    assert.equal((await db`select count(*)::int n from cms_page_redirects where new_path = ${`/collections/blog/del-p3-new-${run}`}`)[0].n, 0, "article redirect removed");
+    assert.equal((await db`select count(*)::int n from cms_page_redirects where new_path = ${`/del-p3-new-${run}`}`)[0].n, 0, "article redirect removed");
     assert.equal((await db`select count(*)::int n from cms_page_redirects where old_path = ${controlRedirect.old}`)[0].n, 1, "unrelated redirect kept");
     postIds.delete(P3.id);
     const gone = await anonymous.get(`${base}/collections/blog/del-p1-${run}`, { maxRedirects: 0 });
@@ -236,8 +236,9 @@ try {
     const pub = await publish(api, await create(api, `del-mix-p-${run}`, `Mixed Published ${run}`)); await markLegacy(pub, `zz-legacy-${run}-p`);
     const manual = await create(api, `del-mix-m-${run}`, `Mixed Manual ${run}`);
     const sched = await create(api, `del-mix-s-${run}`, `Mixed Scheduled ${run}`); await markLegacy(sched, `zz-legacy-${run}-s`);
-    const scheduled = await api.post(`/api/admin/blogs/${sched.id}/workflow`, { data: { action: "schedule", scheduledFor: new Date(Date.now() + 7200e3).toISOString(), expectedVersion: sched.draftVersion, timezone: "Asia/Kolkata" } });
-    assert.equal(scheduled.status(), 200, await scheduled.text());
+    // Scheduling is deferred in this release (the workflow API refuses new schedules), so the scheduled state is set
+    // directly in the isolated test database. The deletion path under test is unchanged.
+    await db`update cms_blog_posts set scheduled_for = now() + interval '2 hours', scheduled_version = draft_version, updated_at = now() where id = ${sched.id}`;
     const arch = await create(api, `del-mix-a-${run}`, `Mixed Archived ${run}`); await markLegacy(arch, `zz-legacy-${run}-a`);
     assert.equal((await api.post(`/api/admin/blogs/${arch.id}/archive`, { data: {} })).status(), 200);
     const ids = [pub.id, manual.id, sched.id, arch.id];

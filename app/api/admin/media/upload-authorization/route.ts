@@ -36,7 +36,7 @@ const bodySchema = z.object({
  * Permissions, origin and rate limits are checked here, before any signature is produced.
  */
 export async function POST(request: Request) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   const admin = await verifyAdmin();
   if (!admin) return apiError("Unauthorized", 401);

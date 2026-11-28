@@ -187,12 +187,18 @@ export async function verifyAdminPermission(permission: CmsPermission): Promise<
 }
 
 /**
- * Gate for the single-admin CMS (media): the request must come from a signed-in, ACTIVE admin (session not revoked or
- * expired; verifyAdmin checks the account too) and mutations must pass the Origin check. No role or permission lookup.
+ * Gate for the media routes: the request must come from a signed-in, ACTIVE admin (verifyAdmin checks the session and
+ * the account), that admin must hold `permission` (RBAC, cms.media.read / cms.media.write), and mutations must pass the
+ * Origin check. Unauthenticated requests get 401 before the Origin check; authenticated cross-site mutations get 403.
  */
-export async function authorizeAdminSession(request: Request, { mutating }: { mutating: boolean }): Promise<NextResponse | null> {
+export async function authorizeAdminSession(
+  request: Request,
+  { mutating, permission }: { mutating: boolean; permission: CmsPermission },
+): Promise<NextResponse | null> {
+  const admin = await verifyAdmin();
+  if (!admin) return apiError("Unauthorized", 401);
   if (mutating && !originIsValid(request)) return apiError("Invalid request origin", 403);
-  if (!(await verifyAdmin())) return apiError("Unauthorized", 401);
+  if (!(await hasAdminPermission(admin.id, permission))) return apiError("Forbidden", 403);
   return null;
 }
 

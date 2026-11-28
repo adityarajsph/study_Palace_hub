@@ -84,7 +84,7 @@ const MALICIOUS_SVGS = {
 const listUploads = () => fs.existsSync(uploadsDir) ? new Set(fs.readdirSync(uploadsDir, { recursive: true }).map(String)) : new Set();
 async function upload(client, name, mimeType, bytes, usage, headers = undefined) {
   const started = performance.now();
-  const response = await client.post("/api/admin/media", { ...(headers ? { headers } : {}), multipart: { file: { name, mimeType, buffer: bytes }, folder: "/", altText: `test ${run}`, ...(usage ? { usage } : {}) } });
+  const response = await client.post("/api/admin/media", { timeout: 180_000, ...(headers ? { headers } : {}), multipart: { file: { name, mimeType, buffer: bytes }, folder: "/", altText: `test ${run}`, ...(usage ? { usage } : {}) } });
   const elapsedMs = Math.round(performance.now() - started);
   const json = await response.json().catch(() => null);
   if (response.status() === 201 && json?.data?.id) mediaIds.add(json.data.id);
@@ -415,6 +415,8 @@ try {
 } finally {
   if (browser) await browser.close().catch(() => {});
   // Remove every uploaded file and row through the real DELETE route (exercises variant cleanup), then verify.
+  // Rows uploaded by this run's temporary admins are included even when the upload response was lost (client timeout).
+  if (adminIds.length) for (const { id } of await db`select id from cms_media where uploaded_by in ${db(adminIds)}`) mediaIds.add(id);
   for (const id of mediaIds) {
     // DELETE moves to the Trash; purge removes the stored file and the row.
     await api?.delete(`/api/admin/media/${id}`).catch(() => null);

@@ -13,7 +13,7 @@ const idSchema = z.uuid();
 
 /** Edits name, alt text, caption and folder of an active file. Trashed files are restored before they can be edited. */
 export async function PATCH(request: Request, context: Context) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   const { id } = await context.params;
   if (!idSchema.safeParse(id).success) return apiError("Media item not found", 404);
@@ -41,7 +41,7 @@ export async function PATCH(request: Request, context: Context) {
  * it is purged (POST …/purge). A file that any page uses is refused.
  */
 export async function DELETE(request: Request, context: Context) {
-  const denied = await authorizeAdminSession(request, { mutating: true });
+  const denied = await authorizeAdminSession(request, { mutating: true, permission: "cms.media.write" });
   if (denied) return denied;
   const { id } = await context.params;
   if (!idSchema.safeParse(id).success) return apiError("Media item not found", 404);

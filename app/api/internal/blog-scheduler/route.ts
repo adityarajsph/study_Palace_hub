@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { apiError } from "@/lib/cms/auth";
 import { runDueBlogSchedules } from "@/lib/cms/blogs/scheduler";
+import { scheduledPublishingEnabled } from "@/lib/cms/scheduling";
 
 /**
  * Scheduled Blog publication (cron). Disabled (404) unless BLOG_SCHEDULER_SECRET is set to at least 32
@@ -12,6 +13,8 @@ import { runDueBlogSchedules } from "@/lib/cms/blogs/scheduler";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  // Deferred in this release: refused before any secret is read, so nothing can run while the flag is off.
+  if (!scheduledPublishingEnabled()) return apiError("Not found", 404);
   const secret = process.env.BLOG_SCHEDULER_SECRET ?? "";
   if (secret.length < 32) return apiError("Not found", 404);
   const supplied = Buffer.from(request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");

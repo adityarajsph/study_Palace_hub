@@ -47,7 +47,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ## Update 2026-11-14: CMS image optimisation
 
-- `cms/image-optimizer.ts` — server-only. `optimizeCmsImage(bytes, mimeType, usage)` validates, orients, resizes (usage profiles: general/logo/icon/flag/card/event/hero/background/gallery/thumbnail), encodes with Sharp, guards quality by PSNR against the decoded upload, keeps the original when nothing better exists, sanitises/optimises SVG with SVGO (rejects scripts, handlers, external references, entity DOCTYPEs) and returns the served bytes, the `original` marker (informational: set when information was lost; never stored) and a report. Since 2026-11-26 it no longer produces a thumbnail (single-asset policy, below). Throws `CmsImageRejected` (status 413/415/422/503). Concurrency gate on `globalThis` (2 running, 8 queued) — intentional process-wide state like the DB pool. No `@/` imports: scripts load it directly with Node type stripping. Only caller: `app/api/admin/media/route.ts`.
+- `cms/image-optimizer.ts` — server-only. `optimizeCmsImage(bytes, mimeType, usage)` validates, orients, resizes (usage profiles: general/logo/icon/flag/card/event/hero/background/gallery/thumbnail 640 px/video-thumbnail 1280 px; `video-thumbnail` is set only by the five video poster fields), encodes with Sharp, guards quality by PSNR against the decoded upload, keeps the original when nothing better exists, sanitises/optimises SVG with SVGO (rejects scripts, handlers, external references, entity DOCTYPEs) and returns the served bytes, the `original` marker (informational: set when information was lost; never stored) and a report. Since 2026-11-26 it no longer produces a thumbnail (single-asset policy, below). Throws `CmsImageRejected` (status 413/415/422/503). Concurrency gate on `globalThis` (2 running, 8 queued) — intentional process-wide state like the DB pool. No `@/` imports: scripts load it directly with Node type stripping. Only caller: `app/api/admin/media/route.ts`.
 - `cms/media.ts` — `sniffCmsImage` also detects GIF and SVG (`sniffSvg`: text with an `<svg>` root after XML declaration/comments/DOCTYPE); `isCmsMediaUrl` accepts `.gif`/`.svg`.
 - `cms/storage.ts` — `storeCmsMedia(…, { id, variant })` stores `<id>-thumb.webp` / `<id>-original.<ext>` next to `<id>.<ext>`; key validation covers the variants; `newCmsMediaId()`.
   **Single-asset policy (2026-11-26):** `cms/media-service.ts#ingestCmsUpload` stores exactly ONE permanent file per upload/replacement (the optimised image or the PDF) and one `cms_media` row; no thumbnail file and no original are stored (`optimization.originalStored: false`). On Cloudinary `optimization.thumbUrl` is a delivery transformation of that file (`cms/cloudinary-url.ts#cloudinaryThumbnailUrl`, `c_limit,f_auto,h_320,q_auto,w_320`); local/S3 rows have no `thumbUrl` and every grid falls back to `fileUrl`. A replacement rewrites old-thumbnail references to the new derived thumbnail (or the new file); revert maps them back. Rows uploaded earlier keep their `thumbKey`/`originalKey` files, which purge still removes.
@@ -81,6 +81,8 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - `cms/public-data.ts` — `PublicDataUnavailableError`, `databaseErrorSummary(error)` (error name + SQLSTATE/errno code; unwraps Drizzle's `Failed query` wrapper; withholds messages naming a host, address, port, user or URL) and `publicDataFailure(context, error): never` (logs `[public-data] <context> failed: …` and throws).
 - Public readers in `cms/records.ts`, `cms/content.ts`, `cms/site-pages/page.ts`, `cms/site-pages/countries-data.ts`, `cms/country-pages.ts`, `cms/university-pages.ts`, `cms/root-slugs/registry.ts` (`resolveRootSlug`, `ambiguousRootSlugs`, `rootRedirectTarget`), `cms/blogs/store.ts` and `cms/events/store.ts` (public readers and redirects), `cms/homepage/page.ts#getPublishedHomepage` and `seo/site-sitemap.ts` now **throw** on a database error instead of returning `[]`/`null`/`{}`; "no published record" still returns null. `getPublishedNavbarProps`/`getPublishedFooterProps` keep their built-in fallback (layout). Decision: `decisions.md` 2026-11-25.
 
+- `cms/image-guidance.ts` — client/server-safe `ImageSizeGuide` type, `size(w, h?, storedMax?)` shorthand (`storedMax` = optimiser cap, used by `storedGuide()` so the hint compares with what is stored) used by image field definitions (`homepage/fields/*`, `site-pages/fields/*`, `events/fields.ts` `size`) and direct `MediaPicker recommended=` props, `compareImageSize()` and `aspectLabel()`. Values = largest rendered CSS box × 2, scaled down to the optimiser usage cap; derivation in `docs/cms-image-dimensions.md`.
+
 ## Update 2026-12-20: Zod-free public renderer helpers
 
 - `cms/safe-image.ts` (pure, no Zod): `isSafeCountryImage` (moved verbatim from `cms/validation.ts`, which re-exports it, so its importers are unchanged).
@@ -90,7 +92,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 125 source file(s) in `lib/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 130 source file(s) in `lib/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `auth.ts`
 - Runtime: server · Kind: module
@@ -116,7 +118,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/cloudinary-url.ts`
 - Runtime: shared · Kind: module
-- Consumers (8): `components/cms/records/StructuredContent.tsx`, `lib/cms/cloudinary-direct.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `next.config.ts`, `scripts/migrate-media-to-cloudinary.mts`
+- Consumers (9): `components/cms/records/StructuredContent.tsx`, `lib/cms/cloudinary-direct.ts`, `lib/cms/media-service.ts`, `lib/cms/media.ts`, `lib/cms/safe-image.ts`, `lib/cms/storage-cloudinary.ts`, `lib/cms/validation.ts`, `next.config.ts`, `scripts/migrate-media-to-cloudinary.mts`
 
 ### `cms/content-accuracy.ts`
 - Runtime: shared · Kind: module
@@ -130,15 +132,21 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/country-page-schema.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/validation.ts`
+- Dependencies: `lib/cms/country-page-seo.ts`, `lib/cms/validation.ts`
 - Packages: `zod`
-- Consumers (6): `app/api/admin/countries/[id]/page/route.ts`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/countryBuiltInContent.ts` (type), `components/countries/CountryLandingPage.tsx`, `lib/cms/country-pages.ts`, `lib/openapi/spec.ts`
+- Consumers (9): `app/api/admin/countries/[id]/page/route.ts`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/countryBuiltInContent.ts` (type), `components/cms/records/seo/CountryPageSeoPanel.tsx` (type), `components/countries/CountryLandingPage.tsx`, `lib/cms/country-page-seo.ts` (type), `lib/cms/country-pages.ts`, `lib/openapi/spec.ts`, `scripts/test-country-page-seo.mts`
+
+### `cms/country-page-seo.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Dependencies: `lib/cms/blogs/seo.ts`, `lib/cms/country-page-schema.ts` (type), `lib/cms/validation.ts`, `lib/seo/jsonld.ts`
+- Packages: `zod`
+- Consumers (8): `app/api/admin/countries/[id]/page/route.ts`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/seo/CountryPageSeoPanel.tsx`, `components/countries/CountryRoute.tsx`, `lib/cms/country-page-schema.ts`, `lib/cms/country-pages.ts`, `lib/seo/site-sitemap.ts`, `scripts/test-country-page-seo.mts`
 
 ### `cms/country-pages.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/public-data.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/country-page-seo.ts`, `lib/cms/public-data.ts`
 - Packages: `drizzle-orm`
-- Consumers (2): `app/api/admin/countries/[id]/page/route.ts`, `components/countries/CountryRoute.tsx`
+- Consumers (3): `app/api/admin/countries/[id]/page/route.ts`, `components/countries/CountryRoute.tsx`, `lib/seo/site-sitemap.ts`
 
 ### `cms/db.ts` _(not described above)_
 - Runtime: server · Kind: module
@@ -172,7 +180,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/events/fields.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/events/blocks.ts` (type), `lib/cms/events/dates.ts`
+- Dependencies: `lib/cms/events/blocks.ts` (type), `lib/cms/events/dates.ts`, `lib/cms/image-guidance.ts`
 - Consumers (2): `components/cms/events/EventFieldEditor.tsx` (type), `components/cms/events/EventPageBuilder.tsx`
 
 ### `cms/events/public.ts` _(not described above)_
@@ -194,7 +202,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/events/workflow.ts` _(not described above)_
 - Runtime: server · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/events/dates.ts`, `lib/cms/events/public.ts`, `lib/cms/events/store.ts`, `lib/cms/events/validation.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/events/dates.ts`, `lib/cms/events/public.ts`, `lib/cms/events/store.ts`, `lib/cms/events/validation.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/scheduling.ts`
 - Packages: `drizzle-orm`, `node:crypto`
 - Consumers (10): `app/api/admin/events/[id]/archive/route.ts`, `app/api/admin/events/[id]/cancel/route.ts`, `app/api/admin/events/[id]/duplicate/route.ts`, `app/api/admin/events/[id]/publish/route.ts`, `app/api/admin/events/[id]/route.ts`, `app/api/admin/events/[id]/schedule/route.ts`, `app/api/admin/events/[id]/unpublish/route.ts`, `app/api/admin/events/route.ts`, `app/api/internal/event-scheduler/route.ts`, `lib/cms/events/api.ts` (type)
 
@@ -235,17 +243,18 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage-fields.ts`
 - Runtime: shared · Kind: module
-- Consumers (59): `components/cms/pages/FieldEditor.tsx` (type), `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/fields/about-section.ts` (type), `lib/cms/homepage/fields/ambassador-section.ts` (type), `lib/cms/homepage/fields/big-news-section.ts` (type), `lib/cms/homepage/fields/enroll-now-section.ts` (type), `lib/cms/homepage/fields/expert-counselling-section.ts` (type), `lib/cms/homepage/fields/footer.ts` (type), `lib/cms/homepage/fields/freshers-party-highlights.ts` (type), `lib/cms/homepage/fields/globally-recognized-universities.ts` (type), `lib/cms/homepage/fields/hero-banner.ts` (type), `lib/cms/homepage/fields/latest-blogs.ts` (type), `lib/cms/homepage/fields/mbbs-abroad-hero.ts` (type), `lib/cms/homepage/fields/mbbs-abroad.ts` (type), `lib/cms/homepage/fields/mbbs-countries.ts` (type), `lib/cms/homepage/fields/meet-our-team.ts` (type), `lib/cms/homepage/fields/navbar.ts` (type), `lib/cms/homepage/fields/our-strength.ts` (type), `lib/cms/homepage/fields/partners-marquee.ts` (type), `lib/cms/homepage/fields/personalised-services.ts` (type), ... (+39 more; `npm run graph -- --file lib/cms/homepage-fields.ts`)
+- Dependencies: `lib/cms/image-guidance.ts` (type), `lib/cms/image-optimizer.ts` (type)
+- Consumers (60): `components/cms/pages/FieldEditor.tsx` (type), `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/fields/about-section.ts` (type), `lib/cms/homepage/fields/ambassador-section.ts` (type), `lib/cms/homepage/fields/big-news-section.ts` (type), `lib/cms/homepage/fields/enroll-now-section.ts` (type), `lib/cms/homepage/fields/expert-counselling-section.ts` (type), `lib/cms/homepage/fields/footer.ts` (type), `lib/cms/homepage/fields/freshers-party-highlights.ts` (type), `lib/cms/homepage/fields/globally-recognized-universities.ts` (type), `lib/cms/homepage/fields/hero-banner.ts` (type), `lib/cms/homepage/fields/latest-blogs.ts` (type), `lib/cms/homepage/fields/mbbs-abroad-hero.ts` (type), `lib/cms/homepage/fields/mbbs-abroad.ts` (type), `lib/cms/homepage/fields/mbbs-countries.ts` (type), `lib/cms/homepage/fields/meet-our-team.ts` (type), `lib/cms/homepage/fields/navbar.ts` (type), `lib/cms/homepage/fields/our-strength.ts` (type), `lib/cms/homepage/fields/partners-marquee.ts` (type), `lib/cms/homepage/fields/personalised-services.ts` (type), ... (+40 more; `npm run graph -- --file lib/cms/homepage-fields.ts`)
 
 ### `cms/homepage/content.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/validation.ts`, `lib/cms/youtube.ts`
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/homepage/props.ts`, `lib/cms/validation.ts`, `lib/cms/youtube.ts`
 - Packages: `zod`
-- Consumers (22): `app/api/admin/footer/route.ts`, `app/api/admin/homepage/route.ts`, `app/api/admin/navbar/route.ts`, `components/blog-details/BlogPostView.tsx` (type), `components/cms/global/GlobalComponentEditor.tsx`, `components/cms/homepage/HomepageEditorClient.tsx` (type), `components/cms/pages/CmsPageEditor.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/pages/SharedEventsContext.tsx` (type), `components/cms/pages/SitePageEditorClient.tsx` (type), `components/cms/records/blog/BlogListingPreview.tsx` (type), `components/homepage/HomePageRenderer.tsx`, `components/site-pages/SitePageRenderer.tsx`, `lib/cms/blogs/validation.ts`, `lib/cms/events/cards.ts` (type), `lib/cms/events/validation.ts`, `lib/cms/gallery/preview.ts` (type), `lib/cms/homepage/page.ts`, `lib/cms/homepage/store.ts`, `lib/cms/site-pages/countries.ts` (type), ... (+2 more; `npm run graph -- --file lib/cms/homepage/content.ts`)
+- Consumers (22): `app/api/admin/footer/route.ts`, `app/api/admin/homepage/route.ts`, `app/api/admin/navbar/route.ts`, `components/blog-details/BlogPostView.tsx` (type), `components/cms/global/GlobalComponentEditor.tsx`, `components/cms/homepage/HomepageEditorClient.tsx` (type), `components/cms/pages/CmsPageEditor.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/pages/SharedEventsContext.tsx` (type), `components/cms/pages/SitePageEditorClient.tsx` (type), `components/cms/records/blog/BlogListingPreview.tsx` (type), `components/homepage/HomePageRenderer.tsx` (type), `components/site-pages/SitePageRenderer.tsx` (type), `lib/cms/blogs/validation.ts`, `lib/cms/events/cards.ts` (type), `lib/cms/events/validation.ts`, `lib/cms/gallery/preview.ts` (type), `lib/cms/homepage/page.ts`, `lib/cms/homepage/store.ts`, `lib/cms/site-pages/countries.ts` (type), ... (+2 more; `npm run graph -- --file lib/cms/homepage/content.ts`)
 
 ### `cms/homepage/fields/about-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/ambassador-section.ts` _(not described above)_
@@ -255,37 +264,37 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage/fields/big-news-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/enroll-now-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/expert-counselling-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/footer.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/freshers-party-highlights.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/globally-recognized-universities.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/hero-banner.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/latest-blogs.ts` _(not described above)_
@@ -295,27 +304,27 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage/fields/mbbs-abroad-hero.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (2): `lib/cms/homepage/registry.ts`, `lib/cms/site-pages/registry.ts`
 
 ### `cms/homepage/fields/mbbs-abroad.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/mbbs-countries.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/meet-our-team.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (2): `lib/cms/homepage/registry.ts`, `lib/cms/site-pages/registry.ts`
 
 ### `cms/homepage/fields/navbar.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `components/ui/navbarContent.ts`, `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `components/ui/navbarContent.ts`, `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/our-strength.ts` _(not described above)_
@@ -325,12 +334,12 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage/fields/partners-marquee.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/personalised-services.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/search-bar.ts` _(not described above)_
@@ -340,7 +349,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/homepage/fields/search-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/homepage/registry.ts`
 
 ### `cms/homepage/fields/testimonials-section.ts` _(not described above)_
@@ -354,6 +363,11 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Packages: `drizzle-orm`
 - Consumers (4): `app/(site)/layout.tsx`, `app/(site)/page.tsx`, `lib/cms/homepage/store.ts`, `lib/cms/site-pages/page.ts`
 
+### `cms/homepage/props.ts`
+- Runtime: shared · Kind: module
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/safe-image.ts`
+- Consumers (3): `components/homepage/HomePageRenderer.tsx`, `components/site-pages/SitePageRenderer.tsx`, `lib/cms/homepage/content.ts`
+
 ### `cms/homepage/registry.ts`
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/homepage/fields/about-section.ts`, `lib/cms/homepage/fields/ambassador-section.ts`, `lib/cms/homepage/fields/big-news-section.ts`, `lib/cms/homepage/fields/enroll-now-section.ts`, `lib/cms/homepage/fields/expert-counselling-section.ts`, `lib/cms/homepage/fields/footer.ts`, `lib/cms/homepage/fields/freshers-party-highlights.ts`, `lib/cms/homepage/fields/globally-recognized-universities.ts`, `lib/cms/homepage/fields/hero-banner.ts`, `lib/cms/homepage/fields/latest-blogs.ts`, `lib/cms/homepage/fields/mbbs-abroad-hero.ts`, `lib/cms/homepage/fields/mbbs-abroad.ts`, `lib/cms/homepage/fields/mbbs-countries.ts`, `lib/cms/homepage/fields/meet-our-team.ts`, `lib/cms/homepage/fields/navbar.ts`, `lib/cms/homepage/fields/our-strength.ts`, `lib/cms/homepage/fields/partners-marquee.ts`, `lib/cms/homepage/fields/personalised-services.ts`, `lib/cms/homepage/fields/search-bar.ts`, `lib/cms/homepage/fields/search-section.ts`, `lib/cms/homepage/fields/testimonials-section.ts`
@@ -365,11 +379,15 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Packages: `drizzle-orm`, `next/server`, `zod`
 - Consumers (4): `app/api/admin/footer/route.ts`, `app/api/admin/homepage/route.ts`, `app/api/admin/navbar/route.ts`, `app/api/admin/site-pages/[page]/route.ts`
 
+### `cms/image-guidance.ts`
+- Runtime: shared · Kind: module
+- Consumers (54): `components/cms/media/ImageSizeHint.tsx`, `components/cms/pages/CardImageEditors.tsx`, `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/CountryUniversitiesClient.tsx`, `components/cms/records/MediaPicker.tsx` (type), `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogTaxonomyManager.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`, `lib/cms/events/fields.ts`, `lib/cms/homepage-fields.ts` (type), `lib/cms/homepage/fields/about-section.ts`, `lib/cms/homepage/fields/big-news-section.ts`, `lib/cms/homepage/fields/enroll-now-section.ts`, `lib/cms/homepage/fields/expert-counselling-section.ts`, `lib/cms/homepage/fields/footer.ts`, `lib/cms/homepage/fields/freshers-party-highlights.ts`, `lib/cms/homepage/fields/globally-recognized-universities.ts`, ... (+34 more; `npm run graph -- --file lib/cms/image-guidance.ts`)
+
 ### `cms/image-optimizer.ts`
 - Runtime: shared · Kind: module
 - Packages: `sharp`, `svgo`
-- Consumers (7): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `lib/cms/media-service.ts`, `scripts/.opt-svg-all.tmp.mjs`, `scripts/measure-image-optimization.mjs`, `scripts/optimize-static-images.mjs`
-- Hazards: global-singleton (line 89): process-wide `globalThis.GATE_KEY` assignment
+- Consumers (8): `app/api/admin/media/route.ts`, `app/api/admin/media/upload-authorization/route.ts`, `app/api/admin/media/upload-registration/route.ts`, `lib/cms/homepage-fields.ts` (type), `lib/cms/media-service.ts`, `scripts/.opt-svg-all.tmp.mjs`, `scripts/measure-image-optimization.mjs`, `scripts/optimize-static-images.mjs`
+- Hazards: global-singleton (line 92): process-wide `globalThis.GATE_KEY` assignment
 
 ### `cms/media-references.ts`
 - Runtime: shared · Kind: module
@@ -431,6 +449,15 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - Packages: `next/cache`
 - Consumers (7): `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/[id]/top/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`
 
+### `cms/safe-image.ts`
+- Runtime: shared · Kind: module
+- Dependencies: `lib/cms/cloudinary-url.ts`
+- Consumers (2): `lib/cms/homepage/props.ts`, `lib/cms/validation.ts`
+
+### `cms/scheduling.ts` _(not described above)_
+- Runtime: shared · Kind: module
+- Consumers (4): `app/api/admin/blogs/[id]/workflow/route.ts`, `app/api/internal/blog-scheduler/route.ts`, `app/api/internal/event-scheduler/route.ts`, `lib/cms/events/workflow.ts`
+
 ### `cms/section-content.ts`
 - Runtime: shared · Kind: module
 - Consumers (4): `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/sectionEditor.tsx`, `components/cms/univLayoutPreview.tsx`
@@ -442,7 +469,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/countries-data.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/site-pages/countries.ts`
+- Dependencies: `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/site-pages/countries.ts`
 - Consumers (2): `app/(site)/countries/page.tsx`, `app/admin/dashboard/pages/[page]/page.tsx`
 
 ### `cms/site-pages/countries.ts` _(not described above)_
@@ -453,7 +480,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/fields/about-image-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/about-text-content.ts` _(not described above)_
@@ -468,32 +495,32 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/fields/benefits-gallery.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/blogs-grid.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/brochures-grid.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/brochures-intro.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/contact-hero-banner.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/contact-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/countries-carousel.ts` _(not described above)_
@@ -524,12 +551,12 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/fields/exclusive-universities.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/expert-counselling-location.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/faq-section.ts` _(not described above)_
@@ -544,52 +571,52 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/fields/join-team-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/mission-core-values.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/national-presence.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/page-banner.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/partner-benefits.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/partner-contact-section.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/partnership-scope.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/policy-content.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/previous-events.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/quote-banner.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/recruitment-grid.ts` _(not described above)_
@@ -599,32 +626,32 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/site-pages/fields/services-grid.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/upcoming-events.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/video-grid.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/web-stories-carousel.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/web-stories-viewer.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/fields/welcome-banner.ts` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/homepage-fields.ts` (type)
+- Dependencies: `lib/cms/homepage-fields.ts` (type), `lib/cms/image-guidance.ts`
 - Consumers (1): `lib/cms/site-pages/registry.ts`
 
 ### `cms/site-pages/nav.ts`
@@ -635,7 +662,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 ### `cms/site-pages/page.ts`
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/page.ts`, `lib/cms/public-data.ts`, `lib/cms/site-pages/registry.ts`
-- Consumers (19): `app/(site)/about-us/career/page.tsx`, `app/(site)/about-us/partner-with-us/page.tsx`, `app/(site)/about-us/services/page.tsx`, `app/(site)/collections/blog/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/(site)/collections/brochures/page.tsx`, `app/(site)/collections/page.tsx`, `app/(site)/collections/upcoming-event/page.tsx`, `app/(site)/contact-us/page.tsx`, `app/(site)/countries/page.tsx`, `app/(site)/gallery/images/page.tsx`, `app/(site)/gallery/videos/page.tsx`, `app/(site)/web-stories/page.tsx`, `components/about-us/page.tsx`, `components/site-pages/InformationPage.tsx`, `lib/cms/blogs/api.ts`, `lib/cms/blogs/legacy.ts`, `lib/cms/blogs/live.ts`, `lib/cms/blogs/validation.ts`
+- Consumers (20): `app/(site)/about-us/career/page.tsx`, `app/(site)/about-us/partner-with-us/page.tsx`, `app/(site)/about-us/services/page.tsx`, `app/(site)/collections/blog/page.tsx`, `app/(site)/collections/blog/sitemap.ts`, `app/(site)/collections/brochures/page.tsx`, `app/(site)/collections/page.tsx`, `app/(site)/collections/upcoming-event/page.tsx`, `app/(site)/contact-us/page.tsx`, `app/(site)/countries/page.tsx`, `app/(site)/gallery/images/page.tsx`, `app/(site)/gallery/videos/page.tsx`, `app/(site)/web-stories/page.tsx`, `components/about-us/page.tsx`, `components/site-pages/InformationPage.tsx`, `lib/cms/blogs/api.ts`, `lib/cms/blogs/legacy.ts`, `lib/cms/blogs/live.ts`, `lib/cms/blogs/validation.ts`, `lib/seo/site-sitemap.ts`
 
 ### `cms/site-pages/registry.ts`
 - Runtime: shared · Kind: module
@@ -676,9 +703,9 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `cms/validation.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `lib/cms/cloudinary-url.ts`
+- Dependencies: `lib/cms/cloudinary-url.ts`, `lib/cms/safe-image.ts`
 - Packages: `zod`
-- Consumers (28): `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/login/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `app/api/content/[type]/route.ts`, `components/blog-details/RichText.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx` (type), `components/cms/univLayoutPreview.tsx` (type), `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, ... (+8 more; `npm run graph -- --file lib/cms/validation.ts`)
+- Consumers (29): `app/api/admin/component-templates/route.ts`, `app/api/admin/content/[id]/route.ts`, `app/api/admin/content/route.ts`, `app/api/admin/countries/[id]/route.ts`, `app/api/admin/countries/route.ts`, `app/api/admin/login/route.ts`, `app/api/admin/pages/route.ts`, `app/api/admin/posts/[id]/duplicate/route.ts`, `app/api/admin/posts/[id]/route.ts`, `app/api/admin/posts/[id]/universities/route.ts`, `app/api/admin/posts/route.ts`, `app/api/admin/universities/[id]/page/route.ts`, `app/api/admin/universities/[id]/route.ts`, `app/api/admin/universities/route.ts`, `app/api/content/[type]/route.ts`, `components/blog-details/RichText.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx` (type), `components/cms/univLayoutPreview.tsx` (type), `lib/cms/blogs/taxonomy.ts`, `lib/cms/blogs/validation.ts`, ... (+9 more; `npm run graph -- --file lib/cms/validation.ts`)
 
 ### `cms/validation/editorErrors.ts` _(not described above)_
 - Runtime: shared · Kind: module
@@ -699,7 +726,7 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 ### `image-source.ts`
 - Runtime: shared · Kind: module
 - Packages: `next/image`
-- Consumers (10): `components/about-us/AboutImageSection.tsx`, `components/about-us/NationalPresence.tsx`, `components/brochures/BrochuresGrid.tsx`, `components/cms/univLayoutPreview.tsx`, `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/HeroBanner.tsx`, `components/ui/OptionalImage.tsx`, `components/universities/events.tsx`, `components/universities/studentTestimonials.tsx`, `components/videos/VideoGrid.tsx`
+- Consumers (11): `components/about-us/AboutImageSection.tsx`, `components/about-us/NationalPresence.tsx`, `components/brochures/BrochuresGrid.tsx`, `components/cms/univLayoutPreview.tsx`, `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/HeroBanner.tsx`, `components/homepage/MBBSAbroad.tsx`, `components/ui/OptionalImage.tsx`, `components/universities/events.tsx`, `components/universities/studentTestimonials.tsx`, `components/videos/VideoGrid.tsx`
 
 ### `openapi/endpoints.ts`
 - Runtime: shared · Kind: module
@@ -724,11 +751,11 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 
 ### `seo/jsonld.ts`
 - Runtime: shared · Kind: module
-- Consumers (2): `components/seo/JsonLd.tsx`, `lib/cms/blogs/seo.ts`
+- Consumers (3): `components/seo/JsonLd.tsx`, `lib/cms/blogs/seo.ts`, `lib/cms/country-page-seo.ts`
 
 ### `seo/site-sitemap.ts`
 - Runtime: shared · Kind: module
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/blogs/seo.ts`, `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/site-pages/registry.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/blogs/seo.ts`, `lib/cms/country-page-seo.ts`, `lib/cms/country-pages.ts`, `lib/cms/public-data.ts`, `lib/cms/records.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/site-pages/page.ts`, `lib/cms/site-pages/registry.ts`
 - Packages: `drizzle-orm`
 - Consumers (1): `app/sitemap.ts`
 

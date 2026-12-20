@@ -7,9 +7,9 @@
 
 | Metric | Value |
 |---|---|
-| Source files | 687 ((root) 4, app 168, components 249, drizzle 2, lib 157, scripts 103, store 1, tools 1, types 2) |
-| Internal import edges | 1881 (151 type-only) |
-| External packages | 47 |
+| Source files | 703 ((root) 4, app 168, components 254, drizzle 2, lib 162, scripts 109, store 1, tools 1, types 2) |
+| Internal import edges | 1981 (160 type-only) |
+| External packages | 48 |
 | Routes | 68 pages, 91 route handlers |
 | Import cycles (runtime edges) | 2 |
 | Shared-state / race hazards | 4 |
@@ -19,7 +19,7 @@
 | Unresolved internal imports | 1 |
 | Import path case mismatches | 0 |
 | Missing local asset references | 9 |
-| Orphans (no importers, not an entry point) | 24 |
+| Orphans (no importers, not an entry point) | 25 |
 | Public assets | 205 (52 unreferenced) |
 
 ## Routes
@@ -275,7 +275,7 @@ flowchart LR
   g4 -->|2| g29
   g4 -->|36| g31
   g5 -->|94| g29
-  g5 -->|274| g31
+  g5 -->|278| g31
   g5 -->|13| g32
   g5 -->|3| g33
   g5 -->|1| g34
@@ -305,7 +305,7 @@ flowchart LR
   g12 -->|18| g25
   g12 -->|25| g26
   g12 -->|5| g30
-  g12 -->|88| g31
+  g12 -->|103| g31
   g12 -->|1| g32
   g12 -->|4| g38
   g12 -->|9| g40
@@ -316,7 +316,7 @@ flowchart LR
   g15 -->|13| g25
   g15 -->|1| g26
   g15 -->|9| g30
-  g15 -->|5| g31
+  g15 -->|6| g31
   g15 -->|5| g40
   g16 -->|2| g9
   g16 -->|1| g22
@@ -328,8 +328,8 @@ flowchart LR
   g18 -->|1| g6
   g18 -->|1| g12
   g18 -->|31| g25
-  g18 -->|3| g30
-  g18 -->|8| g31
+  g18 -->|4| g30
+  g18 -->|9| g31
   g18 -->|1| g40
   g19 -->|1| g20
   g19 -->|5| g25
@@ -353,7 +353,7 @@ flowchart LR
   g24 -->|4| g25
   g24 -->|1| g27
   g24 -->|2| g28
-  g24 -->|4| g31
+  g24 -->|5| g31
   g25 -->|1| g20
   g25 -->|7| g30
   g25 -->|1| g34
@@ -374,7 +374,7 @@ flowchart LR
   g31 -->|1| g26
   g31 -->|42| g29
   g31 -->|6| g30
-  g31 -->|1| g35
+  g31 -->|2| g35
   g31 -->|3| g40
   g32 -->|3| g29
   g32 -->|1| g31
@@ -383,15 +383,16 @@ flowchart LR
   g34 -->|1| g29
   g34 -->|2| g31
   g35 -->|2| g29
-  g35 -->|6| g31
+  g35 -->|9| g31
+  g36 -->|1| g0
   g36 -->|1| g25
   g36 -->|2| g26
   g36 -->|1| g29
   g36 -->|1| g30
-  g36 -->|27| g31
+  g36 -->|32| g31
   g36 -->|3| g32
   g36 -->|1| g34
-  g36 -->|80| g37
+  g36 -->|82| g37
   g36 -->|1| g40
   g37 -->|1| g31
 ```
@@ -403,30 +404,30 @@ Changing these files has the largest blast radius (`npm run graph -- --file <pat
 | File | Direct importers | Transitive importers |
 |---|---|---|
 | `lib/cms/auth.ts` | 116 | 125 |
-| `drizzle/index.ts` | 78 | 217 |
-| `drizzle/schema.ts` | 68 | 218 |
-| `components/ui/OptionalImage.tsx` | 64 | 153 |
-| `lib/cms/homepage-fields.ts` | 59 | 219 |
+| `drizzle/index.ts` | 78 | 219 |
+| `drizzle/schema.ts` | 68 | 220 |
+| `components/ui/OptionalImage.tsx` | 64 | 155 |
+| `lib/cms/homepage-fields.ts` | 60 | 222 |
 | `scripts/lib/test-safety.mjs` | 57 | 58 |
+| `lib/cms/image-guidance.ts` | 54 | 252 |
 | `components/ui/Button.tsx` | 37 | 107 |
-| `components/cms/AdminFeedbackProvider.tsx` | 30 | 70 |
-| `lib/cms/root-slugs/registry.ts` | 29 | 79 |
-| `lib/cms/validation.ts` | 28 | 177 |
-| `lib/cms/blogs/public.ts` | 28 | 130 |
+| `lib/cms/root-slugs/registry.ts` | 32 | 83 |
+| `components/cms/AdminFeedbackProvider.tsx` | 30 | 72 |
+| `lib/cms/validation.ts` | 29 | 182 |
+| `lib/cms/blogs/public.ts` | 28 | 149 |
+| `lib/cms/blogs/seo.ts` | 23 | 62 |
 | `lib/cms/media-references.ts` | 23 | 35 |
-| `lib/cms/homepage/content.ts` | 22 | 141 |
+| `lib/cms/homepage/content.ts` | 22 | 143 |
 | `lib/constants.tsx` | 21 | 53 |
+| `lib/cms/site-pages/page.ts` | 20 | 108 |
 | `types/types.ts` | 20 | 74 |
-| `lib/cms/blogs/seo.ts` | 20 | 45 |
-| `lib/cms/site-pages/page.ts` | 19 | 105 |
-| `lib/cms/root-slugs/rules.ts` | 18 | 101 |
+| `lib/cms/root-slugs/rules.ts` | 19 | 105 |
 | `components/ui/PageBanner.tsx` | 17 | 34 |
 | `scripts/lib/test-admins.mjs` | 16 | 17 |
 | `components/cms/records/UniversityWorkspaceShell.tsx` | 16 | 16 |
 | `lib/cms/events/dates.ts` | 15 | 41 |
 | `components/site-pages/SitePageRenderer.tsx` | 15 | 20 |
-| `components/cms/records/MediaPicker.tsx` | 14 | 42 |
-| `lib/cms/site-pages/blog.ts` | 13 | 130 |
+| `components/cms/records/MediaPicker.tsx` | 14 | 44 |
 
 ## Orphans
 
@@ -436,6 +437,7 @@ Not imported by any scanned file and not an entry point (app route files, top-le
 - `components/blog-details/BlogDetailBanner.tsx`
 - `components/blog-details/BlogHero.tsx`
 - `components/blog-details/PostTitleCard.tsx`
+- `components/blog-details/RichContentRenderer.tsx`
 - `components/blog-details/TableOfContents.tsx`
 - `components/blog-details/leftbar.tsx`
 - `components/cms/records/ValidationErrorSummary.tsx`
@@ -472,7 +474,7 @@ Module scope is shared by every request in one server process and survives hot r
 |---|---|---|---|
 | `drizzle/index.ts` | 36 | global-singleton | process-wide `globalThis.__spDb` assignment |
 | `lib/cms/db.ts` | 6 | global-singleton | process-wide `globalThis.cmsPool` assignment |
-| `lib/cms/image-optimizer.ts` | 89 | global-singleton | process-wide `globalThis.GATE_KEY` assignment |
+| `lib/cms/image-optimizer.ts` | 92 | global-singleton | process-wide `globalThis.GATE_KEY` assignment |
 | `lib/cms/site-pages/fields/country-universities.ts` | 10 | mutable-singleton | top-level `const CARD_FIELDS = []` (empty at load, presumably filled later) |
 
 ## Client components reaching server-only imports
@@ -530,35 +532,36 @@ Path strings that look like local assets (`/x.png`, `@/public/...`) but do not e
 | `cloudinary` | 4 |
 | `clsx` | 1 |
 | `drizzle-kit` | 1 |
-| `drizzle-orm` | 81 |
+| `drizzle-orm` | 83 |
+| `esbuild` | 1 |
 | `eslint` | 1 |
 | `eslint-config-next` | 1 |
-| `lucide-react` | 90 |
+| `lucide-react` | 91 |
 | `next` | 247 |
-| `node:assert/strict` | 67 |
+| `node:assert/strict` | 71 |
 | `node:child_process` | 8 |
 | `node:crypto` | 68 |
-| `node:fs` | 33 |
+| `node:fs` | 35 |
 | `node:fs/promises` | 45 |
 | `node:http` | 3 |
 | `node:module` | 7 |
 | `node:net` | 1 |
 | `node:os` | 1 |
-| `node:path` | 22 |
+| `node:path` | 24 |
 | `node:stream` | 1 |
-| `node:url` | 1 |
+| `node:url` | 2 |
 | `node:util` | 1 |
 | `node:zlib` | 1 |
 | `nodemailer` | 1 |
 | `pg` | 4 |
-| `playwright` | 50 |
-| `postgres` | 14 |
-| `react` | 172 |
+| `playwright` | 51 |
+| `postgres` | 15 |
+| `react` | 175 |
 | `react-dom` | 2 |
 | `server-only` | 1 |
-| `sharp` | 8 |
+| `sharp` | 9 |
 | `svgo` | 1 |
 | `tailwind-merge` | 1 |
 | `typescript` | 6 |
-| `zod` | 31 |
+| `zod` | 32 |
 | `zustand` | 1 |

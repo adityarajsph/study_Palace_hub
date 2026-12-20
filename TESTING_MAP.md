@@ -64,6 +64,8 @@ secret to match the server.
 
 | Script | File | Module tested | Type | DB | Server | Env var names |
 |---|---|---|---|---|---|---|
+| (no npm alias) `node scripts/test-country-page-tags-browser.mjs` | `test-country-page-tags-browser.mjs` | MBBS Country Page SEO Tags input in headless Chromium (esbuild bundle; no server/DB): Enter/comma, spaces kept, case-insensitive dedupe, removal, limits | browser | — | — | — |
+| (no npm alias) `node --import tsx scripts/test-country-page-seo.mts` | `test-country-page-seo.mts` | MBBS Country Page SEO: 13-slug scope, stored-value tolerance, validation, metadata/robots/canonical/OG/Twitter, JSON-LD, readiness | unit | — | — | — |
 | `test:cms-posts` | `test-cms-posts.mjs` | Zod schemas: post data, slug safety, duplicate IDs, size limits | unit | — | — | — |
 | `test:blog` | `test-blog-designer.mjs` | Blog draft/published isolation | DB | ✅ | — | `TEST_DATABASE_URL` |
 | `test:blog-browser` | `test-blog-browser.mjs` | Blog UI (imports test-blog-workspace) | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |

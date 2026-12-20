@@ -1,5 +1,13 @@
 # Decisions Log
 
+## D-URL-FINAL-CLEANUP | 2026-12-20 | Final URL/SEO cleanup: canonical internal links, listing canonicals
+
+- **CMS links:** redirecting internal links in live CMS content now point at the canonical root URL (homepage, Web Stories and Blog `mbbs-abroad-hero` cards -> `/samara-|ural-|tver-state-medical-university`; Russia country page `why` -> `/mbbs-in-russia`); two published blogs' `http://(www.)studypalacehub.com` link marks -> `https://studypalacehub.com/`. Each change is a new page/blog version plus a `cms_audit_logs` row (`admin_id` null, reason `URL cleanup: ...`); historical versions are unchanged. Destinations were the published records, verified 200 at the root before writing.
+- **Built-in defaults:** `MBBSAbroadHero` default hrefs use the same root URLs (same destinations, no redirect hop).
+- **Canonicals:** `/`, `/universities`, `/countries` declare self canonicals via `metadata.alternates`, resolved against the root layout's `metadataBase` (`siteOrigin()`), the same origin as the sitemap. Correct only when `NEXT_PUBLIC_SITE_URL=https://studypalacehub.com` is set at build time in the real deployment.
+- **Navbar:** desktop country links `/{slug}` kept (all 19 active countries verified to render at the root); mobile links keep `/countries/{slug}` (308 to the root; also correct while a slug is shared with another record).
+- Status: Active.
+
 ## D-ROOT-SLUGS | 2026-11-23 | One root-level URL `/{slug}` for every individual public record
 
 - **Decision:** Universities, countries, country posts, Blog articles (CMS and live original articles), events and Gallery albums are served at `/{slug}` by `app/(site)/[slug]/page.tsx`, rendered by the same shared views their previous routes used (`components/*/…Route.tsx`). Ownership is derived from the existing slug columns — **no registry table, no migration** (schema changes need owner approval, AGENTS.md §4). `claimRootSlug` (lib/cms/root-slugs/registry.ts) runs inside every slug-writing transaction under a per-slug `pg_advisory_xact_lock`, rejecting reserved routes, slugs owned by any other record (any status: drafts reserve), live original Blog slugs and slugs still used by a redirect to another record. Resolution is strict: a root URL renders only when exactly one record owns the slug and it is public; existing cross-type collisions therefore keep their previous URLs (no winner is picked). Legacy routes 308 to `/{slug}` (query kept) only after verifying the root URL renders that same record. Slug changes record `/old → /new` (no chains, no loops). Listing routes, website pages and admin/API routes are unchanged. No trailing slash (the site's existing convention; Next.js 308s `/x/` → `/x`).
@@ -590,6 +598,22 @@ Use the existing account-scoped Cloudinary delivery allow-list (cloud name only)
 - **Decision:** `app/(site)/layout.tsx` exports `dynamic = "force-dynamic"`. The layout already reads the published Navbar/Footer for every public route, so every public route depends on the database. Pages render per request; a published change is visible on the next request with no rebuild, redeploy or shared cache. `revalidatePath` calls stay (harmless; they still refresh the admin's client router cache).
 - **Rejected:** a shared `cacheHandler` (DynamoDB/S3/Redis): new infrastructure and dependencies for a low-traffic site. Time-based ISR only: still per instance, and up to N seconds stale after "Visitors now see this version".
 - **Cost:** each public page view runs its CMS queries (Neon pooler). No CDN caching of HTML (responses are `private, no-store`); static assets and `/_next/static` are unaffected.
+- Status: Active.
+
+## Dedicated `video-thumbnail` optimiser profile, 1280 px (C3, 2026-12-20)
+- **Decision:** video posters (Gallery videos featured + grid, Freshers Party thumbnail, FMGE Classes and Benefits posters) store up to 1280 px on the longest edge through their own profile `video-thumbnail`. The shared `thumbnail` profile stays at 640 px (Blog author photo and any other `thumbnail` label).
+- **Why 1280 and not 1920:** measured on a photographic 16:7 crop, the 640 px file is visibly soft from about 1024 CSS px, and 1280 px holds near the 1920 px reference at every width tested. Encoded WebP sizes were 31 KB (640), 106 KB (1280) and 212 KB (1920). A single 1920 px file adds about 181 KB to every mobile load of a 335 px-wide box, so it is not the default.
+- **How the usage is chosen:** explicit `usage` on the field definition (`HomeField` image fields, `FieldEditor` → `MediaPicker`), not the label guess. The label guess is unchanged for every other field. Unknown usage values still map to `general`; there is no fallback from `video-thumbnail` to `thumbnail`.
+- **Guidance:** recommendations stay at the ×2 rendered size (1920×840, 1114×627, 1616×930, 1920×1080). Where they exceed 1280 px, `size(..., storedMax)` makes the hint say what is stored and compare the current image with the stored size.
+- **Existing media:** not reprocessed. Images uploaded before this change keep their 640 px copy until re-uploaded.
+- **Not done (future work):** responsive delivery (`srcSet` or Cloudinary width variants). The page still serves one stored file at every width, so phones download the full 1280 px file.
+- Status: Active.
+
+## Blog-equivalent SEO for the 13 MBBS Country Pages (2026-12-20)
+- **Scope:** Country Pages (`content_type = 'page'`, Country Page editor) of the countries whose slug is in `MBBS_COUNTRY_PAGE_SLUGS` (`lib/cms/country-page-seo.ts`: mbbs-in-russia … mbbs-in-tajikistan). Posts, universities, Blog and other country pages are unchanged. (A first version targeted Country Posts by mistake; it was removed.)
+- **UI:** the Blog SEO inspector was moved verbatim into the shared `components/cms/records/seo/SeoPanel.tsx`; `BlogSeoPanel` is a thin adapter (rendered HTML, readiness, metadata and JSON-LD verified identical before/after). `CountryPageSeoPanel` replaces the 3-field "Search preview (SEO)" form for the 13 pages only.
+- **Storage, no migration:** the extras (primaryKeyword, canonical, ogTitle, ogDescription, ogImage, robotsIndex, robotsFollow, schemaType) are optional fields of the page's existing `seo` object, so they are saved in drafts, published and versioned by the existing snapshot workflow. Supporting keywords = the existing `keywords` field. The API strips the extras for any other country. On publish, canonical and social image also go to `cms_seo.canonical_url`/`og_image`.
+- **Public:** `/{slug}` and `/countries/{slug}` read the extras from the newest `published` snapshot (written in the publish transaction, so later drafts never leak) and emit robots, canonical (valid custom value or the served address), Open Graph, Twitter, and JSON-LD (WebPage default or Article, BreadcrumbList, FAQPage from ≥2 visible FAQs; not BlogPosting). Sitemap omits a 13-page whose published SEO is noindex or points its canonical elsewhere.
 - Status: Active.
 
 ## Public client components stay Zod-free (2026-12-20)

@@ -238,7 +238,7 @@ Primary Purpose: Building blocks for the blog article page (`/collections/blog/[
 
 ### `ArticleBlocks.tsx` _(not described above)_
 - Runtime: shared · Kind: module
-- Dependencies: `components/blog-details/ArticleImageGrid.tsx`, `components/blog-details/BlogEnquiryForm.tsx`, `components/blog-details/RichContentInline.tsx`, `components/blog-details/RichContentRenderer.tsx`, `components/blog-details/RichText.tsx`, `components/blog-details/YouTubeEmbed.tsx`, `components/ui/OptionalImage.tsx`, `lib/blogPosts.ts`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/table.ts`, `lib/cms/blogs/youtube.ts`, `lib/cms/site-pages/blog.ts`
+- Dependencies: `components/blog-details/ArticleImageGrid.tsx`, `components/blog-details/BlogEnquiryForm.tsx`, `components/blog-details/RichContentInline.tsx`, `components/blog-details/RichText.tsx`, `components/blog-details/YouTubeEmbed.tsx`, `components/ui/OptionalImage.tsx`, `lib/blogPosts.ts`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/table.ts`, `lib/cms/blogs/youtube.ts`, `lib/cms/site-pages/blog.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (4): `components/blog-details/ArticleHeader.tsx`, `components/blog-details/BlogPostView.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/events/EventDetails.tsx`
 
@@ -340,7 +340,7 @@ Primary Purpose: Building blocks for the blog article page (`/collections/blog/[
 - Runtime: shared · Kind: module
 - Dependencies: `lib/cms/blogs/rich-text-json.ts`
 - Packages: `react`
-- Consumers (1): `components/blog-details/ArticleBlocks.tsx`
+- Consumers: none (orphan)
 
 ### `RichText.tsx`
 - Runtime: shared · Kind: module

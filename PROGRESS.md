@@ -38,3 +38,9 @@ All entries below are **historical reported results of their snapshot**, not fre
 Fresh isolated independent Codex audit; then merge the Collections Overview work from
 `StudyPalaceHub-collections-work` (it changed `lib/cms/homepage/content.ts`,
 `scripts/test-website-pages.mjs`, `package.json` — merge by hand) and re-run its tests.
+
+## MBBS Country Page SEO (Blog parity, 13 country pages) — 2026-12-20 — PARTIAL
+- Implemented in the Country Page editor (earlier Country Post integration and migration 0017 removed; those files are back to HEAD). No migration.
+- PASS: tsc; eslint 0 errors/48 warnings (none new); `next build` (isolated dist dir, DB unreachable); graph:check; `node --import tsx scripts/test-country-page-seo.mts` 11/11; Country Page panel render check; Blog before/after equivalence identical; test:cms-posts 10/10, test:university-builder 25/25, test:search-keywords, test:content-accuracy 7/7.
+- BLOCKED (no isolated local test DB: .env.test absent, local postgres credentials unknown, only DATABASE_URL is Neon): DB draft/publish/reload, per-country independence, snapshot query on real data, HTTP metadata/JSON-LD/sitemap, browser CMS checks, test:country-pages, test:blog-cms/browser.
+- Next: provision .env.test (`npm run test:db:setup`), then `npm run test:country-pages` and a browser pass on the 13 pages.

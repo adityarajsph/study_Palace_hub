@@ -17,7 +17,9 @@ Project setup, administrator, and source-data import scripts.
 
 - `create-admin.mjs` creates an admin account with the same scrypt format used by `lib/cms/password.ts`.
 - `seed-country-data.mjs` imports the existing country/university catalogue through the established relational schema.
-- `seed-legacy-posts.mjs` extracts the Russia/Kyrgyzstan `COUNTRY_CONTENT` objects from `lib/constants.tsx`, converts React children to plain text, and transactionally imports only their source-backed posts/sections/SEO. It resolves university links to existing rows from `lib/cms/legacy-catalog.json` and never creates duplicate university records.
+- `seed-legacy-posts.mjs` extracts the Russia/Kyrgyzstan `COUNTRY_CONTENT` objects from `lib/constants.tsx`, converts React children to plain text, and transactionally imports only their source-backed posts/sections/SEO. It resolves university links to existing rows from `lib/cms/legacy-catalog.json` and never creates duplicate university records. Before inserting or repairing a post it calls the CMS root-slug registry (`claimRootSlug`, via `lib/legacy-post-root-slug.mjs`); when any other record (e.g. the country itself) owns the slug, the entry is skipped and reported, never inserted, renamed or overwritten. Run through `npm run db:seed:legacy-posts` (needs the tsx + image-stub loaders).
+- `lib/legacy-post-root-slug.mjs` adapts a postgres.js transaction to the registry `Executor` and maps `claimRootSlug` to insert / existing / skip for the legacy seed. Database errors are rethrown, never reported as collisions.
+- `test-legacy-seed-root-slugs.mjs` (`npm run test:legacy-seed-root-slugs`) is database-free: it deletes `DATABASE_URL`, runs the real `claimRootSlug` against an in-memory executor, and checks that `next.config.ts` has no `/countries/*` redirect.
 - `test-cms-posts.mjs` runs dependency-light Zod unit checks for valid post data, slug/URL safety, duplicate relations/section IDs, strict component types, and size limits. Run with `npm run test:cms-posts`.
 - `test-country-post-publishing.mjs` (`npm run test`) logs in through Playwright on the guarded test server, discovers every test-database country, and runs draft creation/reload, component editing, publish/public rendering, republish, unpublish and cleanup with record fingerprints. It records 400 request/response details and separately probes strict validation errors.
 - `test-university-page-builder.mjs` runs dependency-light schema and page-data independence checks for supported university sections, fee rows, gallery images, FAQ items, unsafe URLs, unknown types and duplicated component IDs. Run with `npm run test:university-builder`.
@@ -63,6 +65,7 @@ Project setup, administrator, and source-data import scripts.
 ## Update 2026-11-14: image optimisation
 
 - `test-image-optimization.mjs` (`npm run test:image-optimization`) — guarded end-to-end suite on the isolated test server/DB: large JPEG with EXIF orientation, large PNG photo, transparent PNG logo, already-optimised WebP, SVG with embedded bitmap, animated GIF, invalid/damaged/decompression-bomb files, 8 malicious SVGs, safe DOCTYPE SVG, anonymous/no-permission/cross-site uploads, delivery headers, next/image responsive widths, Media Library UI (progress, savings notice, thumbnails), replacement + variant deletion, 4 concurrent uploads, no stray files. Verifies DB metadata against the stored files and measures PSNR independently. Removes every row/file it created. Results: `work/image-optimization-test-results.json`.
+- `test-video-thumbnail-profile.mjs` (`npm run test:video-thumbnail`) — database-free checks for the `video-thumbnail` optimiser profile (1280 px cap, aspect kept, never enlarged), the unchanged 640 px `thumbnail` profile and Blog author photo, the five video poster field definitions, and the usage chain from field to optimiser (source-level). Runs with `node --import tsx`; no server or database.
 - `measure-image-optimization.mjs` (`npm run measure:image-optimization -- [base] [outFile]`) — read-only: records the homepage's first-party image requests at load and runs the same files through `lib/cms/image-optimizer.ts` to report today's vs optimised transfer size (SVG compared gzipped, as served). Output `work/image-optimization-homepage.json`.
 - `optimize-static-images.mjs` (`node scripts/optimize-static-images.mjs [base] [--apply]`; without `--apply` a dry run) — one-off optimisation of the static images the homepage loads (files in `public/`), keeping every path and format family: measures each image's largest rendered size in Chromium (390/768/1440 px, honours `object-fit: contain`), targets 3× that size, re-renders bitmap-dominated SVGs in Chromium and re-wraps them as an SVG with the same width/height/viewBox around one WebP, uses SVGO for real vector SVGs, MozJPEG for JPEG and lossless/palette PNG for PNG. Accepts a replacement only with encoding PSNR ≥ 40 dB (photos) / ≥ 42 dB (graphics) against the ideal resample of the original, a Chromium side-by-side ≥ 35 dB with colour shift ≤ 2, and ≥ 5 % saving. Always starts from the backup; originals in `work/static-image-backup/` (manifest with SHA-256 before/after). Restore: copy `work/static-image-backup/public/…` back over `public/…`.
 
@@ -86,7 +89,7 @@ Project setup, administrator, and source-data import scripts.
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 103 source file(s) in `scripts/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 109 source file(s) in `scripts/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `.opt-svg-all.tmp.mjs` _(not described above)_
 - Runtime: node · Kind: script (entry point)
@@ -157,6 +160,11 @@ Project setup, administrator, and source-data import scripts.
 - Packages: `node:module`
 - Consumers: none (orphan)
 
+### `lib/legacy-post-root-slug.mjs`
+- Runtime: node · Kind: module
+- Packages: `drizzle-orm/pg-core`
+- Consumers (2): `scripts/seed-legacy-posts.mjs`, `scripts/test-legacy-seed-root-slugs.mjs`
+
 ### `lib/media-references.mts`
 - Runtime: node · Kind: module
 - Dependencies: `lib/cms/media-references.ts`
@@ -223,6 +231,11 @@ Project setup, administrator, and source-data import scripts.
 - Packages: `node:crypto`, `node:fs`, `node:path`, `playwright`, `sharp`
 - Consumers: none
 
+### `provision-db-permissions.mjs` _(not described above)_
+- Runtime: node · Kind: script (entry point)
+- Packages: `postgres`
+- Consumers: none
+
 ### `run-samara-browser-with-restore.mjs`
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `scripts/lib/test-safety.mjs`
@@ -242,6 +255,7 @@ Project setup, administrator, and source-data import scripts.
 
 ### `seed-legacy-posts.mjs`
 - Runtime: node · Kind: script (entry point)
+- Dependencies: `lib/cms/root-slugs/registry.ts` (dynamic), `scripts/lib/legacy-post-root-slug.mjs`
 - Packages: `node:fs`, `node:module`, `node:path`, `postgres`, `typescript`
 - Consumers: none
 - Assets: `/bg-doctor.jpg`
@@ -395,6 +409,17 @@ Project setup, administrator, and source-data import scripts.
 - Packages: `node:assert/strict`
 - Consumers: none
 
+### `test-country-page-seo.mts` _(not described above)_
+- Runtime: node · Kind: script (entry point)
+- Dependencies: `lib/cms/blogs/seo.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/country-page-seo.ts`
+- Packages: `node:assert/strict`
+- Consumers: none
+
+### `test-country-page-tags-browser.mjs` _(not described above)_
+- Runtime: node · Kind: script (entry point)
+- Packages: `esbuild`, `node:assert/strict`, `node:path`, `playwright`
+- Consumers: none
+
 ### `test-country-pages.mjs`
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `scripts/lib/test-safety.mjs`
@@ -512,6 +537,12 @@ Project setup, administrator, and source-data import scripts.
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `scripts/lib/test-admins.mjs`, `scripts/lib/test-safety.mjs`
 - Packages: `node:assert/strict`, `node:crypto`, `node:fs/promises`, `playwright`
+- Consumers: none
+
+### `test-legacy-seed-root-slugs.mjs`
+- Runtime: node · Kind: script (entry point)
+- Dependencies: `lib/cms/root-slugs/registry.ts` (dynamic), `next.config.ts` (dynamic), `scripts/lib/legacy-post-root-slug.mjs`
+- Packages: `drizzle-orm/pg-core`, `node:assert/strict`, `node:fs`
 - Consumers: none
 
 ### `test-main-page-fixes.mjs`
@@ -673,6 +704,11 @@ Project setup, administrator, and source-data import scripts.
 - Runtime: node · Kind: script (entry point)
 - Dependencies: `lib/video-playback.ts`
 - Packages: `node:assert/strict`
+- Consumers: none
+
+### `test-video-thumbnail-profile.mjs`
+- Runtime: node · Kind: script (entry point)
+- Packages: `node:assert/strict`, `node:fs`, `node:path`, `node:url`, `sharp`
 - Consumers: none
 
 ### `test-website-pages.mjs`

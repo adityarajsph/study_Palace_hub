@@ -57,7 +57,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 45 source file(s) in `components/cms/records/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 49 source file(s) in `components/cms/records/` and its subfolders that have no AGENT_CONTEXT.md of their own. Paths are repo-relative; `(type)` = `import type` only.
 
 ### `BlogManagementClient.tsx`
 - Runtime: client · Kind: module
@@ -68,30 +68,30 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `BlogPostDesigner.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/blog-details/BlogPostView.tsx`, `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogPublishPanel.tsx`, `components/cms/records/blog/BlogSeoPanel.tsx`, `components/cms/records/blog/BlogSettingsFields.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/cms/records/blog/PublishDateField.tsx`, `lib/cms/blogs/block-tree.ts`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/public.ts`, `lib/cms/site-pages/blog.ts` (type)
+- Dependencies: `components/blog-details/BlogPostView.tsx`, `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogPublishPanel.tsx`, `components/cms/records/blog/BlogSeoPanel.tsx`, `components/cms/records/blog/BlogSettingsFields.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/cms/records/blog/PublishDateField.tsx`, `components/cms/records/blog/TagsTextField.tsx`, `lib/cms/blogs/block-tree.ts`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/public.ts`, `lib/cms/image-guidance.ts`, `lib/cms/site-pages/blog.ts` (type)
 - Packages: `lucide-react`, `next/link`, `next/navigation`, `react`
 - Consumers (1): `components/cms/records/BlogManagementClient.tsx`
 - Fetches: `GET /api/admin/blogs/listing` -> `app/api/admin/blogs/listing/route.ts`
 
 ### `CountryPageEditorClient.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/countryBuiltInContent.ts`, `components/countries/CountryLandingPage.tsx`, `lib/cms/content.ts` (type), `lib/cms/country-page-schema.ts`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/countryBuiltInContent.ts`, `components/cms/records/seo/CountryPageSeoPanel.tsx`, `components/countries/CountryLandingPage.tsx`, `lib/cms/content.ts` (type), `lib/cms/country-page-schema.ts`, `lib/cms/country-page-seo.ts`, `lib/cms/image-guidance.ts`
 - Packages: `lucide-react`, `next/link`, `next/navigation`, `react`
 - Consumers (1): `app/admin/dashboard/countries/[countryId]/edit-page/page.tsx`
 - Fetches: `GET /api/admin/countries/:param/page` -> `app/api/admin/countries/[id]/page/route.ts`; `PUT /api/admin/countries/:param/page` -> `app/api/admin/countries/[id]/page/route.ts`
 
 ### `CountryUniversitiesClient.tsx` _(not described above)_
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `lib/cms/image-guidance.ts`
 - Packages: `lucide-react`, `next/link`, `next/navigation`, `react`
 - Consumers (1): `app/admin/dashboard/countries/[countryId]/page.tsx`
 - Fetches: `POST /api/admin/universities` -> `app/api/admin/universities/route.ts`; `DELETE /api/admin/universities/:param` -> `app/api/admin/universities/[id]/route.ts`
 
 ### `MediaPicker.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/media/uploadMedia.ts`, `components/ui/OptionalImage.tsx`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/media/ImageSizeHint.tsx`, `components/cms/media/uploadMedia.ts`, `components/ui/OptionalImage.tsx`, `lib/cms/image-guidance.ts` (type)
 - Packages: `lucide-react`, `next/image`, `next/link`, `react`
-- Consumers (14): `components/cms/events/EventFieldEditor.tsx`, `components/cms/pages/CardImageEditors.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/CountryUniversitiesClient.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogSeoPanel.tsx`, `components/cms/records/blog/BlogTaxonomyManager.tsx`, `components/cms/records/blog/ImageGridFields.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`
+- Consumers (14): `components/cms/events/EventFieldEditor.tsx`, `components/cms/pages/CardImageEditors.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/CountryPageEditorClient.tsx`, `components/cms/records/CountryUniversitiesClient.tsx`, `components/cms/records/UniversityPageBuilderClient.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/records/blog/BlockContentFields.tsx`, `components/cms/records/blog/BlogTaxonomyManager.tsx`, `components/cms/records/blog/ImageGridFields.tsx`, `components/cms/records/blog/PageSections.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`, `components/cms/records/seo/SeoPanel.tsx`
 - Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`
 
 ### `PostSectionBuilder.tsx`
@@ -134,14 +134,14 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `UniversityPageBuilderClient.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/UniversityComponentLibrary.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `components/cms/univLayoutPreview.tsx`, `components/ui/Faq.tsx`, `components/universities/advancedTraining.tsx`, `components/universities/studentTestimonials.tsx`, `components/universities/univNav.tsx`, `components/universities/universityName.ts`, `lib/cms/content-accuracy.ts` (type), `lib/cms/root-slugs/rules.ts`, `lib/cms/section-content.ts`, `lib/cms/university-template.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `lib/cms/validation.ts` (type), `lib/constants.tsx`, `types/types.ts` (type)
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/RootUrlPanel.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/UniversityComponentLibrary.tsx`, `components/cms/records/UniversitySectionSettings.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `components/cms/univLayoutPreview.tsx`, `components/ui/Faq.tsx`, `components/universities/advancedTraining.tsx`, `components/universities/studentTestimonials.tsx`, `components/universities/univNav.tsx`, `components/universities/universityName.ts`, `lib/cms/content-accuracy.ts` (type), `lib/cms/image-guidance.ts`, `lib/cms/root-slugs/rules.ts`, `lib/cms/section-content.ts`, `lib/cms/university-template.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `lib/cms/validation.ts` (type), `lib/constants.tsx`, `types/types.ts` (type)
 - Packages: `lucide-react`, `next/link`, `next/navigation`, `react`
 - Consumers (1): `app/admin/dashboard/universities/[id]/builder/page.tsx`
 - Fetches: `GET /api/admin/universities/:param/page` -> `app/api/admin/universities/[id]/page/route.ts`; `GET /api/admin/component-templates` -> `app/api/admin/component-templates/route.ts`; `PUT /api/admin/universities/:param/page` -> `app/api/admin/universities/[id]/page/route.ts`; `POST /api/admin/component-templates` -> `app/api/admin/component-templates/route.ts`; `DELETE /api/admin/component-templates/:param` -> `app/api/admin/component-templates/[id]/route.ts`
 
 ### `UniversitySectionSettings.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `lib/cms/section-content.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `types/types.ts` (type)
+- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/sectionFieldSchemas.ts`, `components/cms/sectionOptions.ts`, `lib/cms/image-guidance.ts`, `lib/cms/section-content.ts`, `lib/cms/university-verification-core.ts`, `lib/cms/university-verification.ts`, `types/types.ts` (type)
 - Packages: `lucide-react`, `react`
 - Consumers (2): `components/cms/records/UniversityComponentLibrary.tsx` (type), `components/cms/records/UniversityPageBuilderClient.tsx`
 
@@ -162,7 +162,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `blog/BlockContentFields.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/AltText.tsx`, `components/cms/records/blog/ImageGridFields.tsx`, `components/cms/records/blog/LinkableListEditor.tsx`, `components/cms/records/blog/LinkableTextEditor.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`, `components/cms/records/blog/TableEditor.tsx`, `components/cms/records/blog/YouTubeVideoFields.tsx`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/public.ts` (type)
+- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/AltText.tsx`, `components/cms/records/blog/ImageGridFields.tsx`, `components/cms/records/blog/LinkableListEditor.tsx`, `components/cms/records/blog/LinkableTextEditor.tsx`, `components/cms/records/blog/RichTextToolbar.tsx`, `components/cms/records/blog/TableEditor.tsx`, `components/cms/records/blog/YouTubeVideoFields.tsx`, `lib/cms/blogs/blocks.ts`, `lib/cms/blogs/public.ts` (type), `lib/cms/image-guidance.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (2): `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/blog/PageSections.tsx`
 - Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`
@@ -213,8 +213,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `blog/BlogSeoPanel.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/records/MediaPicker.tsx`, `lib/cms/blogs/public.ts` (type), `lib/cms/blogs/seo.ts`
-- Packages: `lucide-react`, `react`
+- Dependencies: `components/cms/records/seo/SeoPanel.tsx`, `lib/cms/blogs/public.ts` (type), `lib/cms/blogs/seo.ts`
 - Consumers (1): `components/cms/records/BlogPostDesigner.tsx`
 
 ### `blog/BlogSettingsFields.tsx`
@@ -225,7 +224,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `blog/BlogTaxonomyManager.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/blogApi.ts`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/blogApi.ts`, `lib/cms/image-guidance.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (3): `app/admin/dashboard/blogs/authors/page.tsx`, `app/admin/dashboard/blogs/categories/page.tsx`, `app/admin/dashboard/blogs/tags/page.tsx`
 
@@ -283,7 +282,7 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 
 ### `blog/RichTextToolbar.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/InternalLinkPickerModal.tsx`, `components/cms/records/blog/pasteToRichText.ts`, `lib/cms/blogs/rich-text.ts`
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/InternalLinkPickerModal.tsx`, `components/cms/records/blog/pasteToRichText.ts`, `lib/cms/blogs/rich-text.ts`, `lib/cms/image-guidance.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (1): `components/cms/records/blog/BlockContentFields.tsx`
 
@@ -292,6 +291,11 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 - Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/records/blog/InternalLinkPickerModal.tsx`, `lib/cms/blogs/table.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (1): `components/cms/records/blog/BlockContentFields.tsx`
+
+### `blog/TagsTextField.tsx` _(not described above)_
+- Runtime: client · Kind: module
+- Packages: `react`
+- Consumers (3): `components/cms/records/BlogPostDesigner.tsx`, `components/cms/records/seo/SeoPanel.tsx`, `components/cms/records/seo/TagChipsInput.tsx`
 
 ### `blog/YouTubeVideoFields.tsx` _(not described above)_
 - Runtime: client · Kind: module
@@ -330,6 +334,23 @@ Permissions/Auth: every call goes to `/api/admin/blog*`; the server enforces `cm
 - Consumers (1): `app/admin/dashboard/posts/page.tsx`
 - Fetches: `GET /api/admin/posts` -> `app/api/admin/posts/route.ts`; `GET /api/admin/universities` -> `app/api/admin/universities/route.ts`; `GET /api/admin/posts/:param` -> `app/api/admin/posts/[id]/route.ts`; `PATCH /api/admin/posts/:param/status` -> `app/api/admin/posts/[id]/status/route.ts`; `DELETE /api/admin/posts/:param` -> `app/api/admin/posts/[id]/route.ts`; `POST /api/admin/posts/:param/duplicate` -> `app/api/admin/posts/[id]/duplicate/route.ts`
 - Hazards: missing-asset (line 63): `/countries/russia/hero.webp` is not in public/
+
+### `seo/CountryPageSeoPanel.tsx` _(not described above)_
+- Runtime: client · Kind: module
+- Dependencies: `components/cms/records/seo/SeoPanel.tsx`, `components/cms/records/seo/TagChipsInput.tsx`, `lib/cms/country-page-schema.ts` (type), `lib/cms/country-page-seo.ts`
+- Consumers (1): `components/cms/records/CountryPageEditorClient.tsx`
+
+### `seo/SeoPanel.tsx` _(not described above)_
+- Runtime: client · Kind: module
+- Dependencies: `components/cms/records/MediaPicker.tsx`, `components/cms/records/blog/TagsTextField.tsx`, `lib/cms/blogs/seo.ts` (type)
+- Packages: `lucide-react`, `react`
+- Consumers (2): `components/cms/records/blog/BlogSeoPanel.tsx`, `components/cms/records/seo/CountryPageSeoPanel.tsx`
+
+### `seo/TagChipsInput.tsx` _(not described above)_
+- Runtime: client · Kind: module
+- Dependencies: `components/cms/records/blog/TagsTextField.tsx`
+- Packages: `lucide-react`, `react`
+- Consumers (1): `components/cms/records/seo/CountryPageSeoPanel.tsx`
 
 ### `universityRecordsClient.tsx` _(not described above)_
 - Runtime: client · Kind: module

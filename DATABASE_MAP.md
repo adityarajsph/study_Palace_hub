@@ -48,7 +48,7 @@ Full column/constraint detail: read `drizzle/schema.ts` (the authoritative sourc
 
 - **`cms_pages`** — documents: `__homepage`, `__footer`, `__navbar`, `country-<id>`, university-owned pages, authored posts. Unique `slug`; `status` draft/published; `content_type` CHECK `IN ('post','page')`; **partial unique `university_id`** (WHERE not null) → universities **CASCADE both ways** (deleting a university deletes its composed page — the only admin-independent cascade into CMS content).
 - **`cms_sections`** — ordered sections (jsonb content), `page_id` CASCADE, index (page_id, sort_order).
-- **`cms_seo`** — one row per page, `page_id` unique, CASCADE.
+- **`cms_seo`** — one row per page, `page_id` unique, CASCADE. For the 13 MBBS country pages (`lib/cms/country-page-seo.ts`) publishing also writes the custom canonical and social image here; their other Blog-parity SEO values live in the `seo` object of the `cms_page_versions` snapshot (no extra column).
 - **`cms_page_versions`** — draft/revision snapshots; **unique (page_id, version_number)**; created_by SET NULL.
 - **`cms_page_universities`** — page↔university M2M; composite PK; university FK RESTRICT.
 - **`cms_page_redirects`** — old→new slug redirects; unique `old_path`; CHECK paths start with `/`, not `//`.

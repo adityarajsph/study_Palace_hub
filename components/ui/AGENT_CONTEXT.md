@@ -393,7 +393,7 @@ Primary Purpose: Shared design-system and site-chrome layer — the single `Butt
 - Dependencies: `components/ui/Button.tsx`, `components/ui/NavDropdown.tsx`, `components/ui/navbarContent.ts`
 - Packages: `lucide-react`, `next/image`, `next/link`, `next/navigation`, `react`
 - Consumers (3): `app/(site)/layout.tsx`, `components/cms/global/NavbarPreview.tsx`, `components/ui/NavDropdown.tsx`
-- Fetches: `GET /api/content/countries` -> `app/api/content/[type]/route.ts`; `GET /api/content/countries/:param/universities` -> `app/api/content/countries/[slug]/universities/route.ts`
+- Fetches: `GET /api/content/countries` -> `app/api/content/[type]/route.ts`; `GET /api/content/countries/:param/universities` -> `app/api/content/countries/[slug]/universities/route.ts`; `GET /api/content/countries/:param/universities` -> `app/api/content/countries/[slug]/universities/route.ts`
 - Hazards: import-cycle: member of cycle #2
 
 ### `OptionalImage.tsx`

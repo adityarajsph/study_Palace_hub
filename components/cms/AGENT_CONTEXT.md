@@ -214,7 +214,7 @@ Permissions/Auth: admin only. `app/admin/dashboard/page.tsx` checks the session 
 
 ### `gallery/GalleryReplaceImage.tsx` _(not described above)_
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/gallery/galleryPhotoSources.ts`, `components/cms/media/uploadMedia.ts`, `lib/cms/gallery/model.ts` (type)
+- Dependencies: `components/cms/AdminFeedbackProvider.tsx`, `components/cms/gallery/galleryPhotoSources.ts`, `components/cms/media/ImageSizeHint.tsx`, `components/cms/media/uploadMedia.ts`, `lib/cms/gallery/model.ts` (type)
 - Packages: `react`
 - Consumers (1): `components/cms/gallery/GalleryComponentSettings.tsx`
 - Fetches: `GET /api/admin/media` -> `app/api/admin/media/route.ts`
@@ -242,7 +242,7 @@ Permissions/Auth: admin only. `app/admin/dashboard/page.tsx` checks the session 
 
 ### `pages/CardImageEditors.tsx` _(not described above)_
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/records/MediaPicker.tsx`, `lib/cms/site-pages/countries.ts`
+- Dependencies: `components/cms/records/MediaPicker.tsx`, `lib/cms/image-guidance.ts`, `lib/cms/site-pages/countries.ts`
 - Packages: `react`
 - Consumers (1): `components/cms/pages/SitePageEditorClient.tsx`
 - Fetches: `GET /api/admin/me` -> `app/api/admin/me/route.ts`; `GET /api/admin/countries` -> `app/api/admin/countries/route.ts`; `GET /api/admin/countries` -> `app/api/admin/countries/route.ts`; `PATCH /api/admin/countries/:param` -> `app/api/admin/countries/[id]/route.ts`; `GET /api/admin/universities` -> `app/api/admin/universities/route.ts`; `GET /api/admin/universities/:param` -> `app/api/admin/universities/[id]/route.ts`; `PATCH /api/admin/universities/:param` -> `app/api/admin/universities/[id]/route.ts`

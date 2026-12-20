@@ -175,7 +175,7 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 
 ### `admin/blogs/[id]/workflow/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/blogs/[id]/workflow` (entry point)
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/blogs/api.ts`, `lib/cms/blogs/public.ts` (type), `lib/cms/blogs/validation.ts`, `lib/cms/blogs/workflow.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/blogs/api.ts`, `lib/cms/blogs/public.ts` (type), `lib/cms/blogs/validation.ts`, `lib/cms/blogs/workflow.ts`, `lib/cms/scheduling.ts`
 - Packages: `drizzle-orm`, `next/server`, `zod`
 - Consumers: none
 
@@ -235,7 +235,7 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 
 ### `admin/countries/[id]/page/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/admin/countries/[id]/page` (entry point)
-- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/country-pages.ts`, `lib/cms/media-references.ts`, `lib/cms/request.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`
+- Dependencies: `drizzle/index.ts`, `drizzle/schema.ts`, `lib/cms/auth.ts`, `lib/cms/country-page-schema.ts`, `lib/cms/country-page-seo.ts`, `lib/cms/country-pages.ts`, `lib/cms/media-references.ts`, `lib/cms/request.ts`, `lib/cms/root-slugs/registry.ts`, `lib/cms/root-slugs/rules.ts`
 - Packages: `drizzle-orm`, `next/cache`, `next/server`
 - Consumers: none
 
@@ -582,13 +582,13 @@ Do not add endpoints to the spec by hand without verifying the route; the regist
 
 ### `internal/blog-scheduler/route.ts`
 - Runtime: server · Kind: route `/api/internal/blog-scheduler` (entry point)
-- Dependencies: `lib/cms/auth.ts`, `lib/cms/blogs/scheduler.ts`
+- Dependencies: `lib/cms/auth.ts`, `lib/cms/blogs/scheduler.ts`, `lib/cms/scheduling.ts`
 - Packages: `next/server`, `node:crypto`
 - Consumers: none
 
 ### `internal/event-scheduler/route.ts` _(not described above)_
 - Runtime: server · Kind: route `/api/internal/event-scheduler` (entry point)
-- Dependencies: `lib/cms/auth.ts`, `lib/cms/events/api.ts`, `lib/cms/events/workflow.ts`
+- Dependencies: `lib/cms/auth.ts`, `lib/cms/events/api.ts`, `lib/cms/events/workflow.ts`, `lib/cms/scheduling.ts`
 - Packages: `next/server`, `node:crypto`
 - Consumers: none
 

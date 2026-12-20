@@ -19,21 +19,21 @@
   "store"
  ],
  "summary": {
-  "sourceFiles": 687,
+  "sourceFiles": 703,
   "byRoot": {
    "(root)": 4,
    "app": 168,
-   "components": 249,
+   "components": 254,
    "drizzle": 2,
-   "lib": 157,
-   "scripts": 103,
+   "lib": 162,
+   "scripts": 109,
    "store": 1,
    "tools": 1,
    "types": 2
   },
-  "internalEdges": 1881,
-  "typeOnlyEdges": 151,
-  "packages": 47,
+  "internalEdges": 1981,
+  "typeOnlyEdges": 160,
+  "packages": 48,
   "routes": {
    "pages": 68,
    "handlers": 91
@@ -46,7 +46,7 @@
   "unresolvedImports": 1,
   "importCaseMismatches": 0,
   "missingAssets": 9,
-  "orphans": 24,
+  "orphans": 25,
   "publicAssets": 205,
   "unreferencedPublicAssets": 52
  },
@@ -1109,6 +1109,7 @@
   "components/blog-details/BlogDetailBanner.tsx",
   "components/blog-details/BlogHero.tsx",
   "components/blog-details/PostTitleCard.tsx",
+  "components/blog-details/RichContentRenderer.tsx",
   "components/blog-details/TableOfContents.tsx",
   "components/blog-details/leftbar.tsx",
   "components/cms/records/ValidationErrorSummary.tsx",
@@ -1218,7 +1219,7 @@
   {
    "file": "lib/cms/image-optimizer.ts",
    "kind": "global-singleton",
-   "line": 89,
+   "line": 92,
    "detail": "process-wide `globalThis.GATE_KEY` assignment"
   },
   {
@@ -1480,7 +1481,7 @@
   {
    "url": "/blog/center.jpg",
    "type": "jpg",
-   "bytes": 9740111,
+   "bytes": 302132,
    "referencedBy": [
     "lib/blogPosts.ts",
     "lib/cms/blogs/legacy.ts",
@@ -1551,7 +1552,7 @@
   {
    "url": "/countries/russia/check-icon.svg",
    "type": "svg",
-   "bytes": 1641,
+   "bytes": 1650,
    "referencedBy": [
     "components/countries/mbbs-russia/WhyRussia.tsx"
    ]
@@ -1578,7 +1579,7 @@
   {
    "url": "/countries/russia/ellipse-glow.svg",
    "type": "svg",
-   "bytes": 178,
+   "bytes": 181,
    "referencedBy": [
     "components/countries/mbbs-russia/WhyRussia.tsx"
    ]
@@ -1586,7 +1587,7 @@
   {
    "url": "/countries/russia/russia-map.svg",
    "type": "svg",
-   "bytes": 1664315,
+   "bytes": 1664324,
    "referencedBy": [
     "components/cms/records/countryBuiltInContent.ts",
     "components/countries/mbbs-russia/WhyRussia.tsx"
@@ -1595,7 +1596,7 @@
   {
    "url": "/countries/universityselection.svg",
    "type": "svg",
-   "bytes": 900588,
+   "bytes": 900597,
    "referencedBy": []
   },
   {
@@ -1736,7 +1737,7 @@
   {
    "url": "/home/footer-facebook.svg",
    "type": "svg",
-   "bytes": 1493,
+   "bytes": 1504,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx",
@@ -1746,7 +1747,7 @@
   {
    "url": "/home/footer-instagram.svg",
    "type": "svg",
-   "bytes": 1915,
+   "bytes": 1926,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx",
@@ -1756,7 +1757,7 @@
   {
    "url": "/home/footer-linkedin.svg",
    "type": "svg",
-   "bytes": 2439,
+   "bytes": 2448,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx"
@@ -1765,7 +1766,7 @@
   {
    "url": "/home/footer-mail.svg",
    "type": "svg",
-   "bytes": 2760,
+   "bytes": 2771,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx"
@@ -1774,7 +1775,7 @@
   {
    "url": "/home/footer-phone.svg",
    "type": "svg",
-   "bytes": 3341,
+   "bytes": 3352,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx"
@@ -1783,7 +1784,7 @@
   {
    "url": "/home/footer-pinterest.svg",
    "type": "svg",
-   "bytes": 2487,
+   "bytes": 2496,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx"
@@ -1792,7 +1793,7 @@
   {
    "url": "/home/footer-twitter.svg",
    "type": "svg",
-   "bytes": 1889,
+   "bytes": 1902,
    "referencedBy": [
     "components/ui/footerContent.ts"
    ]
@@ -1800,7 +1801,7 @@
   {
    "url": "/home/footer-youtube.svg",
    "type": "svg",
-   "bytes": 1148,
+   "bytes": 1159,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx",
@@ -1951,7 +1952,7 @@
   {
    "url": "/home/open.svg",
    "type": "svg",
-   "bytes": 1978,
+   "bytes": 1988,
    "referencedBy": [
     "components/about-us/QuoteBanner.tsx"
    ]
@@ -1959,7 +1960,7 @@
   {
    "url": "/home/partner/amur.svg",
    "type": "svg",
-   "bytes": 435274,
+   "bytes": 435297,
    "referencedBy": [
     "components/homepage/Marquee.tsx"
    ]
@@ -2007,7 +2008,7 @@
   {
    "url": "/home/partner/gruni.svg",
    "type": "svg",
-   "bytes": 153324,
+   "bytes": 153347,
    "referencedBy": [
     "components/homepage/Marquee.tsx"
    ]
@@ -2047,7 +2048,7 @@
   {
    "url": "/home/partner/kazanstate.svg",
    "type": "svg",
-   "bytes": 827161,
+   "bytes": 827184,
    "referencedBy": [
     "components/homepage/Marquee.tsx"
    ]
@@ -2126,7 +2127,7 @@
   {
    "url": "/home/partner/oshinternational.svg",
    "type": "svg",
-   "bytes": 428154,
+   "bytes": 428177,
    "referencedBy": [
     "components/homepage/Marquee.tsx"
    ]
@@ -2134,7 +2135,7 @@
   {
    "url": "/home/partner/oshstate.svg",
    "type": "svg",
-   "bytes": 305731,
+   "bytes": 305754,
    "referencedBy": [
     "components/homepage/Marquee.tsx"
    ]
@@ -2182,7 +2183,7 @@
   {
    "url": "/home/party-yt-wordmark.svg",
    "type": "svg",
-   "bytes": 5366,
+   "bytes": 5371,
    "referencedBy": [
     "components/homepage/FreshersPartyHighlights.tsx"
    ]
@@ -2542,7 +2543,7 @@
   {
    "url": "/svg/arrow.svg",
    "type": "svg",
-   "bytes": 158,
+   "bytes": 160,
    "referencedBy": []
   },
   {
@@ -2589,7 +2590,7 @@
   {
    "url": "/svg/contact-us-location.svg",
    "type": "svg",
-   "bytes": 3594,
+   "bytes": 3603,
    "referencedBy": [
     "components/about-us/ContactSection.tsx",
     "components/partner-with-us/PartnerContactSection.tsx"
@@ -2598,7 +2599,7 @@
   {
    "url": "/svg/contact-us-route.svg",
    "type": "svg",
-   "bytes": 19610,
+   "bytes": 19619,
    "referencedBy": [
     "components/about-us/ContactSection.tsx"
    ]
@@ -2606,7 +2607,7 @@
   {
    "url": "/svg/star-grey.svg",
    "type": "svg",
-   "bytes": 190,
+   "bytes": 192,
    "referencedBy": [
     "lib/constants.tsx"
    ]
@@ -2614,7 +2615,7 @@
   {
    "url": "/svg/star-yellow.svg",
    "type": "svg",
-   "bytes": 190,
+   "bytes": 192,
    "referencedBy": [
     "lib/constants.tsx"
    ]
@@ -2652,7 +2653,7 @@
   {
    "url": "/unused/bgofstudy.svg",
    "type": "svg",
-   "bytes": 1323166,
+   "bytes": 1323175,
    "referencedBy": []
   },
   {
@@ -2706,13 +2707,13 @@
   {
    "url": "/unused/check-icon-mobile.svg",
    "type": "svg",
-   "bytes": 1795,
+   "bytes": 1817,
    "referencedBy": []
   },
   {
    "url": "/unused/check-icon-sm.svg",
    "type": "svg",
-   "bytes": 1418,
+   "bytes": 1427,
    "referencedBy": []
   },
   {
@@ -2724,7 +2725,7 @@
   {
    "url": "/unused/counselling-arrow.svg",
    "type": "svg",
-   "bytes": 383,
+   "bytes": 388,
    "referencedBy": []
   },
   {
@@ -2760,25 +2761,25 @@
   {
    "url": "/unused/flight_bg.svg",
    "type": "svg",
-   "bytes": 770328,
+   "bytes": 770434,
    "referencedBy": []
   },
   {
    "url": "/unused/footer-arrow.svg",
    "type": "svg",
-   "bytes": 384,
+   "bytes": 389,
    "referencedBy": []
   },
   {
    "url": "/unused/footer-location.svg",
    "type": "svg",
-   "bytes": 5112,
+   "bytes": 5123,
    "referencedBy": []
   },
   {
    "url": "/unused/footer-search.svg",
    "type": "svg",
-   "bytes": 623,
+   "bytes": 633,
    "referencedBy": []
   },
   {
@@ -2790,19 +2791,19 @@
   {
    "url": "/unused/hero-arrow.svg",
    "type": "svg",
-   "bytes": 530,
+   "bytes": 536,
    "referencedBy": []
   },
   {
    "url": "/unused/hero-search.svg",
    "type": "svg",
-   "bytes": 627,
+   "bytes": 637,
    "referencedBy": []
   },
   {
    "url": "/unused/indianfood.svg",
    "type": "svg",
-   "bytes": 1014736,
+   "bytes": 1014745,
    "referencedBy": []
   },
   {
@@ -2820,19 +2821,19 @@
   {
    "url": "/unused/mbbs-arrow.svg",
    "type": "svg",
-   "bytes": 385,
+   "bytes": 390,
    "referencedBy": []
   },
   {
    "url": "/unused/mbbs-countries-arrow.svg",
    "type": "svg",
-   "bytes": 383,
+   "bytes": 388,
    "referencedBy": []
   },
   {
    "url": "/unused/nav-chevron.svg",
    "type": "svg",
-   "bytes": 425,
+   "bytes": 430,
    "referencedBy": []
   },
   {
@@ -2844,13 +2845,13 @@
   {
    "url": "/unused/onarrivalbenefits.svg",
    "type": "svg",
-   "bytes": 1063020,
+   "bytes": 1063029,
    "referencedBy": []
   },
   {
    "url": "/unused/onetoone.svg",
    "type": "svg",
-   "bytes": 1083244,
+   "bytes": 1083253,
    "referencedBy": []
   },
   {
@@ -2868,19 +2869,19 @@
   {
    "url": "/unused/student support.svg",
    "type": "svg",
-   "bytes": 976748,
+   "bytes": 976757,
    "referencedBy": []
   },
   {
    "url": "/unused/travel.svg",
    "type": "svg",
-   "bytes": 1003944,
+   "bytes": 1003953,
    "referencedBy": []
   },
   {
    "url": "/unused/universityselection.svg",
    "type": "svg",
-   "bytes": 900588,
+   "bytes": 900597,
    "referencedBy": []
   },
   {
@@ -2898,7 +2899,7 @@
   {
    "url": "/unused/visa.svg",
    "type": "svg",
-   "bytes": 1236708,
+   "bytes": 1236717,
    "referencedBy": []
   },
   {
@@ -5114,6 +5115,9 @@
     },
     {
      "path": "lib/cms/blogs/workflow.ts"
+    },
+    {
+     "path": "lib/cms/scheduling.ts"
     }
    ],
    "importedBy": [],
@@ -5411,6 +5415,9 @@
     },
     {
      "path": "lib/cms/country-page-schema.ts"
+    },
+    {
+     "path": "lib/cms/country-page-seo.ts"
     },
     {
      "path": "lib/cms/country-pages.ts"
@@ -6966,6 +6973,9 @@
     },
     {
      "path": "lib/cms/blogs/scheduler.ts"
+    },
+    {
+     "path": "lib/cms/scheduling.ts"
     }
    ],
    "importedBy": [],
@@ -6989,6 +6999,9 @@
     },
     {
      "path": "lib/cms/events/workflow.ts"
+    },
+    {
+     "path": "lib/cms/scheduling.ts"
     }
    ],
    "importedBy": [],
@@ -7457,9 +7470,6 @@
      "path": "components/blog-details/RichContentInline.tsx"
     },
     {
-     "path": "components/blog-details/RichContentRenderer.tsx"
-    },
-    {
      "path": "components/blog-details/RichText.tsx"
     },
     {
@@ -7847,9 +7857,7 @@
      "path": "lib/cms/blogs/rich-text-json.ts"
     }
    ],
-   "importedBy": [
-    "components/blog-details/ArticleBlocks.tsx"
-   ],
+   "importedBy": [],
    "packages": [
     "react"
    ]
@@ -8840,6 +8848,9 @@
      "path": "components/cms/gallery/galleryPhotoSources.ts"
     },
     {
+     "path": "components/cms/media/ImageSizeHint.tsx"
+    },
+    {
      "path": "components/cms/media/uploadMedia.ts"
     },
     {
@@ -8857,7 +8868,7 @@
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 59,
+     "line": 60,
      "handler": "app/api/admin/media/route.ts"
     }
    ]
@@ -9143,6 +9154,24 @@
     "react"
    ]
   },
+  "components/cms/media/ImageSizeHint.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [
+    {
+     "path": "lib/cms/image-guidance.ts"
+    }
+   ],
+   "importedBy": [
+    "components/cms/gallery/GalleryReplaceImage.tsx",
+    "components/cms/records/MediaPicker.tsx"
+   ],
+   "packages": [
+    "react"
+   ]
+  },
   "components/cms/media/MediaLibraryClient.tsx": {
    "root": "components",
    "kind": "module",
@@ -9232,6 +9261,9 @@
      "path": "components/cms/records/MediaPicker.tsx"
     },
     {
+     "path": "lib/cms/image-guidance.ts"
+    },
+    {
      "path": "lib/cms/site-pages/countries.ts"
     }
    ],
@@ -9245,43 +9277,43 @@
     {
      "method": "GET",
      "url": "/api/admin/me",
-     "line": 40,
+     "line": 41,
      "handler": "app/api/admin/me/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/countries",
-     "line": 99,
+     "line": 100,
      "handler": "app/api/admin/countries/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/countries",
-     "line": 113,
+     "line": 114,
      "handler": "app/api/admin/countries/route.ts"
     },
     {
      "method": "PATCH",
      "url": "/api/admin/countries/:param",
-     "line": 117,
+     "line": 118,
      "handler": "app/api/admin/countries/[id]/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/universities",
-     "line": 191,
+     "line": 192,
      "handler": "app/api/admin/universities/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/universities/:param",
-     "line": 212,
+     "line": 213,
      "handler": "app/api/admin/universities/[id]/route.ts"
     },
     {
      "method": "PATCH",
      "url": "/api/admin/universities/:param",
-     "line": 215,
+     "line": 216,
      "handler": "app/api/admin/universities/[id]/route.ts"
     }
    ]
@@ -9662,6 +9694,9 @@
      "path": "components/cms/records/blog/PublishDateField.tsx"
     },
     {
+     "path": "components/cms/records/blog/TagsTextField.tsx"
+    },
+    {
      "path": "lib/cms/blogs/block-tree.ts"
     },
     {
@@ -9669,6 +9704,9 @@
     },
     {
      "path": "lib/cms/blogs/public.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     },
     {
      "path": "lib/cms/site-pages/blog.ts",
@@ -9688,7 +9726,7 @@
     {
      "method": "GET",
      "url": "/api/admin/blogs/listing",
-     "line": 145,
+     "line": 147,
      "handler": "app/api/admin/blogs/listing/route.ts"
     }
    ]
@@ -9709,6 +9747,9 @@
      "path": "components/cms/records/countryBuiltInContent.ts"
     },
     {
+     "path": "components/cms/records/seo/CountryPageSeoPanel.tsx"
+    },
+    {
      "path": "components/countries/CountryLandingPage.tsx"
     },
     {
@@ -9717,6 +9758,12 @@
     },
     {
      "path": "lib/cms/country-page-schema.ts"
+    },
+    {
+     "path": "lib/cms/country-page-seo.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -9732,13 +9779,13 @@
     {
      "method": "GET",
      "url": "/api/admin/countries/:param/page",
-     "line": 161,
+     "line": 164,
      "handler": "app/api/admin/countries/[id]/page/route.ts"
     },
     {
      "method": "PUT",
      "url": "/api/admin/countries/:param/page",
-     "line": 210,
+     "line": 213,
      "handler": "app/api/admin/countries/[id]/page/route.ts"
     }
    ]
@@ -9754,6 +9801,9 @@
     },
     {
      "path": "components/cms/records/MediaPicker.tsx"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -9769,13 +9819,13 @@
     {
      "method": "POST",
      "url": "/api/admin/universities",
-     "line": 62,
+     "line": 63,
      "handler": "app/api/admin/universities/route.ts"
     },
     {
      "method": "DELETE",
      "url": "/api/admin/universities/:param",
-     "line": 81,
+     "line": 82,
      "handler": "app/api/admin/universities/[id]/route.ts"
     }
    ]
@@ -9790,10 +9840,17 @@
      "path": "components/cms/AdminFeedbackProvider.tsx"
     },
     {
+     "path": "components/cms/media/ImageSizeHint.tsx"
+    },
+    {
      "path": "components/cms/media/uploadMedia.ts"
     },
     {
      "path": "components/ui/OptionalImage.tsx"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts",
+     "typeOnly": true
     }
    ],
    "importedBy": [
@@ -9806,11 +9863,11 @@
     "components/cms/records/UniversityPageBuilderClient.tsx",
     "components/cms/records/UniversitySectionSettings.tsx",
     "components/cms/records/blog/BlockContentFields.tsx",
-    "components/cms/records/blog/BlogSeoPanel.tsx",
     "components/cms/records/blog/BlogTaxonomyManager.tsx",
     "components/cms/records/blog/ImageGridFields.tsx",
     "components/cms/records/blog/PageSections.tsx",
-    "components/cms/records/blog/RichTextToolbar.tsx"
+    "components/cms/records/blog/RichTextToolbar.tsx",
+    "components/cms/records/seo/SeoPanel.tsx"
    ],
    "packages": [
     "lucide-react",
@@ -9822,7 +9879,7 @@
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 28,
+     "line": 31,
      "handler": "app/api/admin/media/route.ts"
     }
    ]
@@ -10106,6 +10163,9 @@
      "typeOnly": true
     },
     {
+     "path": "lib/cms/image-guidance.ts"
+    },
+    {
      "path": "lib/cms/root-slugs/rules.ts"
     },
     {
@@ -10145,31 +10205,31 @@
     {
      "method": "GET",
      "url": "/api/admin/universities/:param/page",
-     "line": 404,
+     "line": 405,
      "handler": "app/api/admin/universities/[id]/page/route.ts"
     },
     {
      "method": "GET",
      "url": "/api/admin/component-templates",
-     "line": 434,
+     "line": 435,
      "handler": "app/api/admin/component-templates/route.ts"
     },
     {
      "method": "PUT",
      "url": "/api/admin/universities/:param/page",
-     "line": 574,
+     "line": 575,
      "handler": "app/api/admin/universities/[id]/page/route.ts"
     },
     {
      "method": "POST",
      "url": "/api/admin/component-templates",
-     "line": 644,
+     "line": 645,
      "handler": "app/api/admin/component-templates/route.ts"
     },
     {
      "method": "DELETE",
      "url": "/api/admin/component-templates/:param",
-     "line": 658,
+     "line": 659,
      "handler": "app/api/admin/component-templates/[id]/route.ts"
     }
    ]
@@ -10188,6 +10248,9 @@
     },
     {
      "path": "components/cms/sectionOptions.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     },
     {
      "path": "lib/cms/section-content.ts"
@@ -10308,6 +10371,9 @@
     {
      "path": "lib/cms/blogs/public.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -10322,7 +10388,7 @@
     {
      "method": "GET",
      "url": "/api/admin/media",
-     "line": 72,
+     "line": 75,
      "handler": "app/api/admin/media/route.ts"
     }
    ]
@@ -10519,7 +10585,7 @@
    "entry": false,
    "imports": [
     {
-     "path": "components/cms/records/MediaPicker.tsx"
+     "path": "components/cms/records/seo/SeoPanel.tsx"
     },
     {
      "path": "lib/cms/blogs/public.ts",
@@ -10532,10 +10598,7 @@
    "importedBy": [
     "components/cms/records/BlogPostDesigner.tsx"
    ],
-   "packages": [
-    "lucide-react",
-    "react"
-   ]
+   "packages": []
   },
   "components/cms/records/blog/BlogSettingsFields.tsx": {
    "root": "components",
@@ -10577,6 +10640,9 @@
     },
     {
      "path": "components/cms/records/blog/blogApi.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -10792,6 +10858,9 @@
     },
     {
      "path": "lib/cms/blogs/rich-text.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -10823,6 +10892,21 @@
    ],
    "packages": [
     "lucide-react",
+    "react"
+   ]
+  },
+  "components/cms/records/blog/TagsTextField.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "components/cms/records/BlogPostDesigner.tsx",
+    "components/cms/records/seo/SeoPanel.tsx",
+    "components/cms/records/seo/TagChipsInput.tsx"
+   ],
+   "packages": [
     "react"
    ]
   },
@@ -11013,6 +11097,75 @@
      "line": 63,
      "detail": "`/countries/russia/hero.webp` is not in public/"
     }
+   ]
+  },
+  "components/cms/records/seo/CountryPageSeoPanel.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [
+    {
+     "path": "components/cms/records/seo/SeoPanel.tsx"
+    },
+    {
+     "path": "components/cms/records/seo/TagChipsInput.tsx"
+    },
+    {
+     "path": "lib/cms/country-page-schema.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/country-page-seo.ts"
+    }
+   ],
+   "importedBy": [
+    "components/cms/records/CountryPageEditorClient.tsx"
+   ],
+   "packages": []
+  },
+  "components/cms/records/seo/SeoPanel.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [
+    {
+     "path": "components/cms/records/MediaPicker.tsx"
+    },
+    {
+     "path": "components/cms/records/blog/TagsTextField.tsx"
+    },
+    {
+     "path": "lib/cms/blogs/seo.ts",
+     "typeOnly": true
+    }
+   ],
+   "importedBy": [
+    "components/cms/records/blog/BlogSeoPanel.tsx",
+    "components/cms/records/seo/CountryPageSeoPanel.tsx"
+   ],
+   "packages": [
+    "lucide-react",
+    "react"
+   ]
+  },
+  "components/cms/records/seo/TagChipsInput.tsx": {
+   "root": "components",
+   "kind": "module",
+   "runtime": "client",
+   "entry": false,
+   "imports": [
+    {
+     "path": "components/cms/records/blog/TagsTextField.tsx"
+    }
+   ],
+   "importedBy": [
+    "components/cms/records/seo/CountryPageSeoPanel.tsx"
+   ],
+   "packages": [
+    "lucide-react",
+    "react"
    ]
   },
   "components/cms/records/universityRecordsClient.tsx": {
@@ -11557,6 +11710,9 @@
     },
     {
      "path": "lib/cms/content.ts"
+    },
+    {
+     "path": "lib/cms/country-page-seo.ts"
     },
     {
      "path": "lib/cms/country-pages.ts"
@@ -12518,7 +12674,11 @@
      "typeOnly": true
     },
     {
-     "path": "lib/cms/homepage/content.ts"
+     "path": "lib/cms/homepage/content.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/homepage/props.ts"
     },
     {
      "path": "lib/cms/homepage/registry.ts"
@@ -12569,6 +12729,9 @@
    "imports": [
     {
      "path": "components/ui/Button.tsx"
+    },
+    {
+     "path": "lib/image-source.ts"
     }
    ],
    "importedBy": [
@@ -12593,7 +12756,7 @@
     {
      "method": "GET",
      "url": "/api/content/countries",
-     "line": 227,
+     "line": 241,
      "handler": "app/api/content/[type]/route.ts"
     }
    ]
@@ -13451,7 +13614,11 @@
      "path": "components/web-stories/WebStoriesViewer.tsx"
     },
     {
-     "path": "lib/cms/homepage/content.ts"
+     "path": "lib/cms/homepage/content.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/homepage/props.ts"
     },
     {
      "path": "lib/cms/site-pages/registry.ts"
@@ -13721,6 +13888,12 @@
      "method": "GET",
      "url": "/api/content/countries/:param/universities",
      "line": 121,
+     "handler": "app/api/content/countries/[slug]/universities/route.ts"
+    },
+    {
+     "method": "GET",
+     "url": "/api/content/countries/:param/universities",
+     "line": 396,
      "handler": "app/api/content/countries/[slug]/universities/route.ts"
     }
    ],
@@ -15274,7 +15447,7 @@
     {
      "method": "POST",
      "url": "/api/admin/internal-link-search",
-     "line": 27,
+     "line": 18,
      "handler": "app/api/admin/internal-link-search/route.ts"
     }
    ]
@@ -15557,11 +15730,14 @@
     "components/blog-details/BlogArticleRoute.tsx",
     "components/cms/records/blog/BlogDashboard.tsx",
     "components/cms/records/blog/BlogSeoPanel.tsx",
+    "components/cms/records/seo/SeoPanel.tsx",
     "components/events/EventRoute.tsx",
     "lib/cms/blogs/api.ts",
     "lib/cms/blogs/scheduler.ts",
     "lib/cms/blogs/workflow.ts",
-    "lib/seo/site-sitemap.ts"
+    "lib/cms/country-page-seo.ts",
+    "lib/seo/site-sitemap.ts",
+    "scripts/test-country-page-seo.mts"
    ],
    "packages": []
   },
@@ -15838,6 +16014,7 @@
     "lib/cms/cloudinary-direct.ts",
     "lib/cms/media-service.ts",
     "lib/cms/media.ts",
+    "lib/cms/safe-image.ts",
     "lib/cms/storage-cloudinary.ts",
     "lib/cms/validation.ts",
     "next.config.ts",
@@ -15903,6 +16080,9 @@
    "entry": false,
    "imports": [
     {
+     "path": "lib/cms/country-page-seo.ts"
+    },
+    {
      "path": "lib/cms/validation.ts"
     }
    ],
@@ -15910,9 +16090,46 @@
     "app/api/admin/countries/[id]/page/route.ts",
     "components/cms/records/CountryPageEditorClient.tsx",
     "components/cms/records/countryBuiltInContent.ts",
+    "components/cms/records/seo/CountryPageSeoPanel.tsx",
     "components/countries/CountryLandingPage.tsx",
+    "lib/cms/country-page-seo.ts",
     "lib/cms/country-pages.ts",
-    "lib/openapi/spec.ts"
+    "lib/openapi/spec.ts",
+    "scripts/test-country-page-seo.mts"
+   ],
+   "packages": [
+    "zod"
+   ]
+  },
+  "lib/cms/country-page-seo.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "lib/cms/blogs/seo.ts"
+    },
+    {
+     "path": "lib/cms/country-page-schema.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/validation.ts"
+    },
+    {
+     "path": "lib/seo/jsonld.ts"
+    }
+   ],
+   "importedBy": [
+    "app/api/admin/countries/[id]/page/route.ts",
+    "components/cms/records/CountryPageEditorClient.tsx",
+    "components/cms/records/seo/CountryPageSeoPanel.tsx",
+    "components/countries/CountryRoute.tsx",
+    "lib/cms/country-page-schema.ts",
+    "lib/cms/country-pages.ts",
+    "lib/seo/site-sitemap.ts",
+    "scripts/test-country-page-seo.mts"
    ],
    "packages": [
     "zod"
@@ -15934,12 +16151,16 @@
      "path": "lib/cms/country-page-schema.ts"
     },
     {
+     "path": "lib/cms/country-page-seo.ts"
+    },
+    {
      "path": "lib/cms/public-data.ts"
     }
    ],
    "importedBy": [
     "app/api/admin/countries/[id]/page/route.ts",
-    "components/countries/CountryRoute.tsx"
+    "components/countries/CountryRoute.tsx",
+    "lib/seo/site-sitemap.ts"
    ],
    "packages": [
     "drizzle-orm"
@@ -16088,6 +16309,9 @@
     },
     {
      "path": "lib/cms/events/dates.ts"
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16224,6 +16448,9 @@
     },
     {
      "path": "lib/cms/root-slugs/rules.ts"
+    },
+    {
+     "path": "lib/cms/scheduling.ts"
     }
    ],
    "importedBy": [
@@ -16409,7 +16636,16 @@
    "kind": "module",
    "runtime": "shared",
    "entry": false,
-   "imports": [],
+   "imports": [
+    {
+     "path": "lib/cms/image-guidance.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-optimizer.ts",
+     "typeOnly": true
+    }
+   ],
    "importedBy": [
     "components/cms/pages/FieldEditor.tsx",
     "lib/cms/homepage/content.ts",
@@ -16434,6 +16670,7 @@
     "lib/cms/homepage/fields/search-bar.ts",
     "lib/cms/homepage/fields/search-section.ts",
     "lib/cms/homepage/fields/testimonials-section.ts",
+    "lib/cms/homepage/props.ts",
     "lib/cms/homepage/registry.ts",
     "lib/cms/site-pages/fields/about-image-section.ts",
     "lib/cms/site-pages/fields/about-text-content.ts",
@@ -16484,6 +16721,9 @@
      "typeOnly": true
     },
     {
+     "path": "lib/cms/homepage/props.ts"
+    },
+    {
      "path": "lib/cms/validation.ts"
     },
     {
@@ -16527,6 +16767,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16559,6 +16802,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16575,6 +16821,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16591,6 +16840,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16607,6 +16859,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16623,6 +16878,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16639,6 +16897,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16655,6 +16916,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16687,6 +16951,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16704,6 +16971,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16720,6 +16990,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16736,6 +17009,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16756,6 +17032,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16788,6 +17067,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16804,6 +17086,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16836,6 +17121,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -16896,6 +17184,27 @@
    "packages": [
     "drizzle-orm"
    ]
+  },
+  "lib/cms/homepage/props.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "lib/cms/homepage-fields.ts",
+     "typeOnly": true
+    },
+    {
+     "path": "lib/cms/safe-image.ts"
+    }
+   ],
+   "importedBy": [
+    "components/homepage/HomePageRenderer.tsx",
+    "components/site-pages/SitePageRenderer.tsx",
+    "lib/cms/homepage/content.ts"
+   ],
+   "packages": []
   },
   "lib/cms/homepage/registry.ts": {
    "root": "lib",
@@ -17031,6 +17340,70 @@
     "zod"
    ]
   },
+  "lib/cms/image-guidance.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "components/cms/media/ImageSizeHint.tsx",
+    "components/cms/pages/CardImageEditors.tsx",
+    "components/cms/records/BlogPostDesigner.tsx",
+    "components/cms/records/CountryPageEditorClient.tsx",
+    "components/cms/records/CountryUniversitiesClient.tsx",
+    "components/cms/records/MediaPicker.tsx",
+    "components/cms/records/UniversityPageBuilderClient.tsx",
+    "components/cms/records/UniversitySectionSettings.tsx",
+    "components/cms/records/blog/BlockContentFields.tsx",
+    "components/cms/records/blog/BlogTaxonomyManager.tsx",
+    "components/cms/records/blog/RichTextToolbar.tsx",
+    "lib/cms/events/fields.ts",
+    "lib/cms/homepage-fields.ts",
+    "lib/cms/homepage/fields/about-section.ts",
+    "lib/cms/homepage/fields/big-news-section.ts",
+    "lib/cms/homepage/fields/enroll-now-section.ts",
+    "lib/cms/homepage/fields/expert-counselling-section.ts",
+    "lib/cms/homepage/fields/footer.ts",
+    "lib/cms/homepage/fields/freshers-party-highlights.ts",
+    "lib/cms/homepage/fields/globally-recognized-universities.ts",
+    "lib/cms/homepage/fields/hero-banner.ts",
+    "lib/cms/homepage/fields/mbbs-abroad-hero.ts",
+    "lib/cms/homepage/fields/mbbs-abroad.ts",
+    "lib/cms/homepage/fields/mbbs-countries.ts",
+    "lib/cms/homepage/fields/meet-our-team.ts",
+    "lib/cms/homepage/fields/navbar.ts",
+    "lib/cms/homepage/fields/partners-marquee.ts",
+    "lib/cms/homepage/fields/personalised-services.ts",
+    "lib/cms/homepage/fields/search-section.ts",
+    "lib/cms/site-pages/fields/about-image-section.ts",
+    "lib/cms/site-pages/fields/benefits-gallery.ts",
+    "lib/cms/site-pages/fields/blogs-grid.ts",
+    "lib/cms/site-pages/fields/brochures-grid.ts",
+    "lib/cms/site-pages/fields/brochures-intro.ts",
+    "lib/cms/site-pages/fields/contact-hero-banner.ts",
+    "lib/cms/site-pages/fields/contact-section.ts",
+    "lib/cms/site-pages/fields/exclusive-universities.ts",
+    "lib/cms/site-pages/fields/expert-counselling-location.ts",
+    "lib/cms/site-pages/fields/join-team-section.ts",
+    "lib/cms/site-pages/fields/mission-core-values.ts",
+    "lib/cms/site-pages/fields/national-presence.ts",
+    "lib/cms/site-pages/fields/page-banner.ts",
+    "lib/cms/site-pages/fields/partner-benefits.ts",
+    "lib/cms/site-pages/fields/partner-contact-section.ts",
+    "lib/cms/site-pages/fields/partnership-scope.ts",
+    "lib/cms/site-pages/fields/policy-content.ts",
+    "lib/cms/site-pages/fields/previous-events.ts",
+    "lib/cms/site-pages/fields/quote-banner.ts",
+    "lib/cms/site-pages/fields/services-grid.ts",
+    "lib/cms/site-pages/fields/upcoming-events.ts",
+    "lib/cms/site-pages/fields/video-grid.ts",
+    "lib/cms/site-pages/fields/web-stories-carousel.ts",
+    "lib/cms/site-pages/fields/web-stories-viewer.ts",
+    "lib/cms/site-pages/fields/welcome-banner.ts"
+   ],
+   "packages": []
+  },
   "lib/cms/image-optimizer.ts": {
    "root": "lib",
    "kind": "module",
@@ -17041,6 +17414,7 @@
     "app/api/admin/media/route.ts",
     "app/api/admin/media/upload-authorization/route.ts",
     "app/api/admin/media/upload-registration/route.ts",
+    "lib/cms/homepage-fields.ts",
     "lib/cms/media-service.ts",
     "scripts/.opt-svg-all.tmp.mjs",
     "scripts/measure-image-optimization.mjs",
@@ -17053,7 +17427,7 @@
    "hazards": [
     {
      "kind": "global-singleton",
-     "line": 89,
+     "line": 92,
      "detail": "process-wide `globalThis.GATE_KEY` assignment"
     }
    ]
@@ -17428,8 +17802,11 @@
     "lib/cms/events/workflow.ts",
     "lib/cms/gallery/workflow.ts",
     "lib/cms/root-slugs/check.ts",
+    "lib/cms/site-pages/countries-data.ts",
     "lib/search/store.ts",
-    "lib/seo/site-sitemap.ts"
+    "lib/seo/site-sitemap.ts",
+    "scripts/seed-legacy-posts.mjs",
+    "scripts/test-legacy-seed-root-slugs.mjs"
    ],
    "packages": [
     "drizzle-orm"
@@ -17456,10 +17833,41 @@
     "lib/cms/gallery/workflow.ts",
     "lib/cms/root-slugs/check.ts",
     "lib/cms/root-slugs/registry.ts",
+    "lib/cms/site-pages/countries-data.ts",
     "lib/search/store.ts",
     "lib/seo/site-sitemap.ts",
     "scripts/audit-root-slugs.mjs",
     "scripts/test-root-slugs.mjs"
+   ],
+   "packages": []
+  },
+  "lib/cms/safe-image.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [
+    {
+     "path": "lib/cms/cloudinary-url.ts"
+    }
+   ],
+   "importedBy": [
+    "lib/cms/homepage/props.ts",
+    "lib/cms/validation.ts"
+   ],
+   "packages": []
+  },
+  "lib/cms/scheduling.ts": {
+   "root": "lib",
+   "kind": "module",
+   "runtime": "shared",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "app/api/admin/blogs/[id]/workflow/route.ts",
+    "app/api/internal/blog-scheduler/route.ts",
+    "app/api/internal/event-scheduler/route.ts",
+    "lib/cms/events/workflow.ts"
    ],
    "packages": []
   },
@@ -17521,6 +17929,12 @@
      "path": "lib/cms/records.ts"
     },
     {
+     "path": "lib/cms/root-slugs/registry.ts"
+    },
+    {
+     "path": "lib/cms/root-slugs/rules.ts"
+    },
+    {
      "path": "lib/cms/site-pages/countries.ts"
     }
    ],
@@ -17561,6 +17975,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17609,6 +18026,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17625,6 +18045,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17641,6 +18064,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17657,6 +18083,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17673,6 +18102,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17689,6 +18121,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17788,6 +18223,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17804,6 +18242,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17852,6 +18293,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17868,6 +18312,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17884,6 +18331,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17900,6 +18350,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17916,6 +18369,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17932,6 +18388,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17948,6 +18407,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17964,6 +18426,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17980,6 +18445,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -17996,6 +18464,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18028,6 +18499,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18044,6 +18518,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18060,6 +18537,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18076,6 +18556,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18092,6 +18575,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18108,6 +18594,9 @@
     {
      "path": "lib/cms/homepage-fields.ts",
      "typeOnly": true
+    },
+    {
+     "path": "lib/cms/image-guidance.ts"
     }
    ],
    "importedBy": [
@@ -18169,7 +18658,8 @@
     "lib/cms/blogs/api.ts",
     "lib/cms/blogs/legacy.ts",
     "lib/cms/blogs/live.ts",
-    "lib/cms/blogs/validation.ts"
+    "lib/cms/blogs/validation.ts",
+    "lib/seo/site-sitemap.ts"
    ],
    "packages": []
   },
@@ -18442,6 +18932,9 @@
    "imports": [
     {
      "path": "lib/cms/cloudinary-url.ts"
+    },
+    {
+     "path": "lib/cms/safe-image.ts"
     }
    ],
    "importedBy": [
@@ -18467,6 +18960,7 @@
     "lib/cms/blogs/validation.ts",
     "lib/cms/content.ts",
     "lib/cms/country-page-schema.ts",
+    "lib/cms/country-page-seo.ts",
     "lib/cms/events/validation.ts",
     "lib/cms/homepage/content.ts",
     "lib/cms/university-pages.ts",
@@ -18570,6 +19064,7 @@
     "components/cms/univLayoutPreview.tsx",
     "components/homepage/GloballyRecognizedUniversities.tsx",
     "components/homepage/HeroBanner.tsx",
+    "components/homepage/MBBSAbroad.tsx",
     "components/ui/OptionalImage.tsx",
     "components/universities/events.tsx",
     "components/universities/studentTestimonials.tsx",
@@ -18823,7 +19318,8 @@
    "imports": [],
    "importedBy": [
     "components/seo/JsonLd.tsx",
-    "lib/cms/blogs/seo.ts"
+    "lib/cms/blogs/seo.ts",
+    "lib/cms/country-page-seo.ts"
    ],
    "packages": []
   },
@@ -18843,6 +19339,12 @@
      "path": "lib/cms/blogs/seo.ts"
     },
     {
+     "path": "lib/cms/country-page-seo.ts"
+    },
+    {
+     "path": "lib/cms/country-pages.ts"
+    },
+    {
      "path": "lib/cms/public-data.ts"
     },
     {
@@ -18853,6 +19355,9 @@
     },
     {
      "path": "lib/cms/root-slugs/rules.ts"
+    },
+    {
+     "path": "lib/cms/site-pages/page.ts"
     },
     {
      "path": "lib/cms/site-pages/registry.ts"
@@ -18906,7 +19411,9 @@
      "path": "lib/cms/cloudinary-url.ts"
     }
    ],
-   "importedBy": [],
+   "importedBy": [
+    "scripts/test-legacy-seed-root-slugs.mjs"
+   ],
    "packages": [
     "next"
    ]
@@ -19097,6 +19604,20 @@
    "importedBy": [],
    "packages": [
     "node:module"
+   ]
+  },
+  "scripts/lib/legacy-post-root-slug.mjs": {
+   "root": "scripts",
+   "kind": "module",
+   "runtime": "node",
+   "entry": false,
+   "imports": [],
+   "importedBy": [
+    "scripts/seed-legacy-posts.mjs",
+    "scripts/test-legacy-seed-root-slugs.mjs"
+   ],
+   "packages": [
+    "drizzle-orm/pg-core"
    ]
   },
   "scripts/lib/media-references.mts": {
@@ -19375,6 +19896,17 @@
     "sharp"
    ]
   },
+  "scripts/provision-db-permissions.mjs": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [],
+   "importedBy": [],
+   "packages": [
+    "postgres"
+   ]
+  },
   "scripts/run-samara-browser-with-restore.mjs": {
    "root": "scripts",
    "kind": "script",
@@ -19425,7 +19957,15 @@
    "kind": "script",
    "runtime": "node",
    "entry": true,
-   "imports": [],
+   "imports": [
+    {
+     "path": "lib/cms/root-slugs/registry.ts",
+     "dynamic": true
+    },
+    {
+     "path": "scripts/lib/legacy-post-root-slug.mjs"
+    }
+   ],
    "importedBy": [],
    "packages": [
     "node:fs",
@@ -19946,6 +20486,41 @@
     "node:assert/strict"
    ]
   },
+  "scripts/test-country-page-seo.mts": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [
+    {
+     "path": "lib/cms/blogs/seo.ts"
+    },
+    {
+     "path": "lib/cms/country-page-schema.ts"
+    },
+    {
+     "path": "lib/cms/country-page-seo.ts"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "node:assert/strict"
+   ]
+  },
+  "scripts/test-country-page-tags-browser.mjs": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [],
+   "importedBy": [],
+   "packages": [
+    "esbuild",
+    "node:assert/strict",
+    "node:path",
+    "playwright"
+   ]
+  },
   "scripts/test-country-pages.mjs": {
    "root": "scripts",
    "kind": "script",
@@ -20337,6 +20912,31 @@
     "node:crypto",
     "node:fs/promises",
     "playwright"
+   ]
+  },
+  "scripts/test-legacy-seed-root-slugs.mjs": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [
+    {
+     "path": "lib/cms/root-slugs/registry.ts",
+     "dynamic": true
+    },
+    {
+     "path": "next.config.ts",
+     "dynamic": true
+    },
+    {
+     "path": "scripts/lib/legacy-post-root-slug.mjs"
+    }
+   ],
+   "importedBy": [],
+   "packages": [
+    "drizzle-orm/pg-core",
+    "node:assert/strict",
+    "node:fs"
    ]
   },
   "scripts/test-main-page-fixes.mjs": {
@@ -20849,6 +21449,21 @@
    "importedBy": [],
    "packages": [
     "node:assert/strict"
+   ]
+  },
+  "scripts/test-video-thumbnail-profile.mjs": {
+   "root": "scripts",
+   "kind": "script",
+   "runtime": "node",
+   "entry": true,
+   "imports": [],
+   "importedBy": [],
+   "packages": [
+    "node:assert/strict",
+    "node:fs",
+    "node:path",
+    "node:url",
+    "sharp"
    ]
   },
   "scripts/test-website-pages.mjs": {

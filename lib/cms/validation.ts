@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { isOwnCloudinaryUrl } from "@/lib/cms/cloudinary-url";
+import { isSafeCountryImage } from "@/lib/cms/safe-image";
+
+// Moved to a Zod-free module so public client components can use it without bundling Zod; re-exported for existing importers.
+export { isSafeCountryImage };
 
 // This module also runs in the browser, where the CSP forbids eval: skip Zod's `Function("")` probe (and the CSP
 // violation report it causes) and use its non-compiled parser. Same validation results; Zod's global setting.
@@ -36,25 +40,6 @@ const countrySectionSchema = z.object({
 
 export const countrySectionsSchema = z.array(countrySectionSchema).max(40)
   .refine((sections) => new Set(sections.map((section) => section.id)).size === sections.length, "Section IDs must be unique");
-
-export const isSafeCountryImage = (value: string): boolean => {
-  if (value === "") return true;
-  // Local images must be image files under public/, never app routes, API endpoints or build assets.
-  if (value.startsWith("/")) return /^\/(?!api\/|_next\/|admin\/)[A-Za-z0-9._~/-]+\.(?:png|jpe?g|webp|avif|gif|svg)$/i.test(value) && !value.includes("..");
-  try {
-    const url = new URL(value);
-    const approvedHosts = new Set(["images.unsplash.com", "flagcdn.com", "www.figma.com"]);
-    for (const envValue of [process.env.CMS_S3_PUBLIC_BASE_URL, process.env.NEXT_PUBLIC_SITE_URL]) {
-      if (!envValue) continue;
-      try { approvedHosts.add(new URL(envValue).hostname); } catch { /* invalid optional host */ }
-    }
-    // Cloudinary's host is shared by every account: only this site's own public image deliveries are approved.
-    if (isOwnCloudinaryUrl(url)) return true;
-    return url.protocol === "https:" && url.port === "" && !url.username && !url.password && approvedHosts.has(url.hostname);
-  } catch {
-    return false;
-  }
-};
 
 const isSafeCanonicalUrl = (value: string): boolean => {
   if (value === "") return true;

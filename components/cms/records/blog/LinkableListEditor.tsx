@@ -77,7 +77,6 @@ export default function LinkableListEditor({
     }, 0);
   };
 
-  const isLinkSelected = /^\[([^\]]+)\]\(([^)]+)\)$/.test(selectedText);
   const hasSelection = selectedText.trim().length > 0;
 
   return (

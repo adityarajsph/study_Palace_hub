@@ -81,6 +81,11 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - `cms/public-data.ts` — `PublicDataUnavailableError`, `databaseErrorSummary(error)` (error name + SQLSTATE/errno code; unwraps Drizzle's `Failed query` wrapper; withholds messages naming a host, address, port, user or URL) and `publicDataFailure(context, error): never` (logs `[public-data] <context> failed: …` and throws).
 - Public readers in `cms/records.ts`, `cms/content.ts`, `cms/site-pages/page.ts`, `cms/site-pages/countries-data.ts`, `cms/country-pages.ts`, `cms/university-pages.ts`, `cms/root-slugs/registry.ts` (`resolveRootSlug`, `ambiguousRootSlugs`, `rootRedirectTarget`), `cms/blogs/store.ts` and `cms/events/store.ts` (public readers and redirects), `cms/homepage/page.ts#getPublishedHomepage` and `seo/site-sitemap.ts` now **throw** on a database error instead of returning `[]`/`null`/`{}`; "no published record" still returns null. `getPublishedNavbarProps`/`getPublishedFooterProps` keep their built-in fallback (layout). Decision: `decisions.md` 2026-11-25.
 
+## Update 2026-12-20: Zod-free public renderer helpers
+
+- `cms/safe-image.ts` (pure, no Zod): `isSafeCountryImage` (moved verbatim from `cms/validation.ts`, which re-exports it, so its importers are unchanged).
+- `cms/homepage/props.ts` (pure, no Zod): `editableFromDefaults`, `propsFromData`, `EMPTY_RICH_DOCUMENT` (moved verbatim from `cms/homepage/content.ts`, which re-exports them). Public client renderers (`HomePageRenderer`, `SitePageRenderer`) import from here: importing `content.ts` runs `z.config()` and ships all of Zod (~110 KB) to every public page. Keep both modules Zod-free. Decision: `decisions.md` 2026-12-20.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 

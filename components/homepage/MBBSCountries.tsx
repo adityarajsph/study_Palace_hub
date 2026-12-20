@@ -7,7 +7,6 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 
 // Editable content (CMS). `ctaHref` is "" by default: the original "Register Now" button has no
 // navigation, so it keeps rendering as a plain <Button> until a destination is set.
-// (PINS below is not rendered today, so it is not part of the editable content.)
 export const DEFAULT_CONTENT = {
   title: "MBBS From 12+ Countries",
   description: "We offer comprehensive guidance and support for students who want to pursue MBBS in 12+ Country",
@@ -25,70 +24,6 @@ export type MBBSCountriesProps = {
   mapImage?: string | StaticImageData;
   mapImageAlt?: string;
 };
-
-// ── Country pin data — exact Figma positions (design canvas: 1109×674px) ─
-// Each pin: pin image + label above it
-// Figma pin size: w=46.156px h=62.852px
-// All positions as % of the 1109×674 canvas so they scale with the section
-// pin.left / pin.top = pin element left/top as % of container width/height
-// label is positioned above the pin
-const PINS = [
-  {
-    name: "Russia",
-    // pin left=572px (51.58%), top=316.99px (47.03%)
-    // label left=600.65px center (54.16%), top=289.64px (42.97%)
-    pinLeft:   "51.58%",
-    pinTop:    "47.03%",
-    labelLeft: "54.16%",
-    labelTop:  "39.97%",
-    rotate:    0,
-    flip:      true,   // Figma: -scale-y-100 rotate-180 = flipped upside-down pin = standard upright pin
-  },
-  {
-    name: "Italy",
-    // pin left=366.13px (33.01%), top=322.51px (47.85%)
-    // label left=389.71px center (35.14%), top=297.64px (44.16%)
-    pinLeft:   "33.01%",
-    pinTop:    "47.85%",
-    labelLeft: "35.14%",
-    labelTop:  "40.16%",
-    rotate:    0,
-    flip:      false,
-  },
-  {
-    name: "Nepal",
-    // pin left=554.31px (49.98%), top=465.91px (69.12%)
-    // label left=578.58px center (52.17%), top=438.05px (64.99%)
-    pinLeft:   "49.98%",
-    pinTop:    "69.12%",
-    labelLeft: "52.17%",
-    labelTop:  "62.99%",
-    rotate:    0,
-    flip:      false,
-  },
-  {
-    name: "Australia",
-    // pin left=253.46px (22.86%), top=434.49px (64.46%)
-    // label centered at 266.72px (24.05%), top=402.94px (59.78%), rotated -12.67deg
-    pinLeft:   "22.86%",
-    pinTop:    "64.46%",
-    labelLeft: "24.05%",
-    labelTop:  "57.78%",
-    rotate:    -12.67,
-    flip:      false,
-  },
-  {
-    name: "Georgia",
-    // pin left=787.59px (71.02%), top=421.09px (62.48%)
-    // label left=810.17px center (73.06%), top=396.49px (58.82%)
-    pinLeft:   "71.02%",
-    pinTop:    "62.48%",
-    labelLeft: "73.06%",
-    labelTop:  "56.82%",
-    rotate:    0,
-    flip:      true,
-  },
-];
 
 // Shared look of the "Register Now" CTA (identical for the <Button> and <ButtonLink> forms).
 const CTA_CLASS = "mc-reg-btn flex items-center justify-center text-white uppercase shadow-none";

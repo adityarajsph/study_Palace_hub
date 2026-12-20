@@ -591,3 +591,10 @@ Use the existing account-scoped Cloudinary delivery allow-list (cloud name only)
 - **Rejected:** a shared `cacheHandler` (DynamoDB/S3/Redis): new infrastructure and dependencies for a low-traffic site. Time-based ISR only: still per instance, and up to N seconds stale after "Visitors now see this version".
 - **Cost:** each public page view runs its CMS queries (Neon pooler). No CDN caching of HTML (responses are `private, no-store`); static assets and `/_next/static` are unaffected.
 - Status: Active.
+
+## Public client components stay Zod-free (2026-12-20)
+- **Decision:** helpers used by public client components (`editableFromDefaults`, `propsFromData`, `isSafeCountryImage`) live in Zod-free modules (`lib/cms/homepage/props.ts`, `lib/cms/safe-image.ts`); `lib/cms/homepage/content.ts` and `lib/cms/validation.ts` re-export them for existing (admin/server) importers.
+- **Why:** `content.ts` calls `z.config()` at module level, so any client import of it bundled all of Zod. Measured on a production build: homepage JS 964 → 837 KB, `/about-us` 1118 → 991 KB (uncompressed transfer).
+- **Hero background:** `HeroBanner` renders its CMS background through `next/image` (`fill`, `sizes="100vw"`, eager + `fetchPriority="high"`, `object-left-top` = the former CSS background position) instead of a CSS `url()` of the original file. Homepage image bytes fell 418–504 KB per load across 390/768/1440 px.
+- **Not done:** `lib/cms/gallery/model.ts` still brings Zod into the public gallery `AlbumRenderer` (module-level schemas; a larger split).
+- Status: Active.

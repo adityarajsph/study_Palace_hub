@@ -1,10 +1,10 @@
 "use client";
 
-import type { StaticImageData } from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { imageSource } from "@/lib/image-source";
+import { imageSource, type ImageSourceValue } from "@/lib/image-source";
 
 /** Original homepage hero content; every key is also an optional prop (CMS-editable). */
 export const DEFAULT_CONTENT = {
@@ -44,11 +44,9 @@ type HeroBannerProps = {
   children?: ReactNode;
 };
 
-/** CSS `url('…')` value; falls back to the original image for empty/invalid sources. */
-function cssBackgroundUrl(value: unknown): string {
-  const usable = imageSource(value) ?? DEFAULT_CONTENT.backgroundImage;
-  const url = typeof usable === "string" ? usable : usable.src;
-  return `url('${url.replace(/['\\\n\r]/g, (ch) => encodeURIComponent(ch))}')`;
+/** The background source; falls back to the original image for empty/invalid sources. */
+function backgroundSource(value: unknown): ImageSourceValue {
+  return imageSource(value) ?? DEFAULT_CONTENT.backgroundImage;
 }
 
 export default function HeroBanner({
@@ -83,8 +81,21 @@ export default function HeroBanner({
   };
 
   return (
-    <section className="w-full" style={{ backgroundImage: cssBackgroundUrl(backgroundImage), backgroundRepeat: "no-repeat", backgroundSize: "cover", minHeight: "100vh"  }} >
-      <div className={`relative w-full min-h-[92vh] bg-[#020916]/30 text-white flex flex-col justify-between select-none ${hasSlot ? "overflow-x-clip pt-20 lg:pt-28" : "overflow-hidden"}`}>
+    <section className="relative w-full" style={{ minHeight: "100vh" }} >
+      {/* Background: served through next/image (resized per viewport, WebP/AVIF) instead of a CSS url() of the
+          original file. object-left-top matches the former CSS background's default 0 0 position (same crop). */}
+      <Image
+        src={backgroundSource(backgroundImage)}
+        alt=""
+        fill
+        sizes="100vw"
+        loading="eager"
+        fetchPriority="high"
+        className="object-cover object-left-top"
+      />
+      {/* Overlay: covers the whole hero (section), behind the content layers below (z-10 / z-20). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[#020916]/30" />
+      <div className={`relative w-full min-h-[92vh] text-white flex flex-col justify-between select-none ${hasSlot ? "overflow-x-clip pt-20 lg:pt-28" : "overflow-hidden"}`}>
 
       {/* ========================================== */}
       {/* HERO MAIN CONTENT */}

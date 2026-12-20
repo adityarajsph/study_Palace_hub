@@ -12,7 +12,6 @@ import YouTubeEmbed from "@/components/blog-details/YouTubeEmbed";
 import { parseYouTubeId, videoOptionsOf, watchUrlFor } from "@/lib/cms/blogs/youtube";
 import BlogEnquiryForm from "@/components/blog-details/BlogEnquiryForm";
 import RichText, { RichInline } from "@/components/blog-details/RichText";
-import RichContentRenderer from "@/components/blog-details/RichContentRenderer";
 import RichContentInline from "@/components/blog-details/RichContentInline";
 import { BLOCK_LABELS, LAYOUT_BLOCK_TYPES } from "@/lib/cms/blogs/blocks";
 import { splitTableRow } from "@/lib/cms/blogs/table";

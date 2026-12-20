@@ -23,7 +23,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link2, Trash2, Bold, Italic } from 'lucide-react';
 import HyperlinkModal, { HyperlinkData } from './HyperlinkModal';
 import { loadContent, jsonToHtml } from '@/lib/cms/blogs/rich-text-json';
-import type { JSONContent } from '@tiptap/react';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -179,14 +178,6 @@ export default function RichTextEditorV2({
 
   const getCurrentFontSize = () => {
     return editor.getAttributes('textStyle').fontSize || null;
-  };
-
-  const handleFontSizeChange = (size: string) => {
-    if (size === 'Default') {
-      editor.chain().focus().unsetFontSize().run();
-    } else {
-      editor.chain().focus().setFontSize(size).run();
-    }
   };
 
   return (

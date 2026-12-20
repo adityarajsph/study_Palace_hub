@@ -86,7 +86,7 @@ export async function POST(request: Request) {
     // Remove duplicates and limit
     const unique = Array.from(new Map(results.map(r => [r.url, r])).values()).slice(0, limit);
     return NextResponse.json(unique);
-  } catch (error) {
+  } catch {
     return apiError('Search failed', 500);
   }
 }

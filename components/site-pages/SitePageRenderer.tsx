@@ -43,7 +43,8 @@ import { RussianUni, DEFAULT_CONTENT as COUNTRY_UNIVERSITIES_HEADING } from "@/c
 import CollegeCards from "@/components/countries/collegeCards";
 import { SectionErrorBoundary } from "@/components/cms/universitySectionRegistry";
 import { SITE_COMPONENTS, sitePage, type SitePageDef } from "@/lib/cms/site-pages/registry";
-import { editableFromDefaults, propsFromData, type HomeSection } from "@/lib/cms/homepage/content";
+import type { HomeSection } from "@/lib/cms/homepage/content";
+import { editableFromDefaults, propsFromData } from "@/lib/cms/homepage/props";
 
 type AnyComponent = ComponentType<Record<string, unknown>>;
 type Entry = { Component: AnyComponent; defaults: Record<string, unknown>; fixed?: Record<string, unknown> };

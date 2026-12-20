@@ -92,31 +92,6 @@ function videoSources(video: VideoItem, thumbnailSize: "maxresdefault" | "hqdefa
   };
 }
 
-// YouTube SVG logo (red + white)
-function YoutubeLogo({ className = "" }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 90 20"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-label="YouTube"
-    >
-      <text
-        x="0"
-        y="16"
-        fontFamily="Arial, sans-serif"
-        fontWeight="bold"
-        fontSize="18"
-        fill="white"
-        letterSpacing="-0.5"
-      >
-        YouTube
-      </text>
-    </svg>
-  );
-}
-
 // YouTube play button (the classic red+white icon)
 function YoutubePlayIcon({ size = 52 }) {
   return (

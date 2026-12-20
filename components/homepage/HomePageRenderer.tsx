@@ -28,7 +28,8 @@ import { SearchBar } from "@/components/ui/searchbar";
 import { HERO_SEARCH_BAR_DEFAULTS, HERO_SEARCH_CLASS } from "@/components/homepage/heroSearchBar";
 import { SectionErrorBoundary } from "@/components/cms/universitySectionRegistry";
 import { HOME_COMPONENTS, homeComponent } from "@/lib/cms/homepage/registry";
-import { editableFromDefaults, propsFromData, type HomeSection } from "@/lib/cms/homepage/content";
+import type { HomeSection } from "@/lib/cms/homepage/content";
+import { editableFromDefaults, propsFromData } from "@/lib/cms/homepage/props";
 
 type AnyComponent = ComponentType<Record<string, unknown>>;
 /**

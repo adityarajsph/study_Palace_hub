@@ -4,7 +4,7 @@
  * field. Designed to be dropped into any editor (Event, Blog, University,
  * Country, Gallery, Website Pages) with minimal configuration.
  */
-import { type FieldProblem, normaliseIssues } from "@/lib/cms/validation/editorErrors";
+import { normaliseIssues } from "@/lib/cms/validation/editorErrors";
 
 export type ValidationErrorSummaryProps = {
   /** Raw validation issues from the server, e.g. [{ path: ["includedServices", "0"], message: "..." }]. */

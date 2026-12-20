@@ -129,6 +129,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Legacy nested address of a university that is now served at its root URL (verified: root returns 200).
+  // The nested route cannot resolve it (no China post or CMS page links it), so it would 404 without this.
+  async redirects() {
+    return [
+      {
+        source: "/mbbs-abroad/mbbs-in-china/peking-university-health-science-center",
+        destination: "/peking-university-health-science-center",
+        permanent: true, // Next.js sends 308 for permanent redirects
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       // unsplash.com

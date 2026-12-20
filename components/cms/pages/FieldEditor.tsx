@@ -235,7 +235,7 @@ export function FieldEditor({ field, value, original, onChange, mediaFolder, con
     case "image": {
       const text = typeof value === "string" ? value : "";
       const originalSrc = previewSrc(original);
-      return <div className="space-y-2"><MediaPicker label={field.label} value={text} folder={mediaFolder} onChange={(next) => onChange(next)} />
+      return <div className="space-y-2"><MediaPicker label={field.label} value={text} folder={mediaFolder} recommended={field.size} usage={field.usage} onChange={(next) => onChange(next)} />
         {/* eslint-disable-next-line @next/next/no-img-element -- small editor-only preview of the original image */}
         {!text && originalSrc && <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><img src={originalSrc} alt="" className="h-12 w-16 rounded object-cover" /><span className="text-[11px] text-slate-500">Original image in use. Choose an image to replace it.</span></div>}
         {text && originalSrc && <button type="button" onClick={() => onChange("")} className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 hover:underline"><RotateCcw size={12} />Use the original image</button>}

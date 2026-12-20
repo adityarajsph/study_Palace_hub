@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import MediaPicker from "@/components/cms/records/MediaPicker";
 import { FALLBACK_COUNTRY_IMAGE, type CardImageEdits, type ImageOverride } from "@/lib/cms/site-pages/countries";
+import { size } from "@/lib/cms/image-guidance";
 
 type ImageKind = keyof CardImageEdits;
 export type CardImageEditState = {
@@ -149,7 +150,7 @@ export function CountryCardImages() {
             <p className="text-[10px] text-slate-500">{isPending ? <span className="font-semibold text-amber-800">Unsaved image change</span> : record ? "Own image" : "No image: shows the default building photo"}</p>
           </div>
         </div>
-        <MediaPicker label={`Card image for ${row.name}`} value={record ?? ""} folder={mediaFolder} onChange={(url) => url ? choose("countries", row.id, { record: url, display: url }) : choose("countries", row.id, { record: null, display: FALLBACK_COUNTRY_IMAGE })} />
+        <MediaPicker label={`Card image for ${row.name}`} recommended={size(1600, 810)} value={record ?? ""} folder={mediaFolder} onChange={(url) => url ? choose("countries", row.id, { record: url, display: url }) : choose("countries", row.id, { record: null, display: FALLBACK_COUNTRY_IMAGE })} />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" disabled={!canWrite.countries || !isPending || busy === key} onClick={() => save(row)} className={primary}>{busy === key ? "Saving…" : "Save image"}</button>
           <button type="button" disabled={!isPending || busy === key} onClick={() => discard("countries", row.id)} className={button}>Discard</button>
@@ -258,7 +259,7 @@ export function UniversityCardImages() {
             <p className="text-[10px] text-slate-500">{isPending ? <span className="font-semibold text-amber-800">Unsaved logo change</span> : record ? "Own logo" : row.featuredImage ? "Uses its featured image" : "No logo or featured image"}{row.published ? "" : " · not published"}</p>
           </div>
         </div>
-        <MediaPicker label={`Logo for ${row.name}`} value={record ?? ""} folder={mediaFolder} onChange={(url) => url ? choose("universities", row.id, { record: url, display: url }) : choose("universities", row.id, { record: null, display: row.featuredImage })} />
+        <MediaPicker label={`Logo for ${row.name}`} recommended={size(96, 96)} value={record ?? ""} folder={mediaFolder} onChange={(url) => url ? choose("universities", row.id, { record: url, display: url }) : choose("universities", row.id, { record: null, display: row.featuredImage })} />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" disabled={!canWrite.universities || !isPending || busy === key} onClick={() => save(row)} className={primary}>{busy === key ? "Saving…" : "Save image"}</button>
           <button type="button" disabled={!isPending || busy === key} onClick={() => discard("universities", row.id)} className={button}>Discard</button>

@@ -138,6 +138,7 @@ export default function FmgeClassesSection({
                                     height={videoPoster && typeof videoPoster === "object" ? videoPoster.height : bgDoctorImg.height}
                                     className="h-full w-full object-cover"
                                     placeholder={videoPoster && typeof videoPoster === "object" ? "blur" : "empty"}
+                                    sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) calc(100vw - 3rem), (max-width: 1279px) calc((100vw - 15rem) / 2), 520px"
                                 />
                                 {/* TODO: replace with a real YouTube embed once videoUrl is provided */}
                                 <div

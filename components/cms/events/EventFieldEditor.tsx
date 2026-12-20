@@ -56,7 +56,7 @@ function Field({ spec, ...props }: { spec: FieldSpec } & FieldProps) {
     case "toggle":
       return <label className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-xs font-semibold text-slate-700 ${error ? "border-rose-500" : "border-slate-200"}`}><span>{spec.label}{hint}{errorText}</span><input aria-label={spec.label} data-event-field-path={fieldPath} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} type="checkbox" checked={value === true} onChange={(event) => props.setValue(spec, event.target.checked)} className="size-4 accent-emerald-700" /></label>;
     case "media":
-      return <div data-event-field-path={fieldPath}>{label}<div className="mt-1.5"><MediaPicker label={spec.label} value={String(value ?? "")} onChange={(url) => props.setValue(spec, url)} folder={spec.folder ?? "/events/"} usage="general" validationError={error} /> </div>{hint}{errorText}</div>;
+      return <div data-event-field-path={fieldPath}>{label}<div className="mt-1.5"><MediaPicker label={spec.label} recommended={spec.size} value={String(value ?? "")} onChange={(url) => props.setValue(spec, url)} folder={spec.folder ?? "/events/"} usage="general" validationError={error} /> </div>{hint}{errorText}</div>;
     case "datetime": {
       // Stored as an absolute timestamp; shown and edited in the event's own timezone.
       const local = typeof value === "string" ? isoToLocal(value, props.timezone) : "";

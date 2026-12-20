@@ -93,6 +93,7 @@ export default function AdvancedTrainingSection({
                             alt={imageAlt}
                             width={imageSrc && typeof imageSrc === "object" ? imageSrc.width : univCampusImg.width}
                             height={imageSrc && typeof imageSrc === "object" ? imageSrc.height : univCampusImg.height}
+                            sizes="(min-width: 1280px) 616px, (min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
                             className="h-full w-full object-cover"
                             placeholder={imageSrc && typeof imageSrc === "object" ? "blur" : "empty"}
                         />

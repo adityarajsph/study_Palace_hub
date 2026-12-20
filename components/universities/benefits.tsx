@@ -85,6 +85,20 @@ export const DEFAULT_CONTENT: Required<BenefitsProps> = {
     videoPoster: univCampusImg,
 };
 
+/**
+ * Rendered width of the video poster box (measured in-browser; the box is `fill` inside `aspect-video`).
+ * Mobile/tablet: single column, section padding px-4 / sm:px-6.
+ * Desktop (lg, 1024px+): 5fr/7fr grid inside px-25 padding with a gap-10 (40px); the video column is 7/12 of that.
+ * From 1280px the max-w-7xl container stops growing and the card bleeds to the viewport's right edge, adding
+ * (100vw - 1280px) / 2 + 100px (the lg:-mr-[…] rule), which gives 50vw + ~67px (≈1027px at 1920px).
+ */
+const VIDEO_POSTER_SIZES =
+    "(max-width: 639px) calc(100vw - 2rem), " +
+    "(max-width: 1023px) calc(100vw - 3rem), " +
+    "(max-width: 1079px) calc((100vw - 240px) * 7 / 12), " +
+    "(max-width: 1279px) calc((100vw - 240px) * 7 / 12 + (100vw - 1080px) / 2), " +
+    "calc(50vw + 67px)";
+
 export default function BenefitsSection({
     sectionLabel = DEFAULT_CONTENT.sectionLabel,
     eyebrow = DEFAULT_CONTENT.eyebrow,
@@ -183,7 +197,7 @@ export default function BenefitsSection({
                                     alt={videoTitle}
                                     fill
                                     className="object-cover"
-                                    sizes="(max-width: 1024px) 100vw, 640px"
+                                    sizes={VIDEO_POSTER_SIZES}
                                 />
                                 <div
                                     aria-hidden="true"

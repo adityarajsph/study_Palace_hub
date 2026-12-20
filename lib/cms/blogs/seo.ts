@@ -166,6 +166,14 @@ export function contentReadiness(article: BlogArticle, context: { slugTaken?: bo
   else add("author", "author", "Author", article.authorId ? "good" : "improve", article.authorId ? "Linked to an author profile." : "Choose an author profile instead of free text.", "author");
   if (!article.category.trim()) add("author", "category", "Category", "fix", "Choose a category before publishing.", "category");
 
+  return scoreReadiness(checks);
+}
+
+/**
+ * Weighted 0–100 readiness from a checklist (only categories with applicable checks count; their weight is
+ * redistributed). Shared by the Blog checklist above and the MBBS Country Page checklist (lib/cms/country-page-seo).
+ */
+export function scoreReadiness(checks: SeoCheck[]): ContentReadiness {
   // Weighted score per category (only applicable checks count).
   let earned = 0;
   let possible = 0;
@@ -189,6 +197,13 @@ export function contentReadiness(article: BlogArticle, context: { slugTaken?: bo
 export function faqEntries(article: BlogArticle) {
   return article.components.filter((block) => block.visible && block.type === "faq" && text(block.content.heading).trim() && text(block.content.text).trim())
     .map((block) => ({ question: plain(text(block.content.heading)), answer: plain(text(block.content.text)) }));
+}
+
+/** Absolute URL for a custom canonical (site path or HTTPS), or null when it is empty/invalid. Shared with Country Posts. */
+export function customCanonicalUrl(custom: string): string | null {
+  if (custom.startsWith("/") && !custom.startsWith("//")) return `${siteOrigin()}${custom}`;
+  if (/^https:\/\/[^\s]+$/i.test(custom)) return custom;
+  return null;
 }
 
 /** Absolute canonical URL: custom (validated) or self-referencing. */

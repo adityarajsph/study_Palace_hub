@@ -50,7 +50,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
   return <main className="min-h-screen bg-slate-50">
     <header className="relative isolate flex min-h-[360px] items-end overflow-hidden bg-slate-950 px-5 py-12 text-white sm:min-h-[460px] sm:px-10">
       {post.featuredImage&&<><Image src={post.featuredImage} alt="" fill priority sizes="100vw" className="-z-20 object-cover" /><div className="absolute inset-0 -z-10 bg-slate-950/65" /></>}
-      <div className="mx-auto w-full max-w-6xl"><Link href={`/countries/${post.countrySlug}`} className="text-sm font-semibold text-emerald-300 hover:underline">{post.countryName}</Link><h1 className="mt-3 max-w-4xl text-3xl font-bold leading-tight sm:text-5xl">{post.title}</h1>{post.shortDescription&&<p className="mt-4 max-w-3xl text-base leading-7 text-white/85 sm:text-lg">{post.shortDescription}</p>}</div>
+      <div className="mx-auto w-full max-w-6xl"><Link href={`/${post.countrySlug}`} className="text-sm font-semibold text-emerald-300 hover:underline">{post.countryName}</Link><h1 className="mt-3 max-w-4xl text-3xl font-bold leading-tight sm:text-5xl">{post.title}</h1>{post.shortDescription&&<p className="mt-4 max-w-3xl text-base leading-7 text-white/85 sm:text-lg">{post.shortDescription}</p>}</div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:py-14">
       <article className="min-w-0">
@@ -66,7 +66,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
         })}</div>
         {!hasUniversitySection && post.universities.length > 0 && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"><h2 className="text-2xl font-bold text-slate-900">Universities to explore</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{post.universities.map((university) => <UniversityNavigationLink key={university.id} href={`/${university.slug}`} className="rounded-xl border border-slate-200 bg-white p-4 font-semibold text-slate-800 hover:border-emerald-300 hover:text-emerald-800">{university.name}{university.city && <span className="mt-1 block text-sm font-normal text-slate-500">{university.city}</span>}</UniversityNavigationLink>)}</div></section>}
       </article>
-      <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Study destination</p><Link href={`/countries/${post.countrySlug}`} className="mt-2 block text-lg font-bold text-emerald-800 hover:underline">{post.countryName}</Link><p className="mt-4 text-sm text-slate-600">{post.universities.length} associated universities</p><Link href={`/universities?country=${encodeURIComponent(post.countrySlug)}`} className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">Browse universities</Link></aside>
+      <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Study destination</p><Link href={`/${post.countrySlug}`} className="mt-2 block text-lg font-bold text-emerald-800 hover:underline">{post.countryName}</Link><p className="mt-4 text-sm text-slate-600">{post.universities.length} associated universities</p><Link href={`/universities?country=${encodeURIComponent(post.countrySlug)}`} className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">Browse universities</Link></aside>
     </div>
   </main>;
 }

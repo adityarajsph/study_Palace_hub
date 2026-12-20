@@ -10,6 +10,7 @@ import { COUNTRY_PAGE_SECTIONS, countryPageSaveSchema, findOtherCountryMentions,
 import { countryPageSlug } from "@/lib/cms/country-pages";
 import { findRootSlugOwners } from "@/lib/cms/root-slugs/registry";
 import { legacyCountryPath, rootPath } from "@/lib/cms/root-slugs/rules";
+import { basicSeo, isMbbsCountryPageSlug } from "@/lib/cms/country-page-seo";
 
 /**
  * Country landing page editor API (one CMS page per country; see lib/cms/country-pages.ts).
@@ -110,7 +111,9 @@ export async function PUT(request: Request, context: Context) {
 
       if (input.action === "draft" || input.action === "publish") {
         const content = input.content!;
-        const seo = input.seo!;
+        // Blog-parity SEO extras are kept only for the 13 MBBS country pages; any other page stores title/description/keywords.
+        const mbbsSeo = isMbbsCountryPageSlug(country.slug);
+        const seo: CountryPageSeo = mbbsSeo ? input.seo! : basicSeo(input.seo!);
         if (!content.hero.title.trim()) return { error: "title" as const };
         if (!(await cmsMediaReferencesExist(tx, { content, seo }))) return { error: "media" as const };
         let page = current;
@@ -135,7 +138,7 @@ export async function PUT(request: Request, context: Context) {
         await tx.insert(cmsSections).values(COUNTRY_PAGE_SECTIONS.map(({ key, name }, index) => ({
           pageId: page.id, sectionType: key, sectionName: name, content: content[key] as Record<string, unknown>, sortOrder: index + 1, isVisible: content[key].visible, updatedAt: now,
         })));
-        const seoValues = { metaTitle: seo.title || null, metaDescription: seo.description || null, metaKeywords: seo.keywords || null, ogImage: content.hero.imageUrl || null, canonicalUrl: null, updatedAt: now };
+        const seoValues = { metaTitle: seo.title || null, metaDescription: seo.description || null, metaKeywords: seo.keywords || null, ogImage: (mbbsSeo && seo.ogImage) || content.hero.imageUrl || null, canonicalUrl: (mbbsSeo && seo.canonical) || null, updatedAt: now };
         await tx.insert(cmsSeo).values({ pageId: page.id, ...seoValues }).onConflictDoUpdate({ target: cmsSeo.pageId, set: seoValues });
         await tx.update(cmsPages).set({ status: "published", publishedAt: page.publishedAt ?? now, featuredImage: content.hero.imageUrl || null, updatedBy: admin.id, updatedAt: now }).where(eq(cmsPages.id, page.id));
         await tx.insert(cmsPageVersions).values({ pageId: page.id, versionNumber: versionNumber + 1, createdBy: admin.id,

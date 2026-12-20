@@ -26,7 +26,7 @@ export default async function CountryPage({ params, searchParams }: PageProps) {
     const owner = await resolveRootSlug(record.slug);
     if (owner?.type === "country" && owner.id === record.id) permanentRedirect(withQuery(`/${record.slug}`, await searchParams));
   }
-  const page = await renderCountry(slug);
+  const page = await renderCountry(slug, false);
   if (!page) notFound();
   return page;
 }

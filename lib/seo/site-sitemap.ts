@@ -12,11 +12,14 @@ import { and, eq, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { cmsPages, cmsSeo, countries, universities } from "@/drizzle/schema";
 import { SITE_PAGES } from "@/lib/cms/site-pages/registry";
+import { getPublishedSitePage } from "@/lib/cms/site-pages/page";
 import { listActiveCountryRecords } from "@/lib/cms/records";
 import { siteOrigin } from "@/lib/cms/blogs/seo";
 import { ambiguousRootSlugs } from "@/lib/cms/root-slugs/registry";
 import { legacyCountryPath, legacyCountryPostPath, publicPathFor } from "@/lib/cms/root-slugs/rules";
 import { publicDataFailure } from "@/lib/cms/public-data";
+import { isMbbsCountryPageSlug } from "@/lib/cms/country-page-seo";
+import { publishedCountryPageIndexing } from "@/lib/cms/country-pages";
 
 export type SitemapEntry = { url: string; lastModified?: Date; changeFrequency?: "daily" | "weekly" | "monthly"; priority?: number };
 
@@ -46,12 +49,28 @@ export async function siteSitemapEntries(): Promise<SitemapEntry[]> {
 
   // Website Pages and public listing pages (their content is edited in the CMS; no per-page date is recorded).
   const listings = ["/countries", "/universities", "/mbbs-abroad"];
-  for (const page of SITE_PAGES) if (page.route && page.route.startsWith("/") && !listings.includes(page.route)) push(page.route, { changeFrequency: "monthly", priority: 0.6 });
+  for (const page of SITE_PAGES) {
+    if (!page.route || !page.route.startsWith("/") || listings.includes(page.route)) continue;
+    // Legal pages without a published version show a "being prepared" notice marked noindex (InformationPage): not listed.
+    if (page.group === "legal" && !(await getPublishedSitePage(page.key))) continue;
+    push(page.route, { changeFrequency: "monthly", priority: 0.6 });
+  }
   for (const path of listings) push(path, { changeFrequency: "weekly", priority: 0.7 });
 
   const ambiguous = await ambiguousRootSlugs();
   // Active country landing pages (canonical /<slug>; /countries/<slug> while the slug is shared).
-  for (const country of await listActiveCountryRecords()) push(ambiguous.has(country.slug) ? legacyCountryPath(country.slug) : publicPathFor("country", country.slug), { changeFrequency: "weekly", priority: 0.7 });
+  const activeCountries = await listActiveCountryRecords();
+  // The 13 MBBS country pages honour their published SEO: "hide from search results" and a canonical pointing
+  // elsewhere both leave the page out (other countries are listed exactly as before).
+  let mbbsIndexing = new Map<string, { robotsIndex?: boolean; canonical?: string }>();
+  try { mbbsIndexing = await publishedCountryPageIndexing(activeCountries.filter((country) => isMbbsCountryPageSlug(country.slug)).map((country) => country.id)); }
+  catch (error) { publicDataFailure("siteSitemapEntries", error); }
+  for (const country of activeCountries) {
+    const path = ambiguous.has(country.slug) ? legacyCountryPath(country.slug) : publicPathFor("country", country.slug);
+    const seo = isMbbsCountryPageSlug(country.slug) ? mbbsIndexing.get(country.id) : undefined;
+    if (seo && (seo.robotsIndex === false || !isSelf(seo.canonical, path))) continue;
+    push(path, { changeFrequency: "weekly", priority: 0.7 });
+  }
 
   try {
     const db = getDb();

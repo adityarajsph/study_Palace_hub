@@ -16,6 +16,9 @@ import MediaPicker from "@/components/cms/records/MediaPicker";
 import { builtInCountryPage, hasBuiltInCountryPage } from "@/components/cms/records/countryBuiltInContent";
 import { COUNTRY_PAGE_SECTIONS, blankCountryPage, countrySectionHasContent, findOtherCountryMentions, type CountryPageContent, type CountryPageSectionKey, type CountryPageSeo, type CountryReviewFlag } from "@/lib/cms/country-page-schema";
 import type { PageOverrides } from "@/lib/cms/content";
+import { size } from "@/lib/cms/image-guidance";
+import CountryPageSeoPanel from "@/components/cms/records/seo/CountryPageSeoPanel";
+import { isMbbsCountryPageSlug } from "@/lib/cms/country-page-seo";
 
 type Country = { id: string; name: string; slug: string; isActive: boolean; shortDescription: string | null; description: string | null };
 type PageStatus = "none" | "draft" | "published" | "archived";
@@ -72,13 +75,13 @@ function SectionSettings({ selected, content, setContent, mediaFolder, countryNa
       <TextInput label="Subtitle" value={s.subtitle} multiline onChange={(subtitle) => patch("hero", { subtitle })} />
       <TextInput label="Languages spoken" value={s.languages} onChange={(languages) => patch("hero", { languages })} />
       <TextInput label="Currency" value={s.currency} onChange={(currency) => patch("hero", { currency })} />
-      <MediaPicker label="Banner image" value={s.imageUrl} folder={mediaFolder} onChange={(imageUrl) => patch("hero", { imageUrl })} />
+      <MediaPicker label="Banner image" recommended={size(2560, 1028)} value={s.imageUrl} folder={mediaFolder} onChange={(imageUrl) => patch("hero", { imageUrl })} />
       {!s.imageUrl && <p className="text-[11px] text-slate-400">No image chosen: the banner keeps the design&apos;s default photo.</p>}
     </>; }
     case "intro": { const s = content.intro; return <>
       <TextInput label="Heading" value={s.heading} onChange={(heading) => patch("intro", { heading })} placeholder={`e.g. MBBS in ${countryName} for Indian Students`} />
       <TextList label="Paragraphs" itemLabel="Paragraph" hint={MARKUP_HINT} items={s.paragraphs} onChange={(paragraphs) => patch("intro", { paragraphs })} />
-      <MediaPicker label="Photo" value={s.imageUrl} folder={mediaFolder} onChange={(imageUrl) => patch("intro", { imageUrl })} />
+      <MediaPicker label="Photo" recommended={size(2048, 1778)} value={s.imageUrl} folder={mediaFolder} onChange={(imageUrl) => patch("intro", { imageUrl })} />
       <TextInput label="Photo description" value={s.imageAlt} onChange={(imageAlt) => patch("intro", { imageAlt })} />
       {!s.imageUrl && <p className="text-[11px] text-slate-400">No photo chosen: a neutral graduation photo is shown (never another country&apos;s photo).</p>}
     </>; }
@@ -89,7 +92,7 @@ function SectionSettings({ selected, content, setContent, mediaFolder, countryNa
       <TextInput label="Label above benefit cards" value={s.additionalLabel} onChange={(additionalLabel) => patch("why", { additionalLabel })} />
       <TextList label="Benefit cards" itemLabel="Benefit" multiline={false} items={s.benefits} onChange={(benefits) => patch("why", { benefits })} />
       <TextInput label="Closing paragraph" value={s.outro} multiline hint={MARKUP_HINT} onChange={(outro) => patch("why", { outro })} />
-      <MediaPicker label="Map image" value={s.mapImage} folder={mediaFolder} onChange={(mapImage) => patch("why", { mapImage })} />
+      <MediaPicker label="Map image" recommended={size(1200)} value={s.mapImage} folder={mediaFolder} onChange={(mapImage) => patch("why", { mapImage })} />
       <TextInput label="Map description" value={s.mapAlt} onChange={(mapAlt) => patch("why", { mapAlt })} />
       {!s.mapImage && <p className="text-[11px] text-slate-400">No map chosen: a neutral world map is shown.</p>}
     </>; }
@@ -310,7 +313,10 @@ export default function CountryPageEditorClient() {
       <aside aria-label="Component settings" className={`min-h-0 flex-col overflow-y-auto border-slate-200 bg-white xl:flex xl:border-l ${mobileTab === "edit" ? "flex md:fixed md:inset-y-0 md:right-0 md:z-50 md:w-[min(26rem,100%)] md:shadow-2xl xl:static xl:w-auto xl:shadow-none" : "hidden"}`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 xl:hidden"><p className="text-sm font-semibold text-slate-700">Edit component</p><button type="button" onClick={() => setMobileTab("preview")} aria-label="Close settings" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><X size={16} /></button></div>
         <div data-testid="component-settings" data-component={selected} className="space-y-4 p-4">
-          {selected === "seo" ? <>
+          {selected === "seo" && isMbbsCountryPageSlug(country.slug) ? <>
+            <div><p className="text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">Page</p><h2 className="text-base font-bold">Search preview (SEO)</h2></div>
+            <CountryPageSeoPanel seo={seo} onChange={setSeo} content={content} countryName={country.name} publicPath={publicPath || `/${country.slug}`} onSelectComponent={(key) => { if (COUNTRY_PAGE_SECTIONS.some((section) => section.key === key)) setSelected(key as CountryPageSectionKey); }} />
+          </> : selected === "seo" ? <>
             <div><p className="text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">Page</p><h2 className="text-base font-bold">Search preview</h2></div>
             <TextInput label="Page title" value={seo.title} onChange={(title) => setSeo((current) => ({ ...current, title }))} placeholder={`${content.hero.title} | Study Palace Hub`} />
             <TextInput label="Page description" value={seo.description} multiline onChange={(description) => setSeo((current) => ({ ...current, description }))} />

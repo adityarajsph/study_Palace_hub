@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { isSafeCountryImage } from "@/lib/cms/validation";
+import { countryPageSeoExtraShape } from "@/lib/cms/country-page-seo";
 
 // This module also runs in the browser, where the CSP forbids eval: skip Zod's `Function("")` probe (and the CSP
 // violation report it causes) and use its non-compiled parser. Same validation results; Zod's global setting.
@@ -50,7 +51,8 @@ export const countryPageContentSchema = z.object({
 }).strict();
 export type CountryPageContent = z.infer<typeof countryPageContentSchema>;
 
-export const countryPageSeoSchema = z.object({ title: z.string().trim().max(255), description: z.string().trim().max(5_000), keywords: z.string().trim().max(2_000) }).strict();
+/** title/description/keywords for every page; the optional extras are kept only for the 13 MBBS pages (lib/cms/country-page-seo). */
+export const countryPageSeoSchema = z.object({ title: z.string().trim().max(255), description: z.string().trim().max(5_000), keywords: z.string().trim().max(2_000), ...countryPageSeoExtraShape }).strict();
 export type CountryPageSeo = z.infer<typeof countryPageSeoSchema>;
 
 export const countryPageSaveSchema = z.object({

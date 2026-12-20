@@ -3,6 +3,9 @@ import path from "node:path";
 import Module from "node:module";
 import ts from "typescript";
 import postgres from "postgres";
+import { collisionMessage, planLegacyPost, postgresExecutor } from "./lib/legacy-post-root-slug.mjs";
+// Root-slug ownership rules shared with the CMS (needs the tsx + image-stub loaders: see package.json db:seed:legacy-posts).
+const registry = await import("../lib/cms/root-slugs/registry.ts");
 const legacyCatalog = JSON.parse(fs.readFileSync(path.resolve("lib/cms/legacy-catalog.json"), "utf8"));
 
 const sourcePath = path.resolve("lib/constants.tsx");
@@ -78,6 +81,7 @@ try {
     let inserted = 0;
     let repaired = 0;
     let skipped = 0;
+    const collisions = [];
     for (const descriptor of legacyPosts) {
       const country = descriptor.countrySlug;
       const sourceCopy = COUNTRY_CONTENT[country.replace("mbbs-in-", "")];
@@ -85,6 +89,14 @@ try {
       const [countryRow] = await tx`select id, name, featured_image from public.countries where slug=${country} limit 1`;
       if (!countryRow) throw new Error(`Country is missing: ${country}`);
       const [existing] = await tx`select id,created_at,updated_at,created_by,updated_by from public.cms_pages where slug=${descriptor.slug} limit 1`;
+      // Same ownership rule as the CMS: never insert (or repair) a post whose root slug another record owns.
+      const plan = await planLegacyPost(registry, postgresExecutor(tx), descriptor.slug, existing?.id ?? null);
+      if (plan.action === "skip") {
+        console.warn(collisionMessage(descriptor.slug, existing?.id ?? null, plan.reason));
+        collisions.push({ slug: descriptor.slug, existingPostId: existing?.id ?? null, reason: plan.reason });
+        skipped += 1;
+        continue;
+      }
       const matchedUniversities = descriptor.universityNames.length
         ? await tx`select id,name from public.universities where country_id=${countryRow.id} and name=any(${descriptor.universityNames})`
         : [];
@@ -160,8 +172,12 @@ try {
       await tx`insert into public.cms_page_versions (page_id,version_number,snapshot) values (${page.id},1,${tx.json(snapshot)})`;
       inserted += 1;
     }
-    return { inserted, repaired, skipped, expected: legacyPosts.length };
+    return { inserted, repaired, skipped, expected: legacyPosts.length, collisions };
   });
   console.log(JSON.stringify(result, null, 2));
   console.log("Only source-backed Russia/Kyrgyzstan copy was imported; generic FAQ copy and unprovided SEO fields were left empty. Existing records are repaired only while they remain untouched imports, and university references point to existing database records.");
-} finally { await sql.end(); }
+} finally {
+  await sql.end();
+  // The registry's legacy-Blog lookup opens the app's lazy pool (drizzle/index.ts); close it so the process exits.
+  await globalThis.__spDb?.$client?.end();
+}

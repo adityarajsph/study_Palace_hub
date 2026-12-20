@@ -15,6 +15,9 @@ try {
     const countries = await tx`select id, name from public.countries order by sort_order asc, name asc, id asc`;
     const existing = await tx`select country_id, slug from public.cms_pages where content_type = 'post'`;
     const slugs = new Set((await tx`select slug from public.cms_pages`).map((row) => row.slug));
+    // A country owns its root URL /{slug}: never create a post whose slug a country record already holds.
+    const countrySlugs = new Set((await tx`select slug from public.countries`).map((row) => row.slug));
+    for (const slug of countrySlugs) slugs.add(slug);
     const existingCountries = new Set(existing.map((row) => row.country_id).filter(Boolean));
     const added = [];
     const skipped = [];
@@ -27,7 +30,7 @@ try {
       const title = `MBBS in ${country.name}`;
       const slug = slugify(title);
       if (!slug || slugs.has(slug)) {
-        skipped.push({ country: country.name, reason: "derived slug is empty or already used" });
+        skipped.push({ country: country.name, reason: "derived slug is empty, already used, or owned by a country root URL" });
         continue;
       }
       const [post] = await tx`

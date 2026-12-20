@@ -8,6 +8,8 @@ import { withLiveCountries } from "@/lib/cms/site-pages/countries";
 import { liveCountriesListing } from "@/lib/cms/site-pages/countries-data";
 
 export const revalidate = 300;
+// Self-referencing canonical, resolved against the root layout's metadataBase (siteOrigin()), like the sitemap URL.
+export const metadata = { alternates: { canonical: "/countries" } };
 
 // Countries & Universities › Total Countries: a published version replaces the original page below, rendered with the
 // same components and the live Country/University records; without one the original page is shown unchanged.

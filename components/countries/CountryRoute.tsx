@@ -22,6 +22,7 @@ import { entrySections, getPageOverrides, getPublishedEntry } from "@/lib/cms/co
 import { applyCountryOverrides } from "@/lib/cms/overrides";
 import { getCountryRecord, listActiveUniversityRecords } from "@/lib/cms/records";
 import { getPublishedCountryPage } from "@/lib/cms/country-pages";
+import { countryPageJsonLd, countryPageSeoMetadata, countryPageStructuredData, isMbbsCountryPageSlug } from "@/lib/cms/country-page-seo";
 import CountryLandingPage from "@/components/countries/CountryLandingPage";
 import { CountryUniversitySection } from "@/components/countries/CountryUniversityList";
 
@@ -47,7 +48,11 @@ export async function countryMetadata(slug: string, atRoot: boolean): Promise<Me
   const record = await getCountryRecord(slug);
   if (record && !record.isActive) return null;
   // A published CMS country page (admin "Edit Page") takes precedence; otherwise the existing page below.
-  const cmsPage = record ? await getPublishedCountryPage(record.id) : null;
+  const cmsPage = record ? await getPublishedCountryPage(record.id, { withSeoExtra: isMbbsCountryPageSlug(record.slug) }) : null;
+  // The 13 MBBS pages: Blog-equivalent metadata (robots, custom canonical, Open Graph, Twitter) from the published SEO.
+  if (record && cmsPage?.seoExtra) {
+    return { metadataBase: countryMetadataBase(), ...countryPageSeoMetadata(cmsPage.content, { title: cmsPage.seo.title, description: cmsPage.seo.description, keywords: cmsPage.seo.keywords, ...cmsPage.seoExtra }, record.name, canonicalFor(record.slug), record.featuredImage) };
+  }
   if (record && cmsPage) {
     const title = cmsPage.seo.title || `${cmsPage.content.hero.title || `MBBS in ${record.name}`} | Study Palace Hub`;
     const description = cmsPage.seo.description || cmsPage.content.hero.subtitle || `Study MBBS in ${record.name} with Study Palace Hub.`;
@@ -92,11 +97,16 @@ export async function countryMetadata(slug: string, atRoot: boolean): Promise<Me
 }
 
 /** The country page, or null for an unknown or inactive country (the caller shows 404). */
-export async function renderCountry(slug: string): Promise<React.ReactNode | null> {
+export async function renderCountry(slug: string, atRoot = true): Promise<React.ReactNode | null> {
   const contentSlug = contentSlugFor(slug);
   const record = await getCountryRecord(slug);
   if (record && !record.isActive) return null;
-  const cmsPage = record ? await getPublishedCountryPage(record.id) : null;
+  const cmsPage = record ? await getPublishedCountryPage(record.id, { withSeoExtra: isMbbsCountryPageSlug(record.slug) }) : null;
+  // The 13 MBBS pages: JSON-LD (WebPage/Article, breadcrumbs, visible FAQs) before the unchanged page design.
+  if (record && cmsPage?.seoExtra) {
+    const data = countryPageStructuredData(cmsPage.content, { title: cmsPage.seo.title, description: cmsPage.seo.description, keywords: cmsPage.seo.keywords, ...cmsPage.seoExtra }, record.name, atRoot ? `/${record.slug}` : `/countries/${record.slug}`, { publishedAt: cmsPage.publishedAt ?? null, updatedAt: cmsPage.updatedAt ?? null });
+    return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: countryPageJsonLd(data) }} /><CountryLandingPage content={cmsPage.content} countryName={record.name} universities={await countryUniversities(record)} /></>;
+  }
   if (record && cmsPage) return <CountryLandingPage content={cmsPage.content} countryName={record.name} universities={await countryUniversities(record)} />;
   const entry = await getPublishedEntry("countries", slug) ??
     (contentSlug !== slug ? await getPublishedEntry("countries", contentSlug) : null);

@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable content of components/partner-with-us/ExclusiveUniversities.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -29,8 +30,8 @@ export const FIELDS: HomeField[] = [
       { key: "name", label: "University name", kind: "text", hint: "Also the logo's alt text." },
       { key: "filter", label: "Tab", kind: "text", hint: "The key of the tab it belongs to (e.g. russia)." },
       { key: "bg", label: "Card background photo (tablets / desktops)", kind: "image", hint: "Decorative. Leave empty to keep the original." },
-      { key: "logo", label: "Logo (tablets / desktops)", kind: "image", hint: "Leave empty to keep the original." },
-      { key: "mobileLogo", label: "Logo (phones)", kind: "image", hint: "Leave empty to keep the original." },
+      { key: "logo", label: "Logo (tablets / desktops)", kind: "image", hint: "Leave empty to keep the original.", size: size(350, 350) },
+      { key: "mobileLogo", label: "Logo (phones)", kind: "image", hint: "Leave empty to keep the original.", size: size(160, 160) },
       { key: "footerBg", label: "Name strip colour", kind: "text", hint: "CSS colour, e.g. #1d6eb7. Empty = the original colour." },
       { key: "mobileBg", label: "Logo area colour (phones)", kind: "text", hint: "CSS colour, e.g. #dfe7f1. Empty = the original colour." },
     ],

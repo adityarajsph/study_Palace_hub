@@ -1,8 +1,9 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable fields of components/homepage/HeroBanner.tsx (keys = its DEFAULT_CONTENT keys). */
 export const FIELDS: HomeField[] = [
-  { key: "backgroundImage", label: "Background image", kind: "image", hint: "Full-screen photo behind the headline. Leave empty to keep the original." },
+  { key: "backgroundImage", label: "Background image", kind: "image", hint: "Full-screen photo behind the headline. Leave empty to keep the original.", size: size(2560, 1440) },
   { key: "headingStart", label: "Headline line 1 — start", kind: "text", hint: "Bold text before the highlighted word (e.g. \"Study In\")." },
   { key: "headingAccent", label: "Headline line 1 — highlighted word", kind: "text", hint: "Shown in italic light cyan (e.g. \"Abroad\")." },
   { key: "headingEnd", label: "Headline line 1 — end", kind: "text", hint: "Bold text after the highlighted word (e.g. \"From\")." },

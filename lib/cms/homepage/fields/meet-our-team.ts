@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable fields of components/homepage/MeetOurTeam.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -6,7 +7,7 @@ export const FIELDS: HomeField[] = [
   { key: "title", label: "Section title", kind: "text" },
   { key: "featuredName", label: "Featured (big card) member name", kind: "text", hint: "Also used as the photo's alt text." },
   { key: "featuredRole", label: "Featured (big card) member role", kind: "text" },
-  { key: "featuredPhoto", label: "Featured (big card) member photo", kind: "image" },
+  { key: "featuredPhoto", label: "Featured (big card) member photo", kind: "image", size: size(1290, 1612) },
   {
     key: "members",
     label: "Team members (small cards)",
@@ -16,7 +17,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "name", label: "Name", kind: "text", hint: "Also used as the photo's alt text." },
       { key: "role", label: "Role", kind: "text" },
-      { key: "photo", label: "Photo", kind: "image" },
+      { key: "photo", label: "Photo", kind: "image", size: size(636, 910) },
     ],
   },
 ];

@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable content of components/collections/PreviousEventsSection.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -26,7 +27,7 @@ export const FIELDS: HomeField[] = [
           { key: "date", label: "Date (badge)", kind: "text", hint: "e.g. 17 JUNE" },
           { key: "venue", label: "Venue", kind: "text" },
           { key: "address", label: "Address", kind: "textarea" },
-          { key: "image", label: "Photo", kind: "image", hint: "Choose an image from the Media Library; empty keeps the original photo." },
+          { key: "image", label: "Photo", kind: "image", hint: "Choose an image from the Media Library; empty keeps the original photo.", size: size(834, 1112) },
           { key: "imageAlt", label: "Photo alt text", kind: "text", hint: "Describe the image for screen readers. Empty uses the city name." },
           { key: "registerHref", label: "Event link", kind: "url", allow: ["path", "https"], hint: "Optional. An empty destination keeps the card non-clickable." },
           { key: "archived", label: "Archived (hidden from visitors)", kind: "boolean" },

@@ -1,4 +1,5 @@
 import type { HomeField, HomeLinkKind } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /**
  * Editable fields of components/about-us/ContactSection.tsx (keys = its DEFAULT_CONTENT keys).
@@ -26,7 +27,7 @@ export const FIELDS: HomeField[] = [
   { key: "successTitle", label: "After sending: title", kind: "text" },
   { key: "successText", label: "After sending: message", kind: "textarea" },
   { key: "successButtonLabel", label: "After sending: button text", kind: "text", hint: "The button resets the form." },
-  { key: "illustrationImage", label: "Illustration beside the form", kind: "image", altKey: "illustrationImageAlt", hint: "Desktop only. Leave empty to keep the original." },
+  { key: "illustrationImage", label: "Illustration beside the form", kind: "image", altKey: "illustrationImageAlt", hint: "Desktop only. Leave empty to keep the original.", size: size(1200, 2044) },
   { key: "illustrationImageAlt", label: "Illustration alt text", kind: "text" },
   {
     key: "offices",
@@ -42,8 +43,8 @@ export const FIELDS: HomeField[] = [
       { key: "chakra", label: "Show the Ashoka Chakra on the middle stripe", kind: "boolean", hint: "For the Indian flag." },
     ],
   },
-  { key: "officeRouteIcon", label: "Office card icon — route", kind: "image", hint: "Decorative, top-right of every office card. Leave empty to keep the original." },
-  { key: "officeLocationIcon", label: "Office card icon — location", kind: "image", hint: "Decorative, top-right of every office card. Leave empty to keep the original." },
+  { key: "officeRouteIcon", label: "Office card icon — route", kind: "image", hint: "Decorative, top-right of every office card. Leave empty to keep the original.", size: size(80, 80) },
+  { key: "officeLocationIcon", label: "Office card icon — location", kind: "image", hint: "Decorative, top-right of every office card. Leave empty to keep the original.", size: size(80, 80) },
   { key: "contactsHeading", label: "Contact links heading", kind: "text" },
   {
     key: "contacts",
@@ -55,7 +56,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "text", label: "Text shown", kind: "text", hint: "e.g. the phone number or email address." },
       { key: "href", label: "Link", kind: "url", allow: NAV, hint: "tel:+91…, mailto:…, a site path or https://. Empty = shown without a link." },
-      { key: "icon", label: "Icon", kind: "image", hint: "Leave empty to keep the original icon." },
+      { key: "icon", label: "Icon", kind: "image", hint: "Leave empty to keep the original icon.", size: size(36, 36) },
     ],
   },
   { key: "socialsHeading", label: "Social links heading", kind: "text" },
@@ -70,7 +71,7 @@ export const FIELDS: HomeField[] = [
       { key: "label", label: "Network name", kind: "text", hint: "Read out by screen readers (e.g. \"Facebook\")." },
       { key: "handle", label: "Handle shown", kind: "text" },
       { key: "href", label: "Profile URL", kind: "url", allow: ["https"], hint: "https:// link; opens in a new tab. Empty = shown without a link." },
-      { key: "icon", label: "Icon", kind: "image", hint: "Leave empty to keep the original icon." },
+      { key: "icon", label: "Icon", kind: "image", hint: "Leave empty to keep the original icon.", size: size(32, 32) },
     ],
   },
   { key: "ctaEyebrow", label: "Bottom banner: small label", kind: "text" },
@@ -78,6 +79,6 @@ export const FIELDS: HomeField[] = [
   { key: "ctaLabel", label: "Bottom banner: button text", kind: "text" },
   { key: "ctaHref", label: "Bottom banner: button link", kind: "url", allow: NAV, hint: "When the visitor is already on that page the button scrolls back to the top. Empty = no link." },
   { key: "ctaBackgroundImage", label: "Bottom banner: background pattern", kind: "image", hint: "Shown very faintly. Leave empty to keep the original." },
-  { key: "ctaImage", label: "Bottom banner: photo", kind: "image", altKey: "ctaImageAlt", hint: "Leave empty to keep the original." },
+  { key: "ctaImage", label: "Bottom banner: photo", kind: "image", altKey: "ctaImageAlt", hint: "Leave empty to keep the original.", size: size(2560, 560) },
   { key: "ctaImageAlt", label: "Bottom banner: photo alt text", kind: "text" },
 ];

@@ -1,5 +1,6 @@
 import type { HomeField, HomeLinkKind } from "@/lib/cms/homepage-fields";
 import { NAV_ICON_OPTIONS, NAV_MENU_OPTIONS } from "@/components/ui/navbarContent";
+import { size } from "@/lib/cms/image-guidance";
 
 /**
  * Editable fields of components/ui/Navbar.tsx (keys = NAVBAR_DEFAULTS in components/ui/navbarContent.ts).
@@ -18,7 +19,7 @@ const menuItems = (itemLabel: string): HomeField[] => [
 ];
 
 export const FIELDS: HomeField[] = [
-  { key: "logo", label: "Logo", kind: "image", altKey: "logoAlt", hint: "Empty = the original Study Palace Hub logo." },
+  { key: "logo", label: "Logo", kind: "image", altKey: "logoAlt", hint: "Empty = the original Study Palace Hub logo.", size: size(442, 92) },
   { key: "logoAlt", label: "Logo alt text", kind: "text" },
   {
     key: "links", label: "Navigation links", kind: "rows", itemLabel: "Navigation link", titleKey: "label", maxItems: 10,

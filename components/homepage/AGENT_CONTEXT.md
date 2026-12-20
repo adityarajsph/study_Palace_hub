@@ -342,7 +342,7 @@ Primary Purpose: Every section rendered on the single-page marketing homepage (`
 
 ### `HomePageRenderer.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/cms/universitySectionRegistry.tsx`, `components/homepage/AboutSection.tsx`, `components/homepage/AmbassadorSection.tsx`, `components/homepage/BigNewsSection.tsx`, `components/homepage/EnrollNowSection.tsx`, `components/homepage/ExpertCounsellingSection.tsx`, `components/homepage/FreshersPartyHighlights.tsx`, `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/HeroBanner.tsx`, `components/homepage/LatestBlogs.tsx`, `components/homepage/MBBSAbroad.tsx`, `components/homepage/MBBSAbroadHero.tsx`, `components/homepage/MBBSCountries.tsx`, `components/homepage/Marquee.tsx`, `components/homepage/MeetOurTeam.tsx`, `components/homepage/OurStrength.tsx`, `components/homepage/PersonalisedServices.tsx`, `components/homepage/SearchSection.tsx`, `components/homepage/TestimonialsSection.tsx`, `components/homepage/heroSearchBar.ts`, `components/ui/searchbar.tsx`, `lib/cms/blogs/latest.ts` (type), `lib/cms/homepage/content.ts`, `lib/cms/homepage/registry.ts`
+- Dependencies: `components/cms/universitySectionRegistry.tsx`, `components/homepage/AboutSection.tsx`, `components/homepage/AmbassadorSection.tsx`, `components/homepage/BigNewsSection.tsx`, `components/homepage/EnrollNowSection.tsx`, `components/homepage/ExpertCounsellingSection.tsx`, `components/homepage/FreshersPartyHighlights.tsx`, `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/HeroBanner.tsx`, `components/homepage/LatestBlogs.tsx`, `components/homepage/MBBSAbroad.tsx`, `components/homepage/MBBSAbroadHero.tsx`, `components/homepage/MBBSCountries.tsx`, `components/homepage/Marquee.tsx`, `components/homepage/MeetOurTeam.tsx`, `components/homepage/OurStrength.tsx`, `components/homepage/PersonalisedServices.tsx`, `components/homepage/SearchSection.tsx`, `components/homepage/TestimonialsSection.tsx`, `components/homepage/heroSearchBar.ts`, `components/ui/searchbar.tsx`, `lib/cms/blogs/latest.ts` (type), `lib/cms/homepage/content.ts` (type), `lib/cms/homepage/props.ts`, `lib/cms/homepage/registry.ts`
 - Packages: `react`
 - Consumers (2): `app/(site)/page.tsx`, `components/cms/homepage/HomepageEditorClient.tsx`
 
@@ -355,7 +355,7 @@ Primary Purpose: Every section rendered on the single-page marketing homepage (`
 
 ### `MBBSAbroad.tsx`
 - Runtime: client · Kind: module
-- Dependencies: `components/ui/Button.tsx`
+- Dependencies: `components/ui/Button.tsx`, `lib/image-source.ts`
 - Packages: `lucide-react`, `react`
 - Consumers (4): `components/cms/pages/CmsPageEditor.tsx`, `components/cms/pages/FieldEditor.tsx`, `components/homepage/ClassicHomePage.tsx`, `components/homepage/HomePageRenderer.tsx`
 - Assets: `/home/mbbs-abroad-flag-russia.png`, `/home/mbbs-abroad-georgia.jpg`, `/home/mbbs-abroad-kazakhstan.jpg`, `/home/mbbs-abroad-kyrgyzstan.jpg`, `/home/mbbs-abroad-russia.jpg`, `/home/mbbs-abroad-uzbekistan.jpg`

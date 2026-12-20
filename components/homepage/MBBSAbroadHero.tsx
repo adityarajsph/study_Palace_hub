@@ -16,14 +16,14 @@ const cardHref = (country: MBBSAbroadCountry) =>
 /** Original content (shared by the homepage, blog, gallery, web-stories and country pages). */
 export const DEFAULT_CONTENT = {
   countries: [
-    { name: "Samara State University", image: "/home/mbbs-russia.webp", href: "/universities/samara-state-medical-university" } /* was /universities/samara-state-university (404) */,
+    { name: "Samara State University", image: "/home/mbbs-russia.webp", href: "/samara-state-medical-university" } /* was /universities/samara-state-university (404) */,
     // No catalogue record exists for these two names (was /universities/novi-sad-university and
     // /universities/tashkent-university, both 404), so they open the university directory instead of a
     // guessed university. An admin can set the exact destination in Main Page.
     { name: "Novi Sad University", image: "/home/mbbs-georgia.webp", href: "/universities" },
     { name: "Tashkent University", image: "/home/mbbs-uzbekistan.webp", href: "/universities" },
-    { name: "Ural Medical University", image: "/home/mbbs-kazakhstan.webp", href: "/universities/ural-state-medical-university" } /* was /universities/ural-medical-university (404) */,
-    { name: "Tver State Medical University", image: "/home/mbbs-nepal.webp", href: "/universities/tver-state-medical-university" },
+    { name: "Ural Medical University", image: "/home/mbbs-kazakhstan.webp", href: "/ural-state-medical-university" } /* was /universities/ural-medical-university (404) */,
+    { name: "Tver State Medical University", image: "/home/mbbs-nepal.webp", href: "/tver-state-medical-university" },
   ] as MBBSAbroadCountry[],
   backgroundImage: "/home/mbbs-bg-pattern.jpg",
   backgroundImageAlt: "",
@@ -190,8 +190,11 @@ export default function MBBSAbroadHero({
           // Cards overflow below, total visible ~42.71cqw
           // Reduced paddingBottom to remove excessive blank space between
           // university cards and the next section (Big News).
-          paddingBottom: "clamp(24px, 2.5cqw, 48px)",
-          backgroundColor: "#fff",
+          // The card row now carries the bottom spacing (see its paddingBottom).
+          paddingBottom: 0,
+          // White behind the content, easing into the pale blue of the next section over the last 140px
+          // (was a flat white strip between the cards and the next band, which read as a hard cut).
+          background: "linear-gradient(to bottom, #ffffff 0, #ffffff calc(100% - 140px), #e8f0f9 100%)",
         }}
       >
 
@@ -370,6 +373,9 @@ export default function MBBSAbroadHero({
             gap: "clamp(10px, 1.25cqw, 24px)",
             paddingLeft:  "clamp(12px, 2.5cqw, 48px)",
             paddingRight: "clamp(12px, 2.5cqw, 48px)",
+            // overflow-x:auto also clips overflow-y, so the cards' bottom shadows were cut off at the card
+            // bottoms (a hard edge). This padding gives the shadows room to fade out inside the row.
+            paddingBottom: "clamp(56px, 5cqw, 96px)",
           }}
         >
           {countries.map((country, idx) => (
@@ -435,7 +441,14 @@ export default function MBBSAbroadHero({
                   {/* Label area — bottom 23.9% of card */}
                   <div
                     className="absolute bottom-0 left-0 right-0 flex flex-col items-center justify-center"
-                    style={{ height: "23.9%", backgroundColor: "#f5f5f5" }}
+                    // paddingBottom gives the label breathing room above the card's bottom edge (it was
+                    // centred in the band with only ~13px below the text on mobile).
+                    style={{
+                      height: "23.9%",
+                      backgroundColor: "#f5f5f5",
+                      paddingBottom: "clamp(8px, 1.25cqw, 16px)",
+                      boxSizing: "border-box",
+                    }}
                   >
                     {/* Gradient divider line — appears on hover */}
                     <div className="mbbs-card-divider" />

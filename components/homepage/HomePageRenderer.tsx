@@ -9,7 +9,7 @@ import HeroBanner, { DEFAULT_CONTENT as HERO } from "@/components/homepage/HeroB
 import PartnersMarquee, { DEFAULT_CONTENT as PARTNERS } from "@/components/homepage/Marquee";
 import OurStrength, { DEFAULT_CONTENT as STRENGTH } from "@/components/homepage/OurStrength";
 import MBBSAbroadHero, { DEFAULT_CONTENT as ABROAD_HERO } from "@/components/homepage/MBBSAbroadHero";
-import BigNewsSection, { DEFAULT_CONTENT as BIG_NEWS } from "@/components/homepage/BigNewsSection";
+import BigNewsSection, { DEFAULT_CONTENT as BIG_NEWS, BIG_NEWS_TOP_GAP_CLASS } from "@/components/homepage/BigNewsSection";
 import AmbassadorSection, { DEFAULT_CONTENT as AMBASSADOR } from "@/components/homepage/AmbassadorSection";
 import TestimonialsSection, { DEFAULT_CONTENT as TESTIMONIALS } from "@/components/homepage/TestimonialsSection";
 import AboutSection, { DEFAULT_CONTENT as ABOUT } from "@/components/homepage/AboutSection";
@@ -73,14 +73,15 @@ export function originalHomeSections(): HomeSection[] {
   return HOME_COMPONENTS.map((component) => ({ id: crypto.randomUUID(), type: component.type, visible: true, data: editableFromDefaults(component.fields, HOME_DEFAULTS[component.type] ?? {}) }));
 }
 
-const Section = memo(function Section({ section, inFlow = false, catalogueCards, latestBlogs, children }: { section: HomeSection; inFlow?: boolean; catalogueCards?: CatalogueCountry[]; latestBlogs?: LatestBlogCard[]; children?: ReactNode }) {
+const Section = memo(function Section({ section, inFlow = false, topGap = false, catalogueCards, latestBlogs, children }: { section: HomeSection; inFlow?: boolean; topGap?: boolean; catalogueCards?: CatalogueCountry[]; latestBlogs?: LatestBlogCard[]; children?: ReactNode }) {
   const entry = RENDERERS[section.type];
   const info = homeComponent(section.type);
   if (!entry || !info) return null;
   const [Component, defaults] = entry;
   // Live data from the Blog CMS (public page); the editor passes none and shows a placeholder instead.
   const placement = section.type === "search-bar" ? { inFlow } : section.type === "mbbs-abroad" && catalogueCards ? { initialCatalogue: catalogueCards } : section.type === "latest-blogs" ? { posts: latestBlogs } : {};
-  return <SectionErrorBoundary sectionName={info.name} resetKey={section}><Component {...propsFromData(info.fields, section.data, defaults)} {...placement}>{children}</Component></SectionErrorBoundary>;
+  const component = <SectionErrorBoundary sectionName={info.name} resetKey={section}><Component {...propsFromData(info.fields, section.data, defaults)} {...placement}>{children}</Component></SectionErrorBoundary>;
+  return topGap ? <div className={BIG_NEWS_TOP_GAP_CLASS}>{component}</div> : component;
 });
 
 /** The visible hero banner and the hero search bar that is shown inside it (if both are on the page). */
@@ -97,6 +98,11 @@ type Props = { sections: HomeSection[]; mode?: "public" | "editor"; selectedId?:
 export default function HomePageRenderer({ sections, mode = "public", selectedId = null, onSelect, catalogueCards, latestBlogs }: Props) {
   const editor = mode === "editor";
   const anchor = heroSearchAnchor(sections);
+  // The gap belongs only to the first visible Big News section, and only when it directly follows the MBBS section.
+  // Computed from visible sections in both modes, so the editor preview matches the public page.
+  const visibleSections = sections.filter((section) => section.visible);
+  const firstBigNews = visibleSections.findIndex((section) => section.type === "big-news");
+  const bigNewsGapId = firstBigNews > 0 && visibleSections[firstBigNews - 1].type === "mbbs-abroad-hero" ? visibleSections[firstBigNews].id : null;
   // Clicks select the innermost component frame (the search bar's frame sits inside the hero's).
   const selectHandler = (id: string) => (event: MouseEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && event.target.closest("[data-home-section]") !== event.currentTarget) return;
@@ -112,7 +118,7 @@ export default function HomePageRenderer({ sections, mode = "public", selectedId
         if (!editor) {
           if (!section.visible) return null;
           if (isHero) return <Section key={section.id} section={section}><Section section={anchor.search} /></Section>;
-          return <Section key={section.id} section={section} inFlow={inFlow} catalogueCards={catalogueCards} latestBlogs={latestBlogs} />;
+          return <Section key={section.id} section={section} inFlow={inFlow} topGap={section.id === bigNewsGapId} catalogueCards={catalogueCards} latestBlogs={latestBlogs} />;
         }
         const name = homeComponent(section.type)?.name ?? section.type;
         const selected = section.id === selectedId;
@@ -122,7 +128,7 @@ export default function HomePageRenderer({ sections, mode = "public", selectedId
           className={`contents ${searchSelected ? "*:outline *:outline-[3px] *:outline-offset-2 *:outline-emerald-500" : "*:hover:outline *:hover:outline-2 *:hover:outline-offset-2 *:hover:outline-emerald-300"}`}>
           <Section section={anchor.search} />
         </div> : null;
-        const content: ReactNode = section.visible ? <Section section={section} inFlow={inFlow}>{searchFrame}</Section>
+        const content: ReactNode = section.visible ? <Section section={section} inFlow={inFlow} topGap={section.id === bigNewsGapId}>{searchFrame}</Section>
           : <div data-editor-placeholder="hidden" className="mx-6 my-4 flex min-h-32 flex-col items-center justify-center rounded-2xl border-[3px] border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-slate-600"><p className="text-sm font-bold uppercase tracking-[.14em]">Hidden · editor only</p><p className="mt-2 text-2xl font-bold">{name}</p><p className="mt-1 text-lg">Not shown to visitors. Click to edit it or show it again.</p></div>;
         return <div key={section.id} data-home-section={section.id} data-home-type={section.type}
           className={`group/frame relative scroll-mt-3 ${selected ? "z-[1] outline outline-[3px] -outline-offset-[3px] outline-emerald-500" : "hover:outline hover:outline-2 hover:-outline-offset-2 hover:outline-emerald-300"}`}

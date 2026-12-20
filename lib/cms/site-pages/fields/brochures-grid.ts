@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable content of components/brochures/BrochuresGrid.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -15,7 +16,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "title", label: "Title", kind: "text" },
       { key: "description", label: "Description", kind: "textarea" },
-      { key: "coverImage", label: "Cover image", kind: "image", hint: "Alt text is the title." },
+      { key: "coverImage", label: "Cover image", kind: "image", hint: "Alt text is the title.", size: size(1062, 664) },
       { key: "fileUrl", label: "Brochure file (PDF)", kind: "file", hint: "The file downloaded by the button. Leave empty until the PDF is ready: the button is then shown without a link." },
       { key: "fileName", label: "Download file name", kind: "text", hint: "Suggested name for the downloaded file, e.g. SPH-Brochure-2025.pdf." },
       { key: "year", label: "Year", kind: "text", hint: "Used by the Year filter and shown on the button (\"Download Brochure 2025\")." },

@@ -362,7 +362,7 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 ## Generated asset index
 
 > Written by `npm run graph` (`tools/graph.mjs`); overwritten on every run, edit the prose above instead. **Referenced by** = scanned source/CSS files containing the exact path string or a `@/public/...` import; template-built paths (`/about-us/${city}.webp`) are not detected, so `unreferenced` means "no literal reference", not "safe to delete".
-> 205 files, 51500423 bytes. By type: jpg 34, png 41, svg 78, webp 52. Unreferenced: 52.
+> 205 files, 42062985 bytes. By type: jpg 34, png 41, svg 78, webp 52. Unreferenced: 52.
 
 | Path | Type | Bytes | Referenced by |
 |---|---|---|---|
@@ -392,7 +392,7 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/about-us/tripura.webp` | webp | 40408 | `components/about-us/NationalPresence.tsx` |
 | `/about-us/varanasi.webp` | webp | 67240 | `components/about-us/NationalPresence.tsx` |
 | `/bg-doctor.jpg` | jpg | 1158749 | `app/(site)/about-us/services/page.tsx`, `app/(site)/collections/blog/author/[slug]/page.tsx`, `app/(site)/countries/page.tsx`, `components/blog-details/BlogDetailBanner.tsx`, `components/blog-details/BlogPostView.tsx`, `components/contact-us/ContactHeroBanner.tsx`, `components/countries/CountryRecordPage.tsx`, `components/countries/mbbs-russia/RussiaBanner.tsx`, ... (+9 more) |
-| `/blog/center.jpg` | jpg | 9740111 | `lib/blogPosts.ts`, `lib/cms/blogs/legacy.ts`, `scripts/lib/asset-hooks.mjs`, `scripts/test-blog-admin-ui.mjs`, `scripts/test-blog-cms.mjs`, `scripts/test-blog-permanent-delete.mjs`, `scripts/test-blog-workspace.mjs`, `scripts/test-root-slugs.mjs` |
+| `/blog/center.jpg` | jpg | 302132 | `lib/blogPosts.ts`, `lib/cms/blogs/legacy.ts`, `scripts/lib/asset-hooks.mjs`, `scripts/test-blog-admin-ui.mjs`, `scripts/test-blog-cms.mjs`, `scripts/test-blog-permanent-delete.mjs`, `scripts/test-blog-workspace.mjs`, `scripts/test-root-slugs.mjs` |
 | `/blog/lake.jpg` | jpg | 798904 | `components/blog-details/NewsletterCTA.tsx` |
 | `/blog/person.jpg` | jpg | 11134 | `components/blog-details/AuthorCard.tsx` |
 | `/contact-hand-illustration.png` | png | 466272 | `components/about-us/ContactSection.tsx` |
@@ -400,12 +400,12 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/countries/logo.jpg` | jpg | 2922 | `components/countries/mbbs-russia/stepSection.tsx` |
 | `/countries/russia/bg-map.png` | png | 502013 | `components/countries/mbbs-russia/WhyRussia.tsx` |
 | `/countries/russia/bg-worldmap.png` | png | 125437 | unreferenced |
-| `/countries/russia/check-icon.svg` | svg | 1641 | `components/countries/mbbs-russia/WhyRussia.tsx` |
+| `/countries/russia/check-icon.svg` | svg | 1650 | `components/countries/mbbs-russia/WhyRussia.tsx` |
 | `/countries/russia/chhattisgarh.webp` | webp | 76800 | `components/blog-details/BlogContent.tsx`, `components/universities/overview.tsx`, `lib/cms/blogs/approved-template.ts` |
 | `/countries/russia/delhi.webp` | webp | 73332 | `components/blog-details/BlogContent.tsx`, `lib/cms/blogs/approved-template.ts` |
-| `/countries/russia/ellipse-glow.svg` | svg | 178 | `components/countries/mbbs-russia/WhyRussia.tsx` |
-| `/countries/russia/russia-map.svg` | svg | 1664315 | `components/cms/records/countryBuiltInContent.ts`, `components/countries/mbbs-russia/WhyRussia.tsx` |
-| `/countries/universityselection.svg` | svg | 900588 | unreferenced |
+| `/countries/russia/ellipse-glow.svg` | svg | 181 | `components/countries/mbbs-russia/WhyRussia.tsx` |
+| `/countries/russia/russia-map.svg` | svg | 1664324 | `components/cms/records/countryBuiltInContent.ts`, `components/countries/mbbs-russia/WhyRussia.tsx` |
+| `/countries/universityselection.svg` | svg | 900597 | unreferenced |
 | `/home/about-book-icon.svg` | svg | 553 | `components/homepage/AboutSection.tsx` |
 | `/home/about-check-blue.svg` | svg | 500 | `components/homepage/AboutSection.tsx` |
 | `/home/about-check-green.svg` | svg | 500 | `components/homepage/AboutSection.tsx` |
@@ -420,14 +420,14 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/closed.svg` | svg | 1420 | `components/about-us/QuoteBanner.tsx` |
 | `/home/enroll-bg-pattern.png` | png | 343080 | `components/about-us/ContactSection.tsx`, `components/homepage/EnrollNowSection.tsx` |
 | `/home/flight.svg` | svg | 432643 | `components/homepage/ExpertCounsellingSection.tsx` |
-| `/home/footer-facebook.svg` | svg | 1493 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
-| `/home/footer-instagram.svg` | svg | 1915 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
-| `/home/footer-linkedin.svg` | svg | 2439 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
-| `/home/footer-mail.svg` | svg | 2760 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
-| `/home/footer-phone.svg` | svg | 3341 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
-| `/home/footer-pinterest.svg` | svg | 2487 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
-| `/home/footer-twitter.svg` | svg | 1889 | `components/ui/footerContent.ts` |
-| `/home/footer-youtube.svg` | svg | 1148 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
+| `/home/footer-facebook.svg` | svg | 1504 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
+| `/home/footer-instagram.svg` | svg | 1926 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
+| `/home/footer-linkedin.svg` | svg | 2448 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
+| `/home/footer-mail.svg` | svg | 2771 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
+| `/home/footer-phone.svg` | svg | 3352 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
+| `/home/footer-pinterest.svg` | svg | 2496 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
+| `/home/footer-twitter.svg` | svg | 1902 | `components/ui/footerContent.ts` |
+| `/home/footer-youtube.svg` | svg | 1159 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx`, `components/ui/footerContent.ts` |
 | `/home/globe-image.png` | png | 696250 | `components/homepage/MBBSCountries.tsx`, `scripts/test-event-permanent-delete.mjs`, `scripts/test-gallery-header-background.mjs`, `scripts/test-gallery-layout.mjs`, `scripts/test-gallery-permanent-delete.mjs`, `scripts/test-gallery-youtube.mjs`, `scripts/test-root-slugs.mjs`, `scripts/test-university-builder-url.mjs`, ... (+1 more) |
 | `/home/hero-bg.jpg` | jpg | 87870 | `components/homepage/HeroBanner.tsx`, `components/universities/hostelFacilities.tsx` |
 | `/home/mbbs-abroad-flag-russia.png` | png | 3418 | `components/homepage/MBBSAbroad.tsx` |
@@ -443,19 +443,19 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/mbbs-russia.webp` | webp | 74828 | `components/homepage/MBBSAbroadHero.tsx` |
 | `/home/mbbs-uzbekistan.webp` | webp | 114744 | `components/homepage/MBBSAbroadHero.tsx` |
 | `/home/northcaucasiancontract.webp` | webp | 926730 | `components/homepage/BigNewsSection.tsx` |
-| `/home/open.svg` | svg | 1978 | `components/about-us/QuoteBanner.tsx` |
-| `/home/partner/amur.svg` | svg | 435274 | `components/homepage/Marquee.tsx` |
+| `/home/open.svg` | svg | 1988 | `components/about-us/QuoteBanner.tsx` |
+| `/home/partner/amur.svg` | svg | 435297 | `components/homepage/Marquee.tsx` |
 | `/home/partner/bau.svg` | svg | 16371 | `components/homepage/Marquee.tsx` |
 | `/home/partner/dtmu.svg` | svg | 44608 | `components/homepage/Marquee.tsx` |
 | `/home/partner/easteuropian.svg` | svg | 10800 | `components/homepage/Marquee.tsx` |
 | `/home/partner/europeanuniveristy.svg` | svg | 34560 | `components/homepage/Marquee.tsx` |
 | `/home/partner/grigol.svg` | svg | 31160 | `components/homepage/Marquee.tsx` |
-| `/home/partner/gruni.svg` | svg | 153324 | `components/homepage/Marquee.tsx` |
+| `/home/partner/gruni.svg` | svg | 153347 | `components/homepage/Marquee.tsx` |
 | `/home/partner/jalalabadinternational.svg` | svg | 85712 | `components/homepage/Marquee.tsx` |
 | `/home/partner/jalalabadstate.svg` | svg | 33187 | `components/homepage/Marquee.tsx` |
 | `/home/partner/kabardinobalkarian.svg` | svg | 15720 | `components/homepage/Marquee.tsx` |
 | `/home/partner/kazanfederal.svg` | svg | 44983 | `components/homepage/Marquee.tsx` |
-| `/home/partner/kazanstate.svg` | svg | 827161 | `components/homepage/Marquee.tsx` |
+| `/home/partner/kazanstate.svg` | svg | 827184 | `components/homepage/Marquee.tsx` |
 | `/home/partner/logo-eeu.png` | png | 41431 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
 | `/home/partner/logo-ibsu.png` | png | 79512 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/homepage/Marquee.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
 | `/home/partner/logo-kbsu.png` | png | 107642 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
@@ -464,14 +464,14 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/partner/logo-ural.png` | png | 127890 | `components/homepage/GloballyRecognizedUniversities.tsx`, `components/partner-with-us/ExclusiveUniversities.tsx` |
 | `/home/partner/ncsa.svg` | svg | 34208 | `components/homepage/Marquee.tsx` |
 | `/home/partner/novosibirsk.svg` | svg | 22715 | `components/homepage/Marquee.tsx` |
-| `/home/partner/oshinternational.svg` | svg | 428154 | `components/homepage/Marquee.tsx` |
-| `/home/partner/oshstate.svg` | svg | 305731 | `components/homepage/Marquee.tsx` |
+| `/home/partner/oshinternational.svg` | svg | 428177 | `components/homepage/Marquee.tsx` |
+| `/home/partner/oshstate.svg` | svg | 305754 | `components/homepage/Marquee.tsx` |
 | `/home/partner/samarastatemedical.svg` | svg | 17979 | `components/homepage/Marquee.tsx` |
 | `/home/partner/ural.svg` | svg | 41744 | `components/homepage/Marquee.tsx` |
 | `/home/party-channel-thumb.jpg` | jpg | 2922 | `components/homepage/FreshersPartyHighlights.tsx` |
 | `/home/party-video1.jpg` | jpg | 278654 | `components/homepage/FreshersPartyHighlights.tsx` |
 | `/home/party-video2.jpg` | jpg | 150298 | `components/homepage/FreshersPartyHighlights.tsx` |
-| `/home/party-yt-wordmark.svg` | svg | 5366 | `components/homepage/FreshersPartyHighlights.tsx` |
+| `/home/party-yt-wordmark.svg` | svg | 5371 | `components/homepage/FreshersPartyHighlights.tsx` |
 | `/home/partyEight.webp` | webp | 45496 | `components/homepage/FreshersPartyHighlights.tsx` |
 | `/home/partyEleven.webp` | webp | 33592 | `components/homepage/FreshersPartyHighlights.tsx` |
 | `/home/partyFifteen.webp` | webp | 28908 | `components/homepage/FreshersPartyHighlights.tsx` |
@@ -514,21 +514,21 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/home/worldmap.png` | png | 280143 | `components/countries/CountryEntryPage.tsx`, `components/countries/CountryLandingPage.tsx` |
 | `/study_ph_logo.png` | png | 331969 | `components/ui/navbarContent.ts`, `components/web-stories/WebStoriesCarousel.tsx`, `components/web-stories/WebStoriesViewer.tsx` |
 | `/study_ph_logo_footer.png` | png | 249312 | `components/ui/Footer.tsx` |
-| `/svg/arrow.svg` | svg | 158 | unreferenced |
+| `/svg/arrow.svg` | svg | 160 | unreferenced |
 | `/svg/card-image.png` | png | 936104 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs`, `scripts/test-security-regression.mjs` |
 | `/svg/card-image2.png` | png | 9026 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs` |
 | `/svg/card-image3.png` | png | 4241 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs` |
 | `/svg/card-image4.png` | png | 5881 | `components/countries/collegeCards.tsx`, `components/partner-with-us/PartnershipScope.tsx`, `scripts/seed-country-data.mjs` |
-| `/svg/contact-us-location.svg` | svg | 3594 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
-| `/svg/contact-us-route.svg` | svg | 19610 | `components/about-us/ContactSection.tsx` |
-| `/svg/star-grey.svg` | svg | 190 | `lib/constants.tsx` |
-| `/svg/star-yellow.svg` | svg | 190 | `lib/constants.tsx` |
+| `/svg/contact-us-location.svg` | svg | 3603 | `components/about-us/ContactSection.tsx`, `components/partner-with-us/PartnerContactSection.tsx` |
+| `/svg/contact-us-route.svg` | svg | 19619 | `components/about-us/ContactSection.tsx` |
+| `/svg/star-grey.svg` | svg | 192 | `lib/constants.tsx` |
+| `/svg/star-yellow.svg` | svg | 192 | `lib/constants.tsx` |
 | `/universities/kanpur.webp` | webp | 49608 | unreferenced |
 | `/unused/about-arrow.svg` | svg | 331 | unreferenced |
 | `/unused/accomodation.svg` | svg | 968360 | unreferenced |
 | `/unused/admissionguidance.svg` | svg | 960548 | unreferenced |
 | `/unused/arrow-icon.svg` | svg | 334 | unreferenced |
-| `/unused/bgofstudy.svg` | svg | 1323166 | unreferenced |
+| `/unused/bgofstudy.svg` | svg | 1323175 | unreferenced |
 | `/unused/bignews-chevron-left.svg` | svg | 294 | unreferenced |
 | `/unused/bignews-chevron-right.svg` | svg | 292 | unreferenced |
 | `/unused/bignews.webp` | webp | 87304 | unreferenced |
@@ -537,39 +537,39 @@ Compression candidates. Several 64x64 SVGs weigh ~1 MB because they embed raster
 | `/unused/card-bg-novosibirsk.png` | png | 477 | unreferenced |
 | `/unused/card-bg-samara.png` | png | 477 | unreferenced |
 | `/unused/card-bg-ural.png` | png | 477 | unreferenced |
-| `/unused/check-icon-mobile.svg` | svg | 1795 | unreferenced |
-| `/unused/check-icon-sm.svg` | svg | 1418 | unreferenced |
+| `/unused/check-icon-mobile.svg` | svg | 1817 | unreferenced |
+| `/unused/check-icon-sm.svg` | svg | 1427 | unreferenced |
 | `/unused/counselling-airplane.png` | png | 648964 | unreferenced |
-| `/unused/counselling-arrow.svg` | svg | 383 | unreferenced |
+| `/unused/counselling-arrow.svg` | svg | 388 | unreferenced |
 | `/unused/counselling-cap.png` | png | 6894 | unreferenced |
 | `/unused/counselling-screenshot.png` | png | 1769734 | unreferenced |
 | `/unused/enroll-classroom.webp` | webp | 304510 | unreferenced |
 | `/unused/enroll-section-bg.png` | png | 1768829 | unreferenced |
 | `/unused/file.svg` | svg | 391 | unreferenced |
-| `/unused/flight_bg.svg` | svg | 770328 | unreferenced |
-| `/unused/footer-arrow.svg` | svg | 384 | unreferenced |
-| `/unused/footer-location.svg` | svg | 5112 | unreferenced |
-| `/unused/footer-search.svg` | svg | 623 | unreferenced |
+| `/unused/flight_bg.svg` | svg | 770434 | unreferenced |
+| `/unused/footer-arrow.svg` | svg | 389 | unreferenced |
+| `/unused/footer-location.svg` | svg | 5123 | unreferenced |
+| `/unused/footer-search.svg` | svg | 633 | unreferenced |
 | `/unused/globe.svg` | svg | 1035 | unreferenced |
-| `/unused/hero-arrow.svg` | svg | 530 | unreferenced |
-| `/unused/hero-search.svg` | svg | 627 | unreferenced |
-| `/unused/indianfood.svg` | svg | 1014736 | unreferenced |
+| `/unused/hero-arrow.svg` | svg | 536 | unreferenced |
+| `/unused/hero-search.svg` | svg | 637 | unreferenced |
+| `/unused/indianfood.svg` | svg | 1014745 | unreferenced |
 | `/unused/map-ellipse.png` | png | 589 | unreferenced |
 | `/unused/map-pin.png` | png | 239326 | unreferenced |
-| `/unused/mbbs-arrow.svg` | svg | 385 | unreferenced |
-| `/unused/mbbs-countries-arrow.svg` | svg | 383 | unreferenced |
-| `/unused/nav-chevron.svg` | svg | 425 | unreferenced |
+| `/unused/mbbs-arrow.svg` | svg | 390 | unreferenced |
+| `/unused/mbbs-countries-arrow.svg` | svg | 388 | unreferenced |
+| `/unused/nav-chevron.svg` | svg | 430 | unreferenced |
 | `/unused/next.svg` | svg | 1375 | unreferenced |
-| `/unused/onarrivalbenefits.svg` | svg | 1063020 | unreferenced |
-| `/unused/onetoone.svg` | svg | 1083244 | unreferenced |
+| `/unused/onarrivalbenefits.svg` | svg | 1063029 | unreferenced |
+| `/unused/onetoone.svg` | svg | 1083253 | unreferenced |
 | `/unused/party-youtube-logo.png` | png | 1170 | unreferenced |
 | `/unused/russia-sticker.png` | png | 150635 | unreferenced |
-| `/unused/student support.svg` | svg | 976748 | unreferenced |
-| `/unused/travel.svg` | svg | 1003944 | unreferenced |
-| `/unused/universityselection.svg` | svg | 900588 | unreferenced |
+| `/unused/student support.svg` | svg | 976757 | unreferenced |
+| `/unused/travel.svg` | svg | 1003953 | unreferenced |
+| `/unused/universityselection.svg` | svg | 900597 | unreferenced |
 | `/unused/uttarakhand.webp` | webp | 49552 | unreferenced |
 | `/unused/vercel.svg` | svg | 128 | unreferenced |
-| `/unused/visa.svg` | svg | 1236708 | unreferenced |
+| `/unused/visa.svg` | svg | 1236717 | unreferenced |
 | `/unused/window.svg` | svg | 385 | unreferenced |
 
 <!-- graph:generated:end -->

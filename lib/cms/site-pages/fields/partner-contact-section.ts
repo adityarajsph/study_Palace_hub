@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /**
  * Editable fields of components/partner-with-us/PartnerContactSection.tsx (keys = its
@@ -6,7 +7,7 @@ import type { HomeField } from "@/lib/cms/homepage-fields";
  * state and submit behaviour are not.
  */
 export const FIELDS: HomeField[] = [
-  { key: "image", label: "Photo", kind: "image", altKey: "imageAlt", hint: "Above the contact details (desktop) / above the form (phones). Leave empty to keep the original." },
+  { key: "image", label: "Photo", kind: "image", altKey: "imageAlt", hint: "Above the contact details (desktop) / above the form (phones). Leave empty to keep the original.", size: size(1604, 730) },
   { key: "imageAlt", label: "Photo alt text", kind: "text" },
   { key: "contactHeading", label: "Contact details heading", kind: "text" },
   {
@@ -19,7 +20,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "label", label: "Label", kind: "text", hint: "e.g. \"Helpline No.\"." },
       { key: "value", label: "Value", kind: "text", hint: "Phone numbers, address or email (shown as text)." },
-      { key: "icon", label: "Icon", kind: "image", hint: "Decorative. Leave empty to keep the original icon." },
+      { key: "icon", label: "Icon", kind: "image", hint: "Decorative. Leave empty to keep the original icon.", size: size(40, 40) },
     ],
   },
   { key: "socialsHeading", label: "Social links heading", kind: "text" },
@@ -33,7 +34,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "handle", label: "Handle shown", kind: "text" },
       { key: "href", label: "Profile URL", kind: "url", allow: ["https"], hint: "https:// link; opens in a new tab. Empty = shown without a link." },
-      { key: "icon", label: "Icon", kind: "image", hint: "Decorative. Leave empty to keep the original icon." },
+      { key: "icon", label: "Icon", kind: "image", hint: "Decorative. Leave empty to keep the original icon.", size: size(40, 40) },
     ],
   },
   { key: "firstNamePlaceholder", label: "Form: first name placeholder", kind: "text" },

@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable fields of components/site-pages/PolicyContent.tsx (Privacy Policy, Refund Policy, Social Awareness). */
 export const FIELDS: HomeField[] = [
@@ -9,7 +10,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "heading", label: "Heading", kind: "text" },
       { key: "body", label: "Text", kind: "richtext", hint: "Paragraphs, lists, links, tables and images." },
-      { key: "image", label: "Image (optional)", kind: "image", altKey: "imageAlt" },
+      { key: "image", label: "Image (optional)", kind: "image", altKey: "imageAlt", size: size(1632, 918) },
       { key: "imageAlt", label: "Image alt text", kind: "text" },
     ],
   },

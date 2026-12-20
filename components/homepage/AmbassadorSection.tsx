@@ -67,12 +67,12 @@ export default function AmbassadorSection({
 
         {/* ── LEFT: Text block ── */}
         <div className="w-full lg:w-[38.54vw] shrink-0 flex flex-col justify-start items-start gap-4 lg:gap-[1.25vw]">
-          <h1 className="self-stretch leading-[1.4]">
+          <h2 className="self-stretch leading-[1.4]">
             <span className="text-[#0d1b2e] text-2xl sm:text-3xl lg:text-[2.5vw] font-bold font-['Poppins']">{titlePrefix}</span>
             <span className="text-[#1a56db] text-2xl sm:text-3xl lg:text-[2.5vw] font-bold font-['Poppins']">{titleAccent}</span>
             <span className="text-[#0d1b2e] text-2xl sm:text-3xl lg:text-[2.5vw] font-bold font-['Poppins']">{titleConnector}</span>
             <span className="text-[#15803d] text-2xl sm:text-3xl lg:text-[2.5vw] font-bold font-['Poppins']">{titleSuffix}</span>
-          </h1>
+          </h2>
 
           <div className="w-full lg:w-[31.88vw] flex flex-col justify-start items-start gap-2 lg:gap-[0.63vw]">
             <p className="self-stretch leading-6 text-sm lg:leading-[1.46vw] lg:text-[0.94vw] font-light font-['Lexend']">
@@ -88,7 +88,7 @@ export default function AmbassadorSection({
 
         {/* ── RIGHT: YouTube iframe ── */}
         <div
-          className="self-start lg:self-auto w-[calc(100%-21px)] aspect-video mb-[21px] lg:mb-0 lg:aspect-auto lg:w-[42.24vw] lg:h-[23.96vw] shrink-0 relative rounded-2xl lg:rounded-[1.67vw] overflow-hidden"
+          className="self-start lg:self-auto w-[calc(100%-21px)] aspect-video mb-[21px] lg:mb-0 lg:aspect-auto lg:w-[42.24vw] lg:h-[23.96vw] shrink-0 relative rounded-2xl lg:rounded-[1.67vw] overflow-hidden [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:size-full [&>iframe]:border-0"
           style={{ boxShadow: "21px 21px 0px 0px rgba(2,135,59,1)" }}
         >
           {src && !autoplay ? (

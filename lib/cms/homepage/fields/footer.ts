@@ -1,4 +1,5 @@
 import type { HomeField, HomeLinkKind } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /**
  * Editable fields of components/ui/Footer.tsx (keys = its DEFAULT_CONTENT keys). The footer is the
@@ -36,7 +37,7 @@ export const FIELDS: HomeField[] = [
     key: "socials", label: "Social media links", kind: "rows", itemLabel: "Social link", titleKey: "label", maxItems: 12,
     fields: [
       { key: "label", label: "Name", kind: "text", hint: "Also the icon’s alt text." },
-      { key: "icon", label: "Icon", kind: "image" },
+      { key: "icon", label: "Icon", kind: "image", size: size(36, 36) },
       { key: "href", label: "Profile URL", kind: "url", allow: ["https"], hint: "https:// link to the profile. Empty = this network is hidden from the footer." },
     ],
   },

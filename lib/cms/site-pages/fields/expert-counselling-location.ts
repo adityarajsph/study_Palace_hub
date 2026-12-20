@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /**
  * Editable fields of components/homepage/ExpertCounsellingSection.tsx as used with
@@ -8,6 +9,6 @@ import type { HomeField } from "@/lib/cms/homepage-fields";
  * type="flight".
  */
 export const FIELDS: HomeField[] = [
-  { key: "capImage", label: "Graduation cap image (over the form)", kind: "image", altKey: "capImageAlt", hint: "Leave empty to keep the original." },
+  { key: "capImage", label: "Graduation cap image (over the form)", kind: "image", altKey: "capImageAlt", hint: "Leave empty to keep the original.", size: size(224, 224) },
   { key: "capImageAlt", label: "Graduation cap image alt text", kind: "text" },
 ];

@@ -254,7 +254,7 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
                 return (
                   <Link className="bg-neutral-800/90"
                     key={country.id}
-                    href={`/countries/${countrySlug}`}
+                    href={`/${countrySlug}`}
                     onClick={onClose}
                     onMouseEnter={() => setCountry(country)}
                     onMouseLeave={scheduleHide}
@@ -309,7 +309,7 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
                               {visibleColleges.length === 0 && <li style={{ padding:"10px 8px", fontSize:12, color:"rgba(255,255,255,0.45)" }}>{collegeLoading ? "Loading universities…" : "No active universities listed yet."}</li>}
               </ul>
               <div style={{ paddingTop:8, borderTop:"1px solid rgba(186,203,255,0.08)", marginTop:"auto" }}>
-                <Link href={visibleColleges.length > 0 ? `/universities?country=${encodeURIComponent(activeHoveredCountry.slug ?? slugify(activeHoveredCountry.name))}` : `/countries/${activeHoveredCountry.slug ?? slugify(activeHoveredCountry.name)}`} onClick={onClose}
+                <Link href={visibleColleges.length > 0 ? `/universities?country=${encodeURIComponent(activeHoveredCountry.slug ?? slugify(activeHoveredCountry.name))}` : `/${activeHoveredCountry.slug ?? slugify(activeHoveredCountry.name)}`} onClick={onClose}
                   style={{ display:"flex", alignItems:"center", justifyContent:"space-between", width:"100%", fontSize:"11.5px", color:"rgba(255,255,255,0.32)", textDecoration:"none", fontFamily:"'Inter',sans-serif", transition:"color .14s" }}
                   onMouseEnter={e => { e.currentTarget.style.color="rgba(255,255,255,0.7)"; }}
                   onMouseLeave={e => { e.currentTarget.style.color="rgba(255,255,255,0.32)"; }}

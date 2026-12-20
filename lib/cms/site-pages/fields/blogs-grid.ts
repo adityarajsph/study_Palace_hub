@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable content of components/blog-details/BlogsGrid.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -29,11 +30,11 @@ export const FIELDS: HomeField[] = [
       { key: "subtitle", label: "Subtitle / summary", kind: "textarea", hint: "Short summary shown under the title on the article page." },
       { key: "category", label: "Category", kind: "text" },
       { key: "author", label: "Author name", kind: "text" },
-      { key: "authorImg", label: "Author photo", kind: "image", hint: "Alt text is the author name." },
+      { key: "authorImg", label: "Author photo", kind: "image", hint: "Alt text is the author name.", size: size(128, 128) },
       { key: "date", label: "Publish date (as shown)", kind: "text", hint: "e.g. July 15, 2023" },
       { key: "readTime", label: "Read time (minutes)", kind: "number" },
       { key: "views", label: "View count", kind: "number" },
-      { key: "coverImg", label: "Cover image", kind: "image", hint: "Alt text is the post title." },
+      { key: "coverImg", label: "Cover image", kind: "image", hint: "Alt text is the post title.", size: size(2560, 835) },
       { key: "featured", label: "Featured (large hero card on the listing)", kind: "boolean" },
       { key: "tags", label: "Tags", kind: "strings", itemLabel: "Tag", hint: "Shown as tag pills on the article page, e.g. #Student Life." },
       { key: "seoTitle", label: "SEO title", kind: "text", hint: "Browser tab / search result title. Leave empty to use the post title." },
@@ -57,7 +58,7 @@ export const FIELDS: HomeField[] = [
           ] },
           { key: "heading", label: "Section heading", kind: "text" },
           { key: "text", label: "Text", kind: "textarea", hint: "Separate paragraphs with a blank line." },
-          { key: "image", label: "Image (optional)", kind: "image" },
+          { key: "image", label: "Image (optional)", kind: "image", size: size(1700, 956) },
           { key: "imageAlt", label: "Image alt text", kind: "text" },
           { key: "items", label: "List items", kind: "strings", itemLabel: "Item" },
           { key: "rows", label: "Table rows", kind: "strings", itemLabel: "Row" },

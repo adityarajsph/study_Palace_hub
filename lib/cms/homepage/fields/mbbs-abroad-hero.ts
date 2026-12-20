@@ -1,8 +1,9 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable fields of components/homepage/MBBSAbroadHero.tsx (keys = its DEFAULT_CONTENT keys). */
 export const FIELDS: HomeField[] = [
-  { key: "backgroundImage", label: "Background texture", kind: "image", altKey: "backgroundImageAlt", hint: "Shown faintly (10% opacity) over the navy band. Leave empty to keep the original." },
+  { key: "backgroundImage", label: "Background texture", kind: "image", altKey: "backgroundImageAlt", hint: "Shown faintly (10% opacity) over the navy band. Leave empty to keep the original.", size: size(2560, 824) },
   { key: "backgroundImageAlt", label: "Background texture alt text", kind: "text", hint: "Usually empty — the image is decorative." },
   { key: "subtitle", label: "Small heading above the title", kind: "text" },
   { key: "titlePrefix", label: "Title — white part", kind: "text" },
@@ -21,7 +22,7 @@ export const FIELDS: HomeField[] = [
     itemLabel: "Card",
     fields: [
       { key: "name", label: "Card title", kind: "text", hint: "Also used as the photo's alt text." },
-      { key: "image", label: "Photo", kind: "image", altKey: "name" },
+      { key: "image", label: "Photo", kind: "image", altKey: "name", size: size(676, 554) },
       { key: "href", label: "Card link", kind: "url", hint: "Leave empty to link to /universities/<card title in lower case with dashes>." },
     ],
   },

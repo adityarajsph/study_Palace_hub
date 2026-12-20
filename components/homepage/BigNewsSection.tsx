@@ -109,6 +109,9 @@ type BigNewsSectionProps = {
   slides?: BigNewsSlide[];
 };
 
+/** Gap above the first Big News section when it directly follows the MBBS section; applied by the homepage layout. */
+export const BIG_NEWS_TOP_GAP_CLASS = "mt-10 md:mt-16 lg:mt-20";
+
 /** Each slide stays on screen for this long before the next one slides in. */
 const AUTO_PLAY_INTERVAL = 5000;
 /** Horizontal slide duration; it completes well inside the interval above. */

@@ -5,6 +5,7 @@
  */
 import { EVENT_TIMEZONES } from "@/lib/cms/events/dates";
 import type { EventBlockType } from "@/lib/cms/events/blocks";
+import { size, type ImageSizeGuide } from "@/lib/cms/image-guidance";
 
 export type FieldKind = "text" | "textarea" | "number" | "select" | "toggle" | "media" | "url" | "datetime" | "repeat" | "list" | "imageGrid" | "videos";
 
@@ -16,6 +17,8 @@ export type FieldSpec = {
   target?: "event";
   options?: ReadonlyArray<{ value: string; label: string }>;
   hint?: string;
+  /** media fields: recommended upload size (lib/cms/image-guidance.ts) */
+  size?: ImageSizeGuide;
   min?: number;
   max?: number;
   /** Repeatable items: their fields (keys are relative to the item). */
@@ -45,7 +48,7 @@ export const COMPONENT_FIELDS: Record<EventBlockType, FieldSpec[]> = {
     { key: "secondaryButton", label: "Secondary button label", kind: "text" },
   ],
   "event-quick-info": [],
-  "event-overview": [heading(), { key: "text", label: "Overview text", kind: "textarea" }, { key: "image", label: "Image", kind: "media", folder: EVENT_IMAGE_FOLDER }, { key: "imageAlt", label: "Image alternative text", kind: "text" }, { key: "alignImage", label: "Image position", kind: "select", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }] }],
+  "event-overview": [heading(), { key: "text", label: "Overview text", kind: "textarea" }, { key: "image", label: "Image", kind: "media", folder: EVENT_IMAGE_FOLDER, size: size(1406, 1054) }, { key: "imageAlt", label: "Image alternative text", kind: "text" }, { key: "alignImage", label: "Image position", kind: "select", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }] }],
   "event-highlights": [heading("Highlights heading"), items("Highlights (one per item)", "Add highlight")],
   "event-why-attend": [heading("Heading"), items("Reasons to attend (one per item)", "Add reason")],
   "event-who-should-attend": [heading("Heading"), items("Audience (one per item)", "Add audience")],
@@ -53,7 +56,7 @@ export const COMPONENT_FIELDS: Record<EventBlockType, FieldSpec[]> = {
     { key: "time", label: "Time", kind: "text", placeholder: "10:00 AM – 11:00 AM" }, { key: "title", label: "Session title", kind: "text" }, { key: "text", label: "Description", kind: "textarea" },
   ])],
   "event-speakers": [heading("Heading"), repeat("speakers", "Speakers", "Add speaker", [
-    { key: "name", label: "Name", kind: "text" }, { key: "role", label: "Role or designation", kind: "text" }, { key: "image", label: "Photo", kind: "media", folder: EVENT_IMAGE_FOLDER }, { key: "bio", label: "Short bio", kind: "textarea" },
+    { key: "name", label: "Name", kind: "text" }, { key: "role", label: "Role or designation", kind: "text" }, { key: "image", label: "Photo", kind: "media", folder: EVENT_IMAGE_FOLDER, size: size(128, 128) }, { key: "bio", label: "Short bio", kind: "textarea" },
   ])],
   "event-universities": [heading("Heading"), repeat("items", "Participating universities", "Add university", [
     { key: "name", label: "University name", kind: "text" }, { key: "note", label: "Note (optional)", kind: "text" },
@@ -67,7 +70,7 @@ export const COMPONENT_FIELDS: Record<EventBlockType, FieldSpec[]> = {
   "event-venue": [heading("Heading")],
   "event-countdown": [],
   "event-gallery": [repeat("images", "Gallery images", "Add image", [
-    { key: "image", label: "Image", kind: "media", folder: EVENT_IMAGE_FOLDER }, { key: "alt", label: "Alternative text", kind: "text" }, { key: "caption", label: "Caption", kind: "text" },
+    { key: "image", label: "Image", kind: "media", folder: EVENT_IMAGE_FOLDER, size: size(726, 544) }, { key: "alt", label: "Alternative text", kind: "text" }, { key: "caption", label: "Caption", kind: "text" },
   ])],
   "event-image-grid": [{ key: "grid", label: "Image grid", kind: "imageGrid" }],
   "event-videos": [{ key: "videos", label: "YouTube videos", kind: "videos" }],

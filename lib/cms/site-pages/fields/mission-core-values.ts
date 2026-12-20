@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable fields of components/about-us/MissionCoreValues.tsx (keys = its DEFAULT_CONTENT keys). */
 export const FIELDS: HomeField[] = [
@@ -17,7 +18,7 @@ export const FIELDS: HomeField[] = [
       { key: "quote", label: "Statement", kind: "textarea", hint: "Include the quotation marks if you want them shown." },
       { key: "subHead", label: "Sub-heading above the list", kind: "text" },
       { key: "bullets", label: "Ticked points", kind: "strings", itemLabel: "Point", maxItems: 15 },
-      { key: "image", label: "Photo", kind: "image", altKey: "imageAlt", hint: "Leave empty to keep the original photo." },
+      { key: "image", label: "Photo", kind: "image", altKey: "imageAlt", hint: "Leave empty to keep the original photo.", size: size(1124, 848) },
       { key: "imageAlt", label: "Photo alt text", kind: "text", hint: "Empty = the row title." },
     ],
   },

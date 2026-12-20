@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 /** Editable content of components/partner-with-us/BenefitsGallery.tsx (keys match its DEFAULT_CONTENT). */
 export const FIELDS: HomeField[] = [
@@ -15,7 +16,7 @@ export const FIELDS: HomeField[] = [
     fields: [
       { key: "title", label: "Title", kind: "text", hint: "Also the photo's alt text." },
       { key: "subtitle", label: "Subtitle", kind: "textarea" },
-      { key: "image", label: "Photo", kind: "image", hint: "Leave empty to keep the original photo of this tile." },
+      { key: "image", label: "Photo", kind: "image", hint: "Leave empty to keep the original photo of this tile.", size: size(1084, 1084) },
     ],
   },
   {
@@ -27,7 +28,7 @@ export const FIELDS: HomeField[] = [
     maxItems: 10,
     fields: [
       { key: "title", label: "Title", kind: "text", hint: "Also the photo's alt text." },
-      { key: "image", label: "Photo", kind: "image", hint: "Leave empty to keep the original photo at this position." },
+      { key: "image", label: "Photo", kind: "image", hint: "Leave empty to keep the original photo at this position.", size: size(1918, 480) },
     ],
   },
   { key: "desktopCtaLabel", label: "Button text (tablets / desktops)", kind: "text" },

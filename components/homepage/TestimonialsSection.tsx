@@ -2,10 +2,10 @@
 
 import CoordinatedVideoFrame from "@/components/ui/CoordinatedVideoFrame";
 import ThreeDCarousel from "@/components/ui/threeDCarousel";
-import { pauseYouTubeFrame, playbackRuntime, toggleYouTubeFrame } from "@/lib/video-playback";
+import { playbackRuntime, toggleYouTubeFrame } from "@/lib/video-playback";
 import { parseYouTube, youTubeEmbedUrl } from "@/lib/cms/youtube";
 import { useNearViewport, youTubePoster } from "@/components/homepage/useNearViewport";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 // Chromium discards clicks and taps sent to a cross-origin frame that uses IntersectionObserver v2 (YouTube's
 // player does) until the frame has kept its on-screen position for 500 ms. Each slide change moves the incoming
@@ -28,10 +28,9 @@ export const DEFAULT_CONTENT = {
   subtitle:
     "Hear from our happy students! See how we've helped them achieve their goals and create lasting impact.",
   // Each `video` is a YouTube link (these are the original embed URLs); it is played through
-  // youtube.com/embed/<id>?rel=0&modestbranding=1&playsinline=1. The player is created when the
-  // section approaches the viewport and its src never changes afterwards, so a video keeps its
-  // playback position while the visitor browses other slides and playback stays under the
-  // visitor's control (YouTube's own Play/Pause controls, sound, seek and fullscreen).
+  // youtube.com/embed/<id>?rel=0&modestbranding=1&playsinline=1. Only the active slide creates a player,
+  // and only once the section approaches the viewport; other slides show the video's still image.
+  // Playback stays under the visitor's control (YouTube's own Play/Pause controls, sound, seek, fullscreen).
   testimonials: [
     {
       name: "Rimjhim Chandra",
@@ -87,18 +86,13 @@ function TestimonialCard({
 }: {
   testimonial: Testimonial;
   isActive: boolean;
-  /** The section is (about to be) on screen: create the players. Until then each card shows the video's still image. */
+  /** The section is (about to be) on screen. Only the active card then creates a player; others show the still image. */
   near: boolean;
 }) {
   const { name, role, quote, video } = testimonial;
-  // The player of a slide that loses the active state is paused (never destroyed or remounted), so its
-  // playback position survives and the single-active-playback coordinator is not left with a stale player.
+  // Only the active slide has a player. When a slide stops being active its iframe unmounts, and PlayerFrame
+  // destroys the player and unregisters it from the playback coordinator. A later visit starts the video again.
   const frame = useRef<HTMLIFrameElement>(null);
-  const wasActive = useRef(isActive);
-  useEffect(() => {
-    if (wasActive.current && !isActive) pauseYouTubeFrame(frame.current);
-    wasActive.current = isActive;
-  }, [isActive]);
   // While the active player is inside that window (it just became active, or the page scrolled/resized), a
   // transparent same-origin button covers it and turns the tap into the player's own play/pause. A same-origin
   // tap is a user activation, which Chromium's autoplay policy delegates to the frame (allow="autoplay"). The
@@ -164,15 +158,19 @@ function TestimonialCard({
         style={{ top: 0, height: "55%", padding: 0 }}
       >
         <div
-          className="h-full w-full overflow-hidden"
+          className="relative h-full w-full overflow-hidden [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:size-full [&>iframe]:border-0"
           style={{
             borderRadius: 0,
             boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
           }}
         >
-          {videoSrc && !near ? (
+          {!videoSrc ? (
+            <div data-video-unavailable className="flex h-full w-full items-center justify-center bg-[#0b1626] text-sm text-white/60">
+              Video unavailable
+            </div>
+          ) : !(near && isActive) ? (
             <div data-video-poster aria-hidden className="h-full w-full bg-[#0b1626] bg-cover bg-center" style={{ backgroundImage: `url(${youTubePoster(parseYouTube(video)!.id)})` }} />
-          ) : videoSrc ? (
+          ) : (
             <CoordinatedVideoFrame
               ref={frame}
               src={videoSrc}
@@ -182,12 +180,7 @@ function TestimonialCard({
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
               className="h-full w-full border-0"
-              style={{ pointerEvents: isActive ? "auto" : "none" }}
             />
-          ) : (
-            <div data-video-unavailable className="flex h-full w-full items-center justify-center bg-[#0b1626] text-sm text-white/60">
-              Video unavailable
-            </div>
           )}
         </div>
         {/* Native button semantics also support keyboard and assistive-technology activation. */}

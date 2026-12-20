@@ -257,7 +257,7 @@ export default function LatestBlogs({
                     inert={!isActive}
                   >
                     {/* Left: image */}
-                    <div className="lb-image w-full md:w-[48%] relative min-h-[60] md:min-h-110 overflow-hidden bg-slate-100">
+                    <div className="lb-image w-full md:w-[48%] relative min-h-[clamp(150px,40vh,240px)] md:min-h-110 overflow-hidden bg-slate-100">
                       <OptionalImage
                         src={blog.image}
                         alt={blog.title ?? ""}

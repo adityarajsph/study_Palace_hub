@@ -12,11 +12,21 @@ directly.
 - `uploadMedia.ts` — browser helper shared by `MediaLibraryClient` and `records/MediaPicker`: `uploadCmsMedia(form, onProgress)` (XMLHttpRequest for upload progress, then a "processing" phase while the server optimises), `describeOptimization()` (one-line savings notice), `inferImageUsage(label)` (logo/flag/icon/hero/background/gallery/event/card/general from the field label), accepted MIME lists. No compression happens in the browser.
 - `MediaLibraryClient.tsx` — upload button shows "Uploading n%…" / "Optimising…", the notice reports original → optimised size; grid uses the optimiser thumbnail (`thumbUrl`) with dimensions; details show original vs optimised size.
 
+## Update 2026-12-20: image size guidance
+
+- `ImageSizeHint.tsx` — informational box under every CMS image picker (`records/MediaPicker`, and the candidate in `gallery/GalleryReplaceImage`): the destination field's recommended pixel size (from `lib/cms/image-guidance.ts`) before upload, then the chosen image's real pixel size (browser `naturalWidth/Height` of the stored URL, keyed by src so a replacement never shows the previous size) and a plain-language comparison. Never crops, resizes or blocks uploads. Field-by-field derivation: `docs/cms-image-dimensions.md`.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 
 > Written by `npm run graph` (`tools/graph.mjs`). Everything between the `graph:generated` markers is overwritten on every run; edit the prose above instead. `npm run graph:check` fails when this block is stale.
-> Covers 2 source file(s) in `components/cms/media/`. Paths are repo-relative; `(type)` = `import type` only.
+> Covers 3 source file(s) in `components/cms/media/`. Paths are repo-relative; `(type)` = `import type` only.
+
+### `ImageSizeHint.tsx`
+- Runtime: client · Kind: module
+- Dependencies: `lib/cms/image-guidance.ts`
+- Packages: `react`
+- Consumers (2): `components/cms/gallery/GalleryReplaceImage.tsx`, `components/cms/records/MediaPicker.tsx`
 
 ### `MediaLibraryClient.tsx`
 - Runtime: client · Kind: module

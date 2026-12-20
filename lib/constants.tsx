@@ -242,7 +242,7 @@ export const COUNTRY_CONTENT: Record<string, CountryContent> = {
           "With globally accredited degrees, affordable education, and strong career prospects, Russia remains one of the best destinations for "
         }
         <Link
-          href="/countries/mbbs-in-russia"
+          href="/mbbs-in-russia"
           className="text-[#3B82F6] font-semibold hover:underline"
         >
           {"MBBS abroad"}
@@ -416,7 +416,7 @@ export const COUNTRY_CONTENT: Record<string, CountryContent> = {
           "With globally accredited degrees, affordable education, and strong career prospects, Russia remains one of the best destinations for "
         }
         <Link
-          href="/countries/mbbs-in-russia"
+          href="/mbbs-in-russia"
           className="text-[#3B82F6] font-semibold hover:underline"
         >
           {"MBBS abroad"}

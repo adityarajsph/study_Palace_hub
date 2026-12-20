@@ -1,3 +1,5 @@
+import type { ImageSizeGuide } from "@/lib/cms/image-guidance";
+import type { CmsImageUsage } from "@/lib/cms/image-optimizer";
 /**
  * Editor field specs for homepage components (pure, client- and server-safe). Each homepage
  * component exports `DEFAULT_CONTENT` (its original content) and accepts the same keys as props;
@@ -30,7 +32,7 @@ export type HomeField =
   | { key: string; label: string; kind: "blog-articles"; hint?: string }
   /** Historical data kept as stored (validated as any value), never shown in the editor and never a source of public content. */
   | { key: string; label: string; kind: "legacy"; hint?: string }
-  | { key: string; label: string; kind: "image"; hint?: string; /** key of the sibling alt-text field */ altKey?: string }
+  | { key: string; label: string; kind: "image"; hint?: string; /** key of the sibling alt-text field */ altKey?: string; /** recommended upload size (lib/cms/image-guidance.ts) */ size?: ImageSizeGuide; /** optimiser profile for the upload; omitted = guessed from the label (components/cms/media/uploadMedia.ts) */ usage?: CmsImageUsage }
   | { key: string; label: string; kind: "select"; options: ReadonlyArray<{ value: string; label: string }>; hint?: string }
   | { key: string; label: string; kind: "strings"; itemLabel: string; hint?: string; maxItems?: number }
   | { key: string; label: string; kind: "rows"; itemLabel: string; fields: HomeField[]; hint?: string; maxItems?: number; source?: "countries"; /** row field shown as the row's title in the editor */ titleKey?: string; /** Render repeatable items as compact expandable cards. */ collapsible?: boolean };

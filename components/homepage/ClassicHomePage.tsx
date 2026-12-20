@@ -8,7 +8,7 @@ import PartnersMarquee from "@/components/homepage/Marquee";
 import MBBSCountries from "@/components/homepage/MBBSCountries";
 import MBBSAbroadHero from "@/components/homepage/MBBSAbroadHero";
 import OurStrength from "@/components/homepage/OurStrength";
-import BigNewsSection from "@/components/homepage/BigNewsSection";
+import BigNewsSection, { BIG_NEWS_TOP_GAP_CLASS } from "@/components/homepage/BigNewsSection";
 import AmbassadorSection from "@/components/homepage/AmbassadorSection";
 import TestimonialsSection from "@/components/homepage/TestimonialsSection";
 import AboutSection from "@/components/homepage/AboutSection";
@@ -35,7 +35,9 @@ export default function ClassicHomePage({ catalogueCards, latestBlogs }: { catal
       <PartnersMarquee />
       <OurStrength />
       <MBBSAbroadHero />
-      <BigNewsSection />
+      <div className={BIG_NEWS_TOP_GAP_CLASS}>
+        <BigNewsSection />
+      </div>
       <AmbassadorSection />
       <TestimonialsSection />
       <AboutSection />

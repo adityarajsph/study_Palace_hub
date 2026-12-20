@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { imageSource } from '@/lib/image-source';
 
 // Editable content (CMS). Without `cards` the country cards come from /api/content/countries
 // (with the built-in fallbackCountries below while loading / on outage), exactly as before.
@@ -53,29 +54,28 @@ const COUNTRY_CARD_IMAGES: Record<string, string> = {
 };
 const COUNTRY_EMOJI: Record<string, string> = { RU: "🇷🇺", GE: "🇬🇪", UZ: "🇺🇿", KG: "🇰🇬", KZ: "🇰🇿", IN: "🇮🇳", CN: "🇨🇳", UA: "🇺🇦", PH: "🇵🇭", BD: "🇧🇩", NP: "🇳🇵", AM: "🇦🇲", TJ: "🇹🇯", BY: "🇧🇾", CA: "🇨🇦", AU: "🇦🇺", DE: "🇩🇪", JP: "🇯🇵", FR: "🇫🇷" };
 
-// Card photo when a country has no image (or its image fails). One generic medical photo for every country: the
-// earlier per-position "Russia/Georgia/…" photos were picked by list position (so a country could show another
-// country's photo) and four of them no longer exist (HTTP 404).
-const GENERIC_CARD_IMAGE = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=800&auto=format&fit=crop";
+// No generic stock photo: a card without a usable image shows a neutral placeholder (see CountryCard).
 
 /** The cards the catalogue produces (same mapping the homepage has always used). */
 export function cardsFromCatalogue(data: CatalogueCountry[]): MBBSAbroadCard[] {
   return data.map((country) => ({
     name: country.title,
     flagEmoji: COUNTRY_EMOJI[country.countryCode?.toUpperCase() ?? ""] ?? "🏳️",
-    image: country.image ?? COUNTRY_CARD_IMAGES[country.slug.replace(/^mbbs-in-/, "")] ?? GENERIC_CARD_IMAGE,
+    image: country.image ?? COUNTRY_CARD_IMAGES[country.slug.replace(/^mbbs-in-/, "")] ?? "",
     flagImage: country.flag ?? (country.countryCode ? `https://flagcdn.com/w80/${country.countryCode.toLowerCase()}.png` : ""),
     flagAlt: "",
     href: "",
   }));
 }
 
-type Country = { id: number; name: string; flag: string; image: string; flagImg: string | null; flagAlt?: string; href?: string };
-const countryFromCard = (card: MBBSAbroadCard, index: number): Country => ({
+type Country = { id: number; name: string; flag: string; image: string; fallbackImage?: string; flagImg: string | null; flagAlt?: string; href?: string };
+// `fallbackImage` is the country's featured image, used only when the card's own image is empty or fails.
+const countryFromCard = (card: MBBSAbroadCard, index: number, fallbackImage?: string): Country => ({
   id: index + 1,
   name: card.name ?? "",
   flag: card.flagEmoji ?? "",
   image: card.image ?? "",
+  fallbackImage,
   flagImg: card.flagImage || null,
   flagAlt: card.flagAlt ?? "",
   href: card.href ?? "",
@@ -111,7 +111,11 @@ function ApplyContent({ label }: { label: string }) {
 }
 
 const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: CountryCardProps) => {
-  const [imgError, setImgError] = useState(false);
+  // Photo candidates in priority order: the card's own image, then the country's featured image. A candidate that
+  // fails to load moves the card on to the next one; when none is left the card shows a neutral placeholder.
+  const photos = [...new Set([country.image, country.fallbackImage ?? ""].map((value) => imageSource(value)).filter((src): src is string => typeof src === "string"))];
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const photo = photos[photoIndex];
   const [flagError, setFlagError] = useState(false);
   // A card's own link wins; otherwise the shared "Apply Now" link ("" = original non-navigating button).
   const applyHref = country.href || sharedApplyHref;
@@ -124,16 +128,20 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
     // spacing) and is shorter to keep its proportions.
     <div className="group relative w-full md:w-92 lg:max-w-full xl:w-[92%] xl:justify-self-center h-80 xl:h-64 rounded-[36px] overflow-hidden shadow-2xl bg-black shrink-0 snap-center cursor-pointer mbbs-card-mobile">
       
-      {/* Background Image with Fallback */}
-      <img 
-        src={imgError || !country.image ? GENERIC_CARD_IMAGE : country.image}
-        onError={() => setImgError(true)}
-        alt={country.name}
-        // Card photos sit below the hero: fetched as they approach the viewport, not with the first paint.
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-      />
+      {/* Background image: the card's own image, else the country's featured image, else a neutral placeholder. */}
+      {photo ? (
+        <img
+          src={photo}
+          onError={() => setPhotoIndex((index) => index + 1)}
+          alt={country.name}
+          // Card photos sit below the hero: fetched as they approach the viewport, not with the first paint.
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+        />
+      ) : (
+        <div aria-hidden="true" data-card-placeholder className="absolute inset-0 bg-[#0b1626]" />
+      )}
 
       {/* Top Gradient to ensure Country Name legibility at the top */}
       <div className="absolute top-0 left-0 right-0 h-32 bg-linear-to-b from-black/80 via-black/30 to-transparent pointer-events-none z-0" />
@@ -151,6 +159,7 @@ const CountryCard = ({ country, applyLabel, applyHref: sharedApplyHref }: Countr
             {country.flagImg && !flagError ? (
               <img 
                 src={country.flagImg} 
+                width={48}
                 onError={() => setFlagError(true)}
                 alt={country.flagAlt || `${country.name} flag`}
                 className="w-12 xl:w-10 h-auto rounded-sm object-cover shadow-sm mb-1 mbbs-flag-mobile"
@@ -217,9 +226,14 @@ export default function MBBSAbroad({
     if (comingSoonTimer.current) clearTimeout(comingSoonTimer.current);
     comingSoonTimer.current = setTimeout(() => setComingSoon(false), 2500);
   };
-  const [catalogueCountries, setCountries] = useState<Country[]>(() => initialCatalogue?.length ? cardsFromCatalogue(initialCatalogue).map(countryFromCard) : fallbackCountries);
+  const [catalogueCountries, setCountries] = useState<Country[]>(() => initialCatalogue?.length ? cardsFromCatalogue(initialCatalogue).map((card, i) => countryFromCard(card, i)) : fallbackCountries);
   const usesCatalogue = !Array.isArray(cards);
-  const countries = Array.isArray(cards) ? cards.map(countryFromCard) : catalogueCountries;
+  // Featured image of each active country, by name (the catalogue is read on the server for public pages).
+  const featuredImageByName = new Map<string, string>();
+  for (const country of initialCatalogue ?? []) if (country.image) featuredImageByName.set(country.title.trim().toLowerCase(), country.image);
+  const countries = Array.isArray(cards)
+    ? cards.map((card, i) => countryFromCard(card, i, featuredImageByName.get((card.name ?? "").trim().toLowerCase())))
+    : catalogueCountries;
 
   useEffect(() => {
     if (!usesCatalogue) return;
@@ -228,7 +242,7 @@ export default function MBBSAbroad({
       .then(async (response) => response.ok ? response.json() : null)
       .then((payload: { data?: CatalogueCountry[] } | null) => {
         if (cancelled || !payload || !Array.isArray(payload.data)) return;
-        setCountries(cardsFromCatalogue(payload.data).map(countryFromCard));
+        setCountries(cardsFromCatalogue(payload.data).map((card, i) => countryFromCard(card, i)));
       })
       .catch(() => { /* retain the built-in cards while the public catalog is unavailable */ });
     return () => { cancelled = true; };
@@ -443,7 +457,7 @@ export default function MBBSAbroad({
           >
             {countries.map((country, i) => (
               <CountryCard
-                key={`${country.id}-${country.image}-${country.flagImg ?? ""}`}
+                key={`${country.id}-${country.image}-${country.fallbackImage ?? ""}-${country.flagImg ?? ""}`}
                 country={country}
                 visible={visible}
                 index={i}

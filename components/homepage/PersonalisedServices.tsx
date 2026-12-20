@@ -94,7 +94,7 @@ function ServiceCard({ title, icon, visible, index }: { title: string; icon: str
           alt={title}
           fill
           className="object-contain p-1.5 transition-transform duration-300 group-hover:scale-105"
-          sizes="64px"
+          sizes="(min-width: 1765px) 58px, (min-width: 1294px) calc(3.4vw - 2px), 42px"
         />
       </div>
 

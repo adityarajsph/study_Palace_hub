@@ -1,4 +1,5 @@
 import type { HomeField } from "@/lib/cms/homepage-fields";
+import { size } from "@/lib/cms/image-guidance";
 
 const TEXT_SEGMENT_FIELDS: HomeField[] = [
   { key: "text", label: "Text", kind: "textarea", hint: "Include leading/trailing spaces and punctuation; segments are joined as-is." },
@@ -16,7 +17,7 @@ export const FIELDS: HomeField[] = [
     itemLabel: "Slide",
     hint: "Visitors switch between slides with the Previous / Next buttons.",
     fields: [
-      { key: "image", label: "Photo", kind: "image", altKey: "imageAlt" },
+      { key: "image", label: "Photo", kind: "image", altKey: "imageAlt", size: size(1896, 1880) },
       { key: "imageAlt", label: "Photo alt text", kind: "text" },
       { key: "title", label: "Headline", kind: "text" },
       { key: "body", label: "Body paragraph", kind: "rows", itemLabel: "Text segment", fields: TEXT_SEGMENT_FIELDS },

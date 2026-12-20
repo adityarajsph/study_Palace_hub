@@ -12,7 +12,7 @@ import sharp, { type Sharp } from "sharp";
 import { optimize as svgoOptimize, type CustomPlugin } from "svgo";
 
 /** Where the image will be used; picks the maximum served size and is reported against a size target. */
-export const CMS_IMAGE_USAGES = ["general", "logo", "icon", "flag", "card", "event", "hero", "background", "gallery", "thumbnail"] as const;
+export const CMS_IMAGE_USAGES = ["general", "logo", "icon", "flag", "card", "event", "hero", "background", "gallery", "thumbnail", "video-thumbnail"] as const;
 export type CmsImageUsage = (typeof CMS_IMAGE_USAGES)[number];
 
 /** maxEdge = longest served side in pixels (about 2× the largest CSS size used on the site). target = KB goal, not a limit. */
@@ -27,6 +27,9 @@ const PROFILES: Record<CmsImageUsage, { maxEdge: number; targetKB: [number, numb
   background: { maxEdge: 2560, targetKB: [200, 400] },
   gallery: { maxEdge: 2048, targetKB: [100, 300] },
   thumbnail: { maxEdge: 640, targetKB: [10, 50] },
+  // Video posters only (Gallery videos, Freshers party, FMGE/Benefits). Separate from `thumbnail` so the shared 640 px
+  // cap is unchanged. 1280 px: the measured quality knee for the 1920 px-wide featured card; see docs/cms-image-dimensions.md.
+  "video-thumbnail": { maxEdge: 1280, targetKB: [40, 150] },
 };
 
 // Resource limits (decompression bombs, oversized animations, slow encodes).

@@ -10,6 +10,7 @@ import { uploadCmsMedia, CMS_UPLOAD_ACCEPT_IMAGES, type UploadProgress } from "@
 import { altFromName, photoFromMedia, type MediaRecord } from "@/components/cms/gallery/galleryPhotoSources";
 import type { GalleryPhoto } from "@/lib/cms/gallery/model";
 import { useAdminFeedback } from "@/components/cms/AdminFeedbackProvider";
+import ImageSizeHint from "@/components/cms/media/ImageSizeHint";
 
 type LibraryRow = MediaRecord & { originalName: string | null; fileName: string; altText: string };
 
@@ -100,6 +101,7 @@ export default function GalleryReplaceImage({ folder, current, onReplace, label 
 
       {candidate && (
         <div className="space-y-2">
+          <ImageSizeHint src={candidate.url} />
           <div className="flex gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- candidate thumbnail */}
             <img src={candidate.thumbUrl || candidate.url} alt="" className="h-16 w-16 flex-none rounded object-cover" />

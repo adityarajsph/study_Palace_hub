@@ -106,7 +106,7 @@ export default function HeroBanner({
       <div className={`relative z-10 max-w-300 mx-0 min-[1921px]:ml-[calc((100%_-_1920px)/2)] px-16 pt-5 pb-12 flex flex-col items-start text-center ${hasSlot ? "mt-auto" : "my-auto"}`}>
         {/* Main Headline */}
         <h1
-          className="text-3xl md:text-5xl lg:text-6xl md:mt-10 font-normal tracking-wide text-white leading-tighter max-w-262.5"
+          className="text-3xl md:text-5xl lg:text-6xl md:mt-10 font-normal tracking-wide text-white max-w-262.5"
           style={{ fontFamily: "'Playfair Display', 'Frank Ruhl Libre', serif" }}
         >
           <span className="font-extrabold font-sans">{`${headingStart} `}</span>
@@ -115,14 +115,14 @@ export default function HeroBanner({
           <br className="hidden sm:inline" />
 
         </h1>
-         {/* Main Headline */}
-        <h1
-          className="text-3xl md:text-5xl lg:text-6xl font-normal tracking-wide text-white leading-tighter max-w-262.5"
+         {/* Second line of the headline (continues the h1 above, so it is not a separate heading) */}
+        <p
+          className="text-3xl md:text-5xl lg:text-6xl font-normal tracking-wide text-white max-w-262.5"
           style={{ fontFamily: "'Playfair Display', 'Frank Ruhl Libre', serif" }}
         >
           <span className="italic font-serif font-light text-cyan-200">{headingLine2Accent}</span>{" "}
           <span className="font-extrabold font-sans">{headingLine2End}</span>
-        </h1>
+        </p>
 
         {/* Subtitle */}
         <p className="mt-4 text-white/70 text-sm max-w-270 font-light leading-relaxed">

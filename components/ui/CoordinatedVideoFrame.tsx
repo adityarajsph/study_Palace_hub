@@ -1,18 +1,47 @@
 "use client";
 
-import { useEffect, useRef, type ComponentProps, type Ref } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ComponentProps, type Ref } from "react";
 import { loadYouTubeAPI, playbackRuntime, type PlaybackPlayer } from "@/lib/video-playback";
+
+const YOUTUBE_HOSTS = ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com"];
+
+/** True for an absolute YouTube player URL. Pure, so it is safe during server rendering. */
+function isYouTubeSrc(src: string | undefined): boolean {
+  if (!src) return false;
+  try {
+    return YOUTUBE_HOSTS.includes(new URL(src).hostname);
+  } catch {
+    return false;
+  }
+}
+
+// The page origin is only known in the browser. The server snapshot is null, so server rendering and hydration
+// never write an origin-dependent URL; the client snapshot supplies it after hydration. Nothing subscribes.
+const subscribeToNothing = () => () => {};
+const readPageOrigin = () => window.location.origin;
+const noPageOrigin = () => null;
 
 type Props = ComponentProps<"iframe">;
 function PlayerFrame({ src, ref: forwardedRef, ...props }: Props) {
   const frame = useRef<HTMLIFrameElement | null>(null);
+  const pageOrigin = useSyncExternalStore(subscribeToNothing, readPageOrigin, noPageOrigin);
+  const youTube = isYouTubeSrc(src);
+  // A YouTube player's first (and only) navigation already carries enablejsapi and origin. Until the origin is
+  // known the frame has no src, so it never loads a URL that is later rewritten. Other sources are used unchanged.
+  let frameSrc = src;
+  if (youTube && src) {
+    if (pageOrigin) {
+      const url = new URL(src);
+      url.searchParams.set("enablejsapi", "1");
+      url.searchParams.set("origin", pageOrigin);
+      frameSrc = url.href;
+    } else {
+      frameSrc = undefined;
+    }
+  }
   useEffect(() => {
     const element = frame.current;
-    if (!element || !src) return;
-    const url = new URL(src, window.location.origin);
-    if (!["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com"].includes(url.hostname)) return;
-    url.searchParams.set("enablejsapi", "1");
-    url.searchParams.set("origin", window.location.origin);
+    if (!element || !youTube || !frameSrc) return;
     let disposed = false;
     let player: PlaybackPlayer | undefined;
     let unregister: (() => void) | undefined;
@@ -40,7 +69,6 @@ function PlayerFrame({ src, ref: forwardedRef, ...props }: Props) {
     // warnings) and API calls before onReady have nothing to talk to yet. Strict Mode's second effect
     // re-attaches the listener; the load event then constructs exactly one player.
     element.addEventListener("load", start, { once: true });
-    if (element.src !== url.href) element.src = url.href;
     return () => {
       disposed = true;
       element.removeEventListener("load", start);
@@ -52,7 +80,7 @@ function PlayerFrame({ src, ref: forwardedRef, ...props }: Props) {
       // Strict Mode's initial cleanup precedes API initialization, hence the optional chaining.
       queueMicrotask(() => player?.destroy());
     };
-  }, [src]);
+  }, [youTube, frameSrc]);
   function assign(element: HTMLIFrameElement | null) {
     frame.current = element;
     const ref = forwardedRef as Ref<HTMLIFrameElement> | undefined;
@@ -61,7 +89,7 @@ function PlayerFrame({ src, ref: forwardedRef, ...props }: Props) {
   }
   // A frame without its own policy sends the origin to YouTube; admin pages (Referrer-Policy: same-origin) would
   // otherwise send no Referer, which YouTube rejects with error 153.
-  return <iframe referrerPolicy="strict-origin-when-cross-origin" {...props} src={src} ref={assign} />;
+  return <iframe referrerPolicy="strict-origin-when-cross-origin" {...props} src={frameSrc} ref={assign} />;
 }
 
 /** Keeps each URL lifecycle separate, while preserving the original iframe layout and attributes. */

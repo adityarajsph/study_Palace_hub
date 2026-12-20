@@ -14,6 +14,7 @@ import { isEmptySectionData } from "@/lib/cms/section-content";
 import { canonicalItem, isVerifiedFor, verificationOf, type ItemVerification } from "@/lib/cms/university-verification-core";
 import { itemSampleClaims } from "@/lib/cms/university-verification";
 import type { Section } from "@/types/types";
+import { size, VIDEO_THUMBNAIL_MAX_EDGE } from "@/lib/cms/image-guidance";
 
 /** An approved reusable component saved in cms_component_templates. */
 export type ComponentTemplate = { id: string; name: string; type: string; label: string; data: Record<string, unknown> };
@@ -103,6 +104,8 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
   const typeTemplates = templates.filter((template) => template.type === section.type);
   const canStartFromTemplate = typeTemplates.length > 0 && isEmptySectionData(section.data);
   const imageSlot = UNIVERSITY_SECTION_IMAGES[section.type];
+  // FMGE Classes and Benefits show their image as a video poster: the video-thumbnail profile, not the shared thumbnail.
+  const videoPoster = section.type === "fmge-classes" || section.type === "benefits";
   const patch = (value: Partial<Section>) => onChange({ ...section, ...value });
   const patchData = (value: Record<string, unknown>) => onChange({ ...section, data: { ...section.data, ...value } });
   const rows = <T,>(key: string) => (Array.isArray(section.data[key]) ? section.data[key] : []) as T[];
@@ -145,7 +148,7 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
       <Field label="Student name"><input value={item.name ?? ""} onChange={(event) => patchRow("testimonials", itemIndex, { name: event.target.value })} className={settingsInput} /></Field>
       <Field label="Course or role"><input value={item.role ?? ""} onChange={(event) => patchRow("testimonials", itemIndex, { role: event.target.value })} className={settingsInput} /></Field>
       <Field label="Testimonial"><textarea rows={3} value={item.quote ?? ""} onChange={(event) => patchRow("testimonials", itemIndex, { quote: event.target.value })} className={`${settingsInput} resize-y`} /></Field>
-      <MediaPicker label="Student photo" value={item.image ?? ""} folder={mediaFolder} onChange={(image) => patchRow("testimonials", itemIndex, { image })} />
+      <MediaPicker label="Student photo" recommended={size(892, 668)} value={item.image ?? ""} folder={mediaFolder} onChange={(image) => patchRow("testimonials", itemIndex, { image })} />
     </div>)}
     <button type="button" onClick={() => patchData({ testimonials: [...rows("testimonials"), { name: "", role: "", quote: "", image: "" }] })} className={addButton}>Add testimonial</button>
   </div>);
@@ -162,16 +165,16 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
         {section.type === "mbbs-duration" && <Field label="Duration"><input value={item.duration ?? ""} onChange={(event) => update("duration", event.target.value)} placeholder="e.g. 5 YEARS" className={settingsInput} /></Field>}
         <Field label="Title"><input value={item.title ?? ""} onChange={(event) => update("title", event.target.value)} className={settingsInput} /></Field>
         {!TITLE_ONLY_ITEMS.has(section.type) && <Field label="Description"><textarea rows={2} value={item.description ?? ""} onChange={(event) => update("description", event.target.value)} className={`${settingsInput} resize-y`} /></Field>}
-        {section.type === "hostel-facilities" && <MediaPicker label="Facility photo" value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />}
+        {section.type === "hostel-facilities" && <MediaPicker label="Facility photo" recommended={size(2048, 1280)} value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />}
         {section.type === "accreditation" && <>
           <Field label="Symbol"><select value={item.icon ?? "badge-check"} onChange={(event) => update("icon", event.target.value)} className={settingsInput}><option value="inherit">Keep original icon</option><option value="badge-check">Recognition badge</option><option value="building">Institution</option><option value="graduation-cap">Education</option><option value="globe">Global recognition</option><option value="shield-check">Quality assurance</option></select></Field>
-          <MediaPicker label="Accreditation logo" value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />
+          <MediaPicker label="Accreditation logo" recommended={size(88, 88)} value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />
           <Field label="Organization link"><input value={item.href ?? ""} onChange={(event) => update("href", event.target.value)} className={settingsInput} /></Field>
         </>}
         {section.type === "faculty" && <>
           <Field label="Department"><input value={item.department ?? ""} onChange={(event) => update("department", event.target.value)} className={settingsInput} /></Field>
           <Field label="Designation"><input value={item.designation ?? ""} onChange={(event) => update("designation", event.target.value)} className={settingsInput} /></Field>
-          <MediaPicker label="Faculty photo" value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />
+          <MediaPicker label="Faculty photo" recommended={size(80, 80)} value={item.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => update("imageUrl", imageUrl)} />
           <Field label="Link"><input value={item.href ?? ""} onChange={(event) => update("href", event.target.value)} className={settingsInput} /></Field>
         </>}
         {section.type === "events" && <>
@@ -228,12 +231,12 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
     {canStartFromTemplate && <div className="mx-4 mt-4"><Field label="Start from approved template"><select aria-label={`Start ${section.label} from template`} value="" onChange={(event) => { const template = typeTemplates.find((item) => item.id === event.target.value); if (template && isEmptySectionData(section.data)) patch({ label: template.label, data: structuredClone(template.data) }); }} className={settingsInput}><option value="">Choose a template…</option>{typeTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></Field></div>}
     {content.length > 0 && <Group title="Content">{content}</Group>}
     {hasMedia && <Group title="Media">
-      {imageSlot && <div><MediaPicker label={imageSlot.label} value={String(section.data.imageUrl ?? "")} folder={mediaFolder} onChange={(imageUrl) => patchData({ imageUrl })} />{imageSlot.altProp && <div className="mt-3"><Field label="Image description"><input value={String(section.data.imageAlt ?? "")} onChange={(event) => patchData({ imageAlt: event.target.value })} className={settingsInput} /></Field></div>}{!section.data.imageUrl && <p className="mt-1.5 text-xs text-slate-500">No image chosen: the component keeps its original design image.</p>}</div>}
-      {section.type === "hero" && <MediaPicker label="Hero background image" value={String(section.data.imageUrl ?? "")} folder={mediaFolder} onChange={(imageUrl) => patchData({ imageUrl })} />}
+      {imageSlot && <div><MediaPicker label={imageSlot.label} recommended={videoPoster ? size(1920, 1080, VIDEO_THUMBNAIL_MAX_EDGE) : undefined} usage={videoPoster ? "video-thumbnail" : undefined} value={String(section.data.imageUrl ?? "")} folder={mediaFolder} onChange={(imageUrl) => patchData({ imageUrl })} />{imageSlot.altProp && <div className="mt-3"><Field label="Image description"><input value={String(section.data.imageAlt ?? "")} onChange={(event) => patchData({ imageAlt: event.target.value })} className={settingsInput} /></Field></div>}{!section.data.imageUrl && <p className="mt-1.5 text-xs text-slate-500">No image chosen: the component keeps its original design image.</p>}</div>}
+      {section.type === "hero" && <MediaPicker label="Hero background image" recommended={size(2560, 1028)} value={String(section.data.imageUrl ?? "")} folder={mediaFolder} onChange={(imageUrl) => patchData({ imageUrl })} />}
       {section.type === "image-gallery" && <div className="space-y-3">
         {rows<{ url?: string; caption?: string; alt?: string }>("galleryImages").map((item, imageIndex, list) => <div key={`${item.url}-${imageIndex}`} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
           <RowTools index={imageIndex} count={list.length} onMove={moveRow("galleryImages")} onRemove={() => removeRow("galleryImages", imageIndex)} removeLabel="Remove image" />
-          <MediaPicker label={`Gallery image ${imageIndex + 1}`} value={item.url ?? ""} folder={mediaFolder} onChange={(url) => patchRow("galleryImages", imageIndex, { url })} />
+          <MediaPicker label={`Gallery image ${imageIndex + 1}`} recommended={size(944, 448)} value={item.url ?? ""} folder={mediaFolder} onChange={(url) => patchRow("galleryImages", imageIndex, { url })} />
           <Field label="Caption"><input value={item.caption ?? ""} onChange={(event) => patchRow("galleryImages", imageIndex, { caption: event.target.value })} className={settingsInput} /></Field>
           <Field label="Image description"><input value={item.alt ?? ""} onChange={(event) => patchRow("galleryImages", imageIndex, { alt: event.target.value })} className={settingsInput} /></Field>
         </div>)}

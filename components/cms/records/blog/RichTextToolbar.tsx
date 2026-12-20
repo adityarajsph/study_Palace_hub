@@ -15,6 +15,7 @@ import InternalLinkPickerModal from "@/components/cms/records/blog/InternalLinkP
 import { RICH_TEXT_FONTS } from "@/lib/cms/blogs/rich-text";
 import { htmlToRichText } from "@/components/cms/records/blog/pasteToRichText";
 import { useAdminFeedback } from "@/components/cms/AdminFeedbackProvider";
+import { size } from "@/lib/cms/image-guidance";
 
 const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
@@ -147,7 +148,7 @@ export default function RichTextToolbar({ value, onChange, label, onUndo, onRedo
       <span className="self-center text-slate-400">Table: place the cursor in a row</span>
     </div>
     {imagePanel && <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3" aria-label="Insert image into text">
-      <MediaPicker label="Inline image" value={image.src} onChange={(src) => setImage({ ...image, src })} folder="/blog/articles/" usage="general" />
+      <MediaPicker label="Inline image" recommended={size(1700)} value={image.src} onChange={(src) => setImage({ ...image, src })} folder="/blog/articles/" usage="general" />
       <input aria-label="Inline image alternative text" placeholder="Alternative text (required)" value={image.alt} onChange={(event) => setImage({ ...image, alt: event.target.value })} className={field} />
       <input aria-label="Inline image caption" placeholder="Caption (optional)" value={image.caption} onChange={(event) => setImage({ ...image, caption: event.target.value.replace(/"/g, "'") })} className={field} />
       <div className="flex gap-2"><button type="button" disabled={!image.src || !image.alt.trim()} onClick={() => { insertBlock(`![${image.alt.replace(/[\]\n]/g, " ").trim()}](${image.src}${image.caption.trim() ? ` "${image.caption.trim()}"` : ""})`); setImage({ src: "", alt: "", caption: "" }); setImagePanel(false); }} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">Add image to text</button><button type="button" onClick={() => setImagePanel(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold">Cancel</button></div>

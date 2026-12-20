@@ -10,6 +10,7 @@ import { RefreshCw, Search } from "lucide-react";
 import MediaPicker from "@/components/cms/records/MediaPicker";
 import { blogApi, BlogRequestError } from "@/components/cms/records/blog/blogApi";
 import { useAdminFeedback } from "@/components/cms/AdminFeedbackProvider";
+import { size } from "@/lib/cms/image-guidance";
 
 type Kind = "author" | "category" | "tag";
 type Row = Record<string, unknown> & { id: string; name: string; slug: string; status: string; usage: number };
@@ -97,7 +98,7 @@ export default function BlogTaxonomyManager({ kind }: { kind: Kind }) {
         <label className={label}>Designation<input value={String(values.designation ?? "")} onChange={(event) => set("designation", event.target.value)} className={fieldClass("designation")} {...fieldA11y("designation")} />{err("designation")}</label>
         <label className={label}>Qualifications<input value={String(values.qualifications ?? "")} onChange={(event) => set("qualifications", event.target.value)} className={fieldClass("qualifications")} {...fieldA11y("qualifications")} />{err("qualifications")}</label>
         <label className={`${label} md:col-span-2`}>Biography<textarea rows={4} value={String(values.bio ?? "")} onChange={(event) => set("bio", event.target.value)} className={fieldClass("bio")} {...fieldA11y("bio")} />{err("bio")}</label>
-        <div className="md:col-span-2">{err("photo")}<MediaPicker label="Author photo" value={String(values.photo ?? "")} onChange={(value) => set("photo", value)} folder="/blog/authors/" usage="card" /></div>
+        <div className="md:col-span-2">{err("photo")}<MediaPicker label="Author photo" recommended={size(288, 288)} value={String(values.photo ?? "")} onChange={(value) => set("photo", value)} folder="/blog/authors/" usage="card" /></div>
         {(["linkedin", "twitter", "website"] as const).map((key) => <label key={key} className={label}>{key === "twitter" ? "X / Twitter" : key[0].toUpperCase() + key.slice(1)} URL<input value={social[key] ?? ""} onChange={(event) => set("social", { ...social, [key]: event.target.value })} placeholder="https://…" className={fieldClass(`social.${key}`)} {...fieldA11y(`social.${key}`)} />{err(`social.${key}`)}</label>)}
       </>}
       {kind === "category" && <>

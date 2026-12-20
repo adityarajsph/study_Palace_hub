@@ -25,6 +25,7 @@ import { articleToBlogPost, type BlogArticle, type BlogArticleBlock } from "@/li
 import { BLOCK_CATEGORIES, BLOCK_LABELS, LAYOUT_BLOCK_TYPES, makeBlock } from "@/lib/cms/blogs/blocks";
 import { duplicateBlock as duplicateInTree, flatten, insertBlock, locate, moveBlock as moveInTree, removeBlock as removeFromTree, reorderBlock, updateBlock, type TreeBlock } from "@/lib/cms/blogs/block-tree";
 import BlogSettingsFields from "@/components/cms/records/blog/BlogSettingsFields";
+import TagsTextField from "@/components/cms/records/blog/TagsTextField";
 import BlogSeoPanel from "@/components/cms/records/blog/BlogSeoPanel";
 import BlogPublishPanel, { type BlogPostMeta } from "@/components/cms/records/blog/BlogPublishPanel";
 import { useAdminFeedback } from "@/components/cms/AdminFeedbackProvider";
@@ -33,6 +34,7 @@ import PublishDateField from "@/components/cms/records/blog/PublishDateField";
 import type { BlogPostRecord } from "@/lib/cms/site-pages/blog";
 import { PAGE_SECTIONS, PageSectionEditor, PageSectionRow, sectionVisible, toggleSectionPatch, type PageSectionKey } from "@/components/cms/records/blog/PageSections";
 import RootUrlPanel from "@/components/cms/RootUrlPanel";
+import { size } from "@/lib/cms/image-guidance";
 
 type Block = BlogArticleBlock;
 type StoredPost = { status: string; updatedAt?: string; published: BlogArticle | null; publishedVersion: number | null; versions?: Array<{ id: string; version: number; createdAt: string; snapshot: BlogArticle }> };
@@ -324,11 +326,11 @@ export default function BlogPostDesigner(props: Props) {
       <TextField label="Category (name shown on the article)" value={article.category} onChange={(value) => updateArticle({ category: value })} error={errors.category} />
       <TextField label="Author (name shown on the article)" value={article.author} onChange={(value) => updateArticle({ author: value })} error={errors.author} />
       <div className="grid grid-cols-2 gap-3"><PublishDateField value={article.publishDate} onChange={(value) => updateArticle({ publishDate: value })} error={errors.publishDate} /><TextField label="Reading time (minutes)" value={String(article.readTime)} onChange={(value) => updateArticle({ readTime: Math.max(0, Number(value) || 0) })} /></div>
-      <TextField label="Tags (comma separated)" value={article.tags.join(", ")} onChange={(value) => updateArticle({ tags: value.split(",").map((tag) => tag.trim()).filter(Boolean) })} />
-      <MediaPicker label="Featured image" value={article.featuredImage} onChange={(value) => updateArticle({ featuredImage: value })} folder="/blog/articles/" usage="hero" />
+      <TagsTextField label="Tags (comma separated)" tags={article.tags} onChange={(tags) => updateArticle({ tags })} />
+      <MediaPicker label="Featured image" recommended={size(2560, 835)} value={article.featuredImage} onChange={(value) => updateArticle({ featuredImage: value })} folder="/blog/articles/" usage="hero" />
       <div className="space-y-2"><TextField label="Featured image alt text" value={article.featuredImageAlt} onChange={(value) => updateArticle({ featuredImageAlt: value })} />{article.featuredImage && !article.featuredImageAlt.trim() && <p role="status" className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[11px] leading-4 text-amber-900">Add alt text describing the featured image (used by search engines and screen readers).</p>}</div>
       <TextField label="Image caption" value={article.featuredImageCaption} onChange={(value) => updateArticle({ featuredImageCaption: value })} />
-      <MediaPicker label="Author photo" value={article.authorImage} onChange={(value) => updateArticle({ authorImage: value })} folder="/blog/authors/" usage="thumbnail" />
+      <MediaPicker label="Author photo" recommended={size(128, 128)} value={article.authorImage} onChange={(value) => updateArticle({ authorImage: value })} folder="/blog/authors/" usage="thumbnail" />
     </div>
     {publicUrl && <div className="flex flex-wrap gap-3 text-xs font-semibold"><button type="button" onClick={() => void navigator.clipboard?.writeText(`${window.location.origin}${publicUrl}`)} className="text-emerald-800 underline">Copy URL</button>{isPublished && <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline">Open public article</a>}</div>}
   </div>;

@@ -42,6 +42,7 @@ import { STANDARD_UNIVERSITY_COMPONENT_TYPES, UNIVERSITY_TEMPLATE } from "@/lib/
 import type { Entry, Section } from "@/types/types";
 import RootUrlPanel, { siteOrigin } from "@/components/cms/RootUrlPanel";
 import { rootPath } from "@/lib/cms/root-slugs/rules";
+import { size } from "@/lib/cms/image-guidance";
 
 type University = { id: string; name: string; slug: string; countryId: string; countryName: string; countrySlug: string; description: string | null; featuredImage: string | null; logo: string | null; city: string | null; establishedYear: number | null; website: string | null; heroButtonText?: string | null; heroButtonUrl?: string | null; published: boolean; seoTitle?: string | null; seoDescription?: string | null };
 type Seo = { title: string; description: string; keywords: string };
@@ -328,8 +329,8 @@ const DetailsPanel = memo(function DetailsPanel({ form, patchForm, mediaFolder, 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2"><label className="min-w-0 text-xs font-semibold text-slate-600">University Slug *<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxLength={120} value={form.slug} onChange={(event) => patchForm("slug", event.target.value)} className={`${input} mt-1.5`} /></label><label className="min-w-0 text-xs font-semibold text-slate-600">City<input maxLength={160} value={form.city} onChange={(event) => patchForm("city", event.target.value)} className={`${input} mt-1.5`} /></label></div>
       {/* Public URL of the root-level page `/{slug}` (shared panel; the slug field above stays the only slug input). */}
       <RootUrlPanel type="university" id={universityId} slug={form.slug} savedSlug={savedSlug || null} published={published} />
-      <MediaPicker label="Featured Image" value={form.featuredImage} folder={mediaFolder} onChange={(value) => patchForm("featuredImage", value)} />
-      <MediaPicker label="University Logo" value={form.logo} folder={mediaFolder} onChange={(value) => patchForm("logo", value)} />
+      <MediaPicker label="Featured Image" recommended={size(1600, 643)} value={form.featuredImage} folder={mediaFolder} onChange={(value) => patchForm("featuredImage", value)} />
+      <MediaPicker label="University Logo" recommended={size(96, 96)} value={form.logo} folder={mediaFolder} onChange={(value) => patchForm("logo", value)} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2"><label className="min-w-0 text-xs font-semibold text-slate-600">Established Year<input type="number" min="1000" max="2100" value={form.establishedYear} onChange={(event) => patchForm("establishedYear", event.target.value)} className={`${input} mt-1.5`} /></label><label className="min-w-0 text-xs font-semibold text-slate-600">Official Website<input type="url" placeholder="https://" value={form.website} onChange={(event) => patchForm("website", event.target.value)} className={`${input} mt-1.5`} /></label></div>
       <label className="min-w-0 text-xs font-semibold text-slate-600">Short Description<textarea rows={4} maxLength={20000} value={form.description} onChange={(event) => patchForm("description", event.target.value)} className={`${input} mt-1.5 resize-y`} /></label>
     </div>

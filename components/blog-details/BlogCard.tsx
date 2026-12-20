@@ -55,7 +55,7 @@ export default function BlogCard({
         aria-label={`Read: ${title}`}
       >
         {/* Cover image */}
-        <div className="relative w-full h-50 sm:h-[170] overflow-hidden rounded-t-[11px]">
+        <div className="relative w-full h-50 sm:h-[170px] overflow-hidden rounded-t-[11px]">
           <Image
             src={coverImg}
             alt={title}

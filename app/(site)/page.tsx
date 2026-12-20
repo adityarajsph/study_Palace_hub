@@ -16,6 +16,8 @@ import { LATEST_BLOG_DEFAULT_COUNT, getLatestBlogCards, latestBlogCount } from "
  * unavailable) keeps the original built-in list.
  */
 export const dynamic = "force-dynamic";
+// Self-referencing canonical, resolved against the root layout's metadataBase (siteOrigin()), like the sitemap URL.
+export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const [sections, catalogue] = await Promise.all([getPublishedHomepage(), listPublicCountryCatalogue()]);

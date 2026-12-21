@@ -49,7 +49,7 @@ export function ArticleHeader({ title, subtitle, category, author, designation, 
       </div>
     </div>
     {coverImage && <figure className="mx-auto mt-10 max-w-[960px]">
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-slate-100 sm:aspect-[21/9]"><OptionalImage src={coverImage} alt={coverAlt || title} fill className="object-cover" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(100vw - 64px), 960px" loading="eager" /></div>
+      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-slate-100"><OptionalImage src={coverImage} alt={coverAlt || title} fill className="object-cover" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(100vw - 64px), 960px" loading="eager" /></div>
       {caption && <figcaption className="mt-3 text-center text-sm text-slate-500">{caption}</figcaption>}
     </figure>}
   </header>;

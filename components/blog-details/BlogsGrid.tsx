@@ -166,7 +166,7 @@ function BlogCard({ blog, index, visible }: BlogCardProps) {
       }}
     >
       {/* Cover image wrapper — zooms on hover */}
-      <div className="relative w-full h-40 rounded-sm overflow-hidden shrink-0">
+      <div className="relative w-full aspect-[3/2] rounded-sm overflow-hidden shrink-0">
         <OptionalImage
           src={blog.coverImg}
           fallback={blog.coverFallback}
@@ -309,7 +309,7 @@ function BlogCardMobile({ blog, index, visible }: BlogCardProps) {
       }}
     >
       {/* Cover image */}
-      <div className="relative w-full h-45 overflow-hidden shrink-0" style={{ borderRadius: "11px 11px 0 0" }}>
+      <div className="relative w-full aspect-[3/2] overflow-hidden shrink-0" style={{ borderRadius: "11px 11px 0 0" }}>
         <OptionalImage
           src={blog.coverImg}
           fallback={blog.coverFallback}
@@ -537,7 +537,7 @@ export default function BlogsGrid({
         {featuredBlog && (
         <CardShell
           href={featuredBlog.href}
-          className="group relative w-full h-143.5 rounded-xl overflow-hidden flex
+          className="group relative w-full h-[640px] rounded-xl overflow-hidden flex
            flex-col justify-end p-10 cursor-pointer
                      hover:-translate-y-1 hover:shadow-[0_32px_72px_-12px_rgba(20,22,36,0.35)]"
           style={{
@@ -676,7 +676,7 @@ export default function BlogsGrid({
         {featuredBlog && (
         <CardShell
           href={featuredBlog.href}
-          className="group relative w-full h-100 rounded-2xl 
+          className="group relative w-full h-[460px] rounded-2xl 
           overflow-hidden flex flex-col justify-end p-5 cursor-pointer
          active:scale-[0.99] hover:shadow-[0_20px_48px_-8px_rgba(20,22,36,0.3)]"
           style={{

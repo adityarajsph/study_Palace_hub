@@ -8,6 +8,7 @@ import { cmsAuditLogs, cmsBlogAuthors, cmsBlogPosts, cmsBlogVersions, cmsPageRed
 import type { BlogArticle, BlogAuthorProfile } from "@/lib/cms/blogs/public";
 import { BLOG_POSTS } from "@/lib/blogPosts";
 import { publicDataFailure } from "@/lib/cms/public-data";
+import type { DbReader } from "@/lib/cms/homepage/page";
 
 export type PublishedBlog = { id: string; article: BlogArticle; publishedAt: Date | null; updatedAt: Date; authorProfile: BlogAuthorProfile | null };
 
@@ -99,9 +100,9 @@ const errorCode = (error: unknown) => {
  * writes in the same transaction as the deletion. Never returns an empty set on failure: a failed read throws
  * DeletionMarkersUnavailableError (the logged message carries no database detail).
  */
-export async function readDeletionMarkers(): Promise<Set<string>> {
+export async function readDeletionMarkers(db: DbReader = getDb()): Promise<Set<string>> {
   try {
-    const rows = await getDb().select({ oldValues: cmsAuditLogs.oldValues }).from(cmsAuditLogs).where(eq(cmsAuditLogs.action, "blog.permanently_deleted"));
+    const rows = await db.select({ oldValues: cmsAuditLogs.oldValues }).from(cmsAuditLogs).where(eq(cmsAuditLogs.action, "blog.permanently_deleted"));
     return new Set(rows.map((row) => String(row.oldValues?.legacyKey ?? "")).filter(Boolean));
   } catch (error) {
     console.error(`Blog deletion markers could not be read; legacy Blog content is hidden and not imported (${errorCode(error)})`);
@@ -116,12 +117,12 @@ export type LegacyVisibility = { verified: true; hidden: Set<string> } | { verif
  * markers cannot be read, the result is `verified: false` and callers show no legacy article at all. CMS-managed articles
  * are unaffected by this result.
  */
-export async function getLegacyVisibility(readMarkers: () => Promise<Set<string>> = readDeletionMarkers): Promise<LegacyVisibility> {
+export async function getLegacyVisibility(readMarkers?: () => Promise<Set<string>>, db: DbReader = getDb()): Promise<LegacyVisibility> {
   try {
-    const rows = await getDb().select({ slug: cmsBlogPosts.slug, legacyKey: cmsBlogPosts.legacyKey }).from(cmsBlogPosts)
+    const rows = await db.select({ slug: cmsBlogPosts.slug, legacyKey: cmsBlogPosts.legacyKey }).from(cmsBlogPosts)
       .where(or(isNotNull(cmsBlogPosts.legacyKey), inArray(cmsBlogPosts.slug, [...BUILT_IN_SLUGS])));
     const taken = rows.flatMap((row) => [row.slug, row.legacyKey ?? ""]).filter((slug) => BUILT_IN_SLUGS.has(slug));
-    const deleted = await readMarkers();
+    const deleted = await (readMarkers ?? (() => readDeletionMarkers(db)))();
     return { verified: true, hidden: new Set([...taken, ...deleted]) };
   } catch (error) {
     if (!(error instanceof DeletionMarkersUnavailableError)) console.error(`Blog legacy visibility could not be verified; legacy Blog content is hidden (${errorCode(error)})`);

@@ -91,11 +91,16 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (mode !== "editor") return;
-      if (postId && postId !== "new") {
+      // The first save switches the URL with history.replaceState, so that history entry still holds the "new" page.
+      // Returning to it (browser Back) renders this page as "new" under the saved record's URL: load that record,
+      // otherwise a blank article is shown and Save Draft creates a duplicate.
+      const urlId = postId === "new" ? window.location.pathname.match(/^\/admin\/dashboard\/blogs\/([0-9a-f-]{36})\/?$/i)?.[1] : undefined;
+      const recordId = postId && postId !== "new" ? postId : urlId;
+      if (recordId) {
         // Another record on this page (for example the copy created by Duplicate): drop the previous record so its
         // content is never shown or saved under the new URL, then load the record named by the URL.
         setPost(null); setReady(false); setSavedSnapshot(""); setHistory([]); setRedo([]);
-        void loadPost(postId);
+        void loadPost(recordId);
         return;
       }
       loadSeq.current++;

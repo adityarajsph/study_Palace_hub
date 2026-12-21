@@ -15,6 +15,7 @@ import { getDb } from "@/drizzle";
 import { ROOT_SLUG_PATTERN, ROOT_SLUG_TYPE_LABELS, RESERVED_ROOT_SLUGS, rootPath, rootSlugProblem, type RootSlugType } from "@/lib/cms/root-slugs/rules";
 import { liveLegacyBlogSlugs } from "@/lib/cms/blogs/live";
 import { publicDataFailure } from "@/lib/cms/public-data";
+import type { DbReader } from "@/lib/cms/homepage/page";
 
 export type RootSlugOwner = { type: RootSlugType | "blog-legacy"; id: string; title: string; isPublic: boolean };
 type Executor = { execute: (query: SQL) => PromiseLike<ArrayLike<Record<string, unknown>> | Iterable<Record<string, unknown>>> };
@@ -90,7 +91,7 @@ export async function ambiguousRootSlugs(executor: Executor = getDb()): Promise<
  * Takes a per-slug advisory lock held until that transaction ends. Throws RootSlugConflictError otherwise.
  * `allowExistingCollision` keeps unchanged legacy collisions editable (no rename is forced on ordinary edits).
  */
-export async function claimRootSlug(tx: Executor, slug: string, self: { type: RootSlugType; id?: string | null }, options: { allowExistingCollision?: boolean } = {}) {
+export async function claimRootSlug(tx: Executor & DbReader, slug: string, self: { type: RootSlugType; id?: string | null }, options: { allowExistingCollision?: boolean } = {}) {
   const problem = rootSlugProblem(slug);
   if (problem) throw new RootSlugConflictError(problem);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('studypalace-root-slug'), hashtext(${slug}))`);
@@ -99,7 +100,7 @@ export async function claimRootSlug(tx: Executor, slug: string, self: { type: Ro
     const [other] = others;
     throw new RootSlugConflictError(`The URL /${slug} is already used by the ${ROOT_SLUG_TYPE_LABELS[other.type as RootSlugType] ?? "page"} “${other.title || other.id}”. Choose a different URL slug.`);
   }
-  if (!others.length && self.type !== "blog" && (await liveLegacyBlogSlugs()).has(slug)) {
+  if (!others.length && self.type !== "blog" && (await liveLegacyBlogSlugs(tx)).has(slug)) {
     throw new RootSlugConflictError(`The URL /${slug} is already used by an original Blog article. Choose a different URL slug.`);
   }
   const redirect = rowsOf(await tx.execute(sql`select new_path from cms_page_redirects where old_path = ${rootPath(slug)} limit 1`))[0];

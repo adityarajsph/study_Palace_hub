@@ -27,8 +27,8 @@ let users = []; let triggerInstalled = false;
 
 const json = async (response) => ({ status: response.status(), body: await response.json().catch(() => null) });
 const slug = (tag) => `conc-${run}-${tag}`;
-const article = (overrides = {}) => ({
-  title: `Concurrent ${run} ${overrides.tag ?? "article"}`, slug: slug("base"), subtitle: "Synthetic concurrency test article.", category: "", author: "", authorImage: "", publishDate: "", readTime: 0, tags: [],
+const article = ({ tag: _tag, ...overrides } = {}) => ({
+  title: `Concurrent ${run} ${_tag ?? "article"}`, slug: slug("base"), subtitle: "Synthetic concurrency test article.", category: "", author: "", authorImage: "", publishDate: "", readTime: 0, tags: [],
   featuredImage: "", featuredImageAlt: "", featuredImageCaption: "",
   seo: { title: "", description: "", canonical: "", robotsIndex: true, robotsFollow: true, ogTitle: "", ogDescription: "", ogImage: "", schemaType: "BlogPosting" },
   components: [], featured: false, featuredOrder: 0, authorId: "", categoryId: "", countryId: "", tagIds: [], legacySource: "",

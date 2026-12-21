@@ -14,7 +14,14 @@ import { publicDataFailure } from "@/lib/cms/public-data";
  * instances to `cms_sections` (lib/cms/homepage/store.ts). Until a version is published (or after
  * unpublishing), the public site shows the original built-in homepage / footer.
  */
-export async function findCmsDocument(db: Pick<ReturnType<typeof getDb>, "select">, slug: string) {
+/**
+ * A handle that can run reads: the pooled client, or a write transaction. Reads made while a transaction is open must
+ * use that transaction: a second pooled connection requested while the first is held can exhaust the pool (5
+ * connections) and stall every request in the process, including admin session checks.
+ */
+export type DbReader = Pick<ReturnType<typeof getDb>, "select">;
+
+export async function findCmsDocument(db: DbReader, slug: string) {
   const [page] = await db.select().from(cmsPages)
     .where(and(eq(cmsPages.slug, slug), eq(cmsPages.contentType, "page"), isNull(cmsPages.universityId), isNull(cmsPages.countryId)))
     .limit(1);
@@ -24,8 +31,7 @@ export async function findCmsDocument(db: Pick<ReturnType<typeof getDb>, "select
 export const findHomepage = (db: Pick<ReturnType<typeof getDb>, "select">) => findCmsDocument(db, HOMEPAGE_SLUG);
 
 /** Published sections of a Main Page CMS document (only the given component types), or null. Throws on database errors. */
-export async function publishedSections(slug: string, types: ReadonlySet<string>): Promise<HomeSection[] | null> {
-  const db = getDb();
+export async function publishedSections(slug: string, types: ReadonlySet<string>, db: DbReader = getDb()): Promise<HomeSection[] | null> {
   const page = await findCmsDocument(db, slug);
   if (!page || page.status !== "published") return null;
   const rows = await db.select().from(cmsSections).where(eq(cmsSections.pageId, page.id)).orderBy(asc(cmsSections.sortOrder), asc(cmsSections.id));

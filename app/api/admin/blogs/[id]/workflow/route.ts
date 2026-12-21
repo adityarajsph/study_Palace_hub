@@ -5,7 +5,7 @@ import { getDb } from "@/drizzle";
 import { adminUsers, cmsAuditLogs, cmsBlogPosts, cmsBlogVersions } from "@/drizzle/schema";
 import { apiError, authorizeAdmin, hasAdminPermission, requireAdmin } from "@/lib/cms/auth";
 import { articleSchema } from "@/lib/cms/blogs/validation";
-import { isUuid, slugProblem } from "@/lib/cms/blogs/api";
+import { isUuid, slugProblem, storedDraftSlugCheck } from "@/lib/cms/blogs/api";
 import { TRANSITIONS, recordEvent, syncArticleRelations, versionSnapshot, type WorkflowStatus } from "@/lib/cms/blogs/workflow";
 import type { BlogArticle } from "@/lib/cms/blogs/public";
 import { SCHEDULING_DISABLED_MESSAGE, scheduledPublishingEnabled } from "@/lib/cms/scheduling";
@@ -39,6 +39,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     || (input.action in TRANSITIONS && TRANSITIONS[input.action as keyof typeof TRANSITIONS].permission === "cms.blog.publish");
   if (needsPublish && !canPublish) return apiError("You do not have permission to perform this Blog action", 403);
 
+  // The Website-Pages listing check for scheduling runs before the transaction (see storedDraftSlugCheck).
+  const pending = input.action === "schedule" ? await storedDraftSlugCheck(id) : null;
   const result = await getDb().transaction(async (tx) => {
     const [row] = await tx.select().from(cmsBlogPosts).where(eq(cmsBlogPosts.id, id)).for("update");
     if (!row) return { status: 404, message: "Blog not found" };
@@ -61,7 +63,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!article.success) return { status: 400, message: "Correct the article before scheduling", issues: article.error.issues.map((issue) => ({ path: issue.path.map(String), message: issue.message })) };
       const data = article.data as unknown as BlogArticle;
       const missing = [!data.category.trim() && { path: ["category"], message: "Choose a category before scheduling" }, !data.author.trim() && { path: ["author"], message: "Choose an author before scheduling" }].filter(Boolean) as Array<{ path: string[]; message: string }>;
-      const problem = await slugProblem(tx, data.slug, { id: row.id, legacyKey: row.legacyKey });
+      if (data.slug !== pending?.slug) return { status: 409, message: "This article changed in another session. Reload first." };
+      const problem = await slugProblem(tx, data.slug, { id: row.id, legacyKey: row.legacyKey }, pending?.listingProblem ?? null);
       if (problem) missing.push({ path: ["slug"], message: problem });
       if (missing.length) return { status: 400, message: "Complete the required fields before scheduling", issues: missing };
       await tx.update(cmsBlogPosts).set({ scheduledFor: when, scheduledVersion: row.draftVersion, scheduledBy: admin.id, scheduleError: null, updatedAt: sql`now()` }).where(eq(cmsBlogPosts.id, id));

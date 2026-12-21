@@ -6,7 +6,7 @@ import { apiError, authorizeAdmin, requireAdmin } from "@/lib/cms/auth";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { inlineRichTextImages } from "@/lib/cms/blogs/rich-text";
 import { articleSchema } from "@/lib/cms/blogs/validation";
-import { slugProblem, isUuid } from "@/lib/cms/blogs/api";
+import { isBlogSlugConflict, isUuid, logBlogWriteFailure, publishedListingSlugProblem, slugProblem } from "@/lib/cms/blogs/api";
 import { recordEvent, syncArticleRelations } from "@/lib/cms/blogs/workflow";
 import type { BlogArticle } from "@/lib/cms/blogs/public";
 
@@ -74,11 +74,13 @@ export async function POST(request: Request) {
   if (!admin) return apiError("Unauthorized", 401);
   // A new article is never featured or imported by the client; those are set by the workflow / importer.
   const input = { ...parsed.data, legacySource: "" } as unknown as BlogArticle;
+  const listingProblem = await publishedListingSlugProblem(input.slug);
   try {
     const result = await getDb().transaction(async (tx) => {
-      const problem = await slugProblem(tx, input.slug, null);
-      if (problem) return { error: 409, message: problem, issues: [{ path: ["slug"], message: problem }] };
+      // Lock order is media references first, then the URL claim: the same order as every blog update, so the two never deadlock.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('cms_media_references'), 1)`);
+      const problem = await slugProblem(tx, input.slug, null, listingProblem);
+      if (problem) return { error: 409, message: problem, issues: [{ path: ["slug"], message: problem }] };
       if (!(await cmsMediaReferencesExist(tx, [input, inlineRichTextImages(input)]))) return { error: 400, message: "One or more selected images are not in the Media Library" };
       const relations = await syncArticleRelations(tx, null, input);
       if ("issues" in relations) return { error: 400, message: "Please correct the highlighted Blog article fields", issues: relations.issues };
@@ -94,7 +96,9 @@ export async function POST(request: Request) {
     if ("error" in result) return apiError(result.message ?? "Request failed", result.error ?? 400, result.issues ? { issues: result.issues } : undefined);
     return NextResponse.json({ data: result.row }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("Blog create failed", error instanceof Error ? error.message : "Unknown error");
-    return apiError("A blog with this URL already exists or the article could not be created", 409);
+    // Two creators racing for the same URL: the unique index rejects the second insert. Anything else is a server failure.
+    if (isBlogSlugConflict(error)) return apiError("This URL slug is already in use. Choose another slug.", 409, { issues: [{ path: ["slug"], message: "This URL slug is already in use." }] });
+    logBlogWriteFailure("Blog create failed", error);
+    return apiError("Unable to save changes. Please try again.", 500);
   }
 }

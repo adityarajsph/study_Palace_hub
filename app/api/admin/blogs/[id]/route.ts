@@ -6,7 +6,7 @@ import { apiError, authorizeAdmin, hasAdminPermission, requireAdmin } from "@/li
 import { articleSchema } from "@/lib/cms/blogs/validation";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { inlineRichTextImages } from "@/lib/cms/blogs/rich-text";
-import { isUuid, slugProblem } from "@/lib/cms/blogs/api";
+import { isBlogSlugConflict, isUuid, logBlogWriteFailure, publishedListingSlugProblem, slugProblem } from "@/lib/cms/blogs/api";
 import { recordEvent, syncArticleRelations } from "@/lib/cms/blogs/workflow";
 import type { BlogArticle } from "@/lib/cms/blogs/public";
 
@@ -35,6 +35,7 @@ export async function PUT(request: Request, { params }: Context) {
   const parsed = articleSchema.safeParse(body?.article);
   if (!parsed.success || !Number.isInteger(body?.expectedVersion)) return apiError("Please correct the highlighted Blog article fields", 400, { issues: parsed.success ? [] : parsed.error.issues });
   const admin = await requireAdmin(); if (!admin) return apiError("Unauthorized", 401);
+  const listingProblem = await publishedListingSlugProblem(parsed.data.slug);
   try {
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('cms_media_references'), 1)`);
@@ -43,7 +44,7 @@ export async function PUT(request: Request, { params }: Context) {
       if (row.draftVersion !== body.expectedVersion) return { kind: "stale" as const };
       // The importer's legacy link is server-owned: a client cannot add or move it.
       const input = { ...parsed.data, legacySource: String((row.draft as Record<string, unknown>).legacySource ?? "") } as unknown as BlogArticle;
-      const problem = await slugProblem(tx, input.slug, { id: row.id, legacyKey: row.legacyKey });
+      const problem = await slugProblem(tx, input.slug, { id: row.id, legacyKey: row.legacyKey }, listingProblem);
       if (problem) return { kind: "invalid" as const, message: problem, issues: [{ path: ["slug"], message: problem }] };
       if (!(await cmsMediaReferencesExist(tx, [input, inlineRichTextImages(input)]))) return { kind: "media" as const };
       const relations = await syncArticleRelations(tx, id, input);
@@ -65,8 +66,9 @@ export async function PUT(request: Request, { params }: Context) {
     if (result.kind === "invalid") return apiError(result.message, result.issues[0]?.path[0] === "slug" ? 409 : 400, { issues: result.issues });
     return NextResponse.json({ data: result.row });
   } catch (error) {
-    console.error("Blog save failed", error instanceof Error ? error.message : "Unknown error");
-    return apiError("Slug is already in use or save failed", 409);
+    if (isBlogSlugConflict(error)) return apiError("This URL slug is already in use. Choose another slug.", 409, { issues: [{ path: ["slug"], message: "This URL slug is already in use." }] });
+    logBlogWriteFailure("Blog save failed", error);
+    return apiError("Unable to save changes. Please try again.", 500);
   }
 }
 

@@ -61,15 +61,44 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
   const inflight = useRef(false);
   const article = post?.draft ?? draft;
   const dirty = JSON.stringify(article) !== (savedSnapshot || JSON.stringify(seed));
+  /** The article as it is on screen now, read by responses that arrive after the author kept typing. */
+  const latestArticle = useRef<BlogArticle>(emptyShell());
+  /** The record ID in the URL. A response for a record the author has navigated away from is not applied. */
+  const routeRef = useRef(postId);
+  /** Sequence of record loads: only the newest load may update the editor. */
+  const loadSeq = useRef(0);
+  useEffect(() => { latestArticle.current = article; });
+  useEffect(() => { routeRef.current = postId; }, [postId]);
 
-  async function loadPost(id: string | undefined = post?.id ?? postId) {
-    try { const data = await json<Stored>(await fetch(`/api/admin/blogs/${id}`, { cache: "no-store" })); const normalized = normalizeArticle(data.draft); const published = data.published ? normalizeArticle(data.published) : null; const postData = { ...data, draft: normalized, published }; setPost(postData); setDraft(normalized); setSavedSnapshot(JSON.stringify(normalized)); setHistory([]); setRedo([]); setReady(true); }
-    catch (error) { showError(error, "Could not load article"); }
+  /**
+   * Loads a record into the editor, by default the record in the URL. `since` is the article when the request began:
+   * if the author has typed since, that text is kept and only the stored version/status refresh. A superseded load is ignored.
+   */
+  async function loadPost(id: string | undefined = post?.id ?? postId, since?: string) {
+    const seq = ++loadSeq.current;
+    try {
+      const data = await json<Stored>(await fetch(`/api/admin/blogs/${id}`, { cache: "no-store" }));
+      if (seq !== loadSeq.current) return;
+      const serverDraft = normalizeArticle(data.draft);
+      const published = data.published ? normalizeArticle(data.published) : null;
+      const kept = since !== undefined && JSON.stringify(latestArticle.current) !== since ? latestArticle.current : serverDraft;
+      setPost({ ...data, draft: kept, published }); setDraft(kept); setSavedSnapshot(JSON.stringify(serverDraft));
+      if (since === undefined) { setHistory([]); setRedo([]); }
+      setReady(true);
+    }
+    catch (error) { if (seq === loadSeq.current) showError(error, "Could not load article"); }
   }
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (mode !== "editor") return;
-      if (postId && postId !== "new") { void loadPost(); return; }
+      if (postId && postId !== "new") {
+        // Another record on this page (for example the copy created by Duplicate): drop the previous record so its
+        // content is never shown or saved under the new URL, then load the record named by the URL.
+        setPost(null); setReady(false); setSavedSnapshot(""); setHistory([]); setRedo([]);
+        void loadPost(postId);
+        return;
+      }
+      loadSeq.current++;
       // New article: its default components are created here, after mount, so they never appear in server HTML.
       const fresh = emptyArticle();
       setSeed(fresh); setDraft(fresh); setReady(true);
@@ -117,12 +146,14 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
     const first = cause?.issues?.find((issue) => issue.path?.length)?.path?.at(-1);
     if (first) window.setTimeout(() => document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(String(first))}"]`)?.focus(), 0);
   }
+  /** Sets the editor content in both states, so a save response that updates `post` never leaves stale text behind. */
+  function setArticleState(next: BlogArticle) { setDraft(next); setPost((current) => (current ? { ...current, draft: next } : current)); }
   function updateArticle(next: BlogArticle) {
     setHistory((items) => [...items.slice(-39), article]); setRedo([]); setErrors({});
-    if (post) setPost({ ...post, draft: next }); else setDraft(next);
+    setArticleState(next);
   }
-  function undo() { const previous = history.at(-1); if (!previous) return; setRedo((items) => [...items, article]); setHistory((items) => items.slice(0, -1)); if (post) setPost({ ...post, draft: previous }); else setDraft(previous); }
-  function redoChange() { const next = redo.at(-1); if (!next) return; setHistory((items) => [...items, article]); setRedo((items) => items.slice(0, -1)); if (post) setPost({ ...post, draft: next }); else setDraft(next); }
+  function undo() { const previous = history.at(-1); if (!previous) return; setRedo((items) => [...items, article]); setHistory((items) => items.slice(0, -1)); setArticleState(previous); }
+  function redoChange() { const next = redo.at(-1); if (!next) return; setHistory((items) => [...items, article]); setRedo((items) => items.slice(0, -1)); setArticleState(next); }
   function validateArticle(action: "draft" | "publish") {
     const next: Record<string, string> = {};
     if (!article.title.trim()) next.title = "Enter an article title.";
@@ -152,13 +183,22 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
   async function persist(): Promise<Stored | null> {
     if (!validateArticle("draft") || inflight.current) return null;
     inflight.current = true; setBusy(true); setMessage(""); setErrors({});
-    const payload = { ...article, slug: article.slug || slugify(article.title) };
+    const route = routeRef.current;
+    const sent = article;
+    const sentJson = JSON.stringify(sent);
+    const payload = { ...sent, slug: sent.slug || slugify(sent.title) };
     try {
       const data = post
         ? await json<Stored>(await fetch(`/api/admin/blogs/${post.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ article: payload, expectedVersion: post.draftVersion }) }))
         : await json<Stored>(await fetch("/api/admin/blogs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }));
-      const saved = { ...data, draft: normalizeArticle(data.draft), published: data.published ? normalizeArticle(data.published) : null };
-      setPost(saved); setDraft(saved.draft); setSavedSnapshot(JSON.stringify(saved.draft)); setMessage("Draft saved"); setMessageType("success");
+      // The author may have navigated to another article while this saved; that record must not be shown here.
+      if (routeRef.current !== route) return null;
+      // Typing made while the request ran is newer than the saved revision: keep it (and it stays unsaved). The stored
+      // version and the saved baseline still come from the server, so dirty tracking stays accurate.
+      const serverDraft = normalizeArticle(data.draft);
+      const typedSince = JSON.stringify(latestArticle.current) !== sentJson ? latestArticle.current : null;
+      const saved = { ...data, draft: typedSince ?? serverDraft, published: data.published ? normalizeArticle(data.published) : null };
+      setPost(saved); setDraft(saved.draft); setSavedSnapshot(JSON.stringify(serverDraft)); setMessage("Draft saved"); setMessageType("success");
       notify("success", "Blog draft saved successfully.");
       if (!post) window.history.replaceState(null, "", `/admin/dashboard/blogs/${data.id}`);
       return saved;
@@ -168,19 +208,21 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
   async function save() { await persist(); }
   async function action(name: "publish" | "unpublish" | "archive" | "duplicate") {
     if (name === "publish" && !validateArticle("publish")) return;
-    // Publishing publishes exactly what is on screen: unsaved edits are saved first (new revision), then published.
+    const route = routeRef.current;
+    // Publishing publishes exactly what is on screen, and Duplicate copies the saved draft: unsaved edits are saved
+    // first (a new revision), then the action runs.
     let current = post;
-    if (name === "publish" && (!current || dirty)) { current = await persist(); if (!current) return; }
-    if (!current || inflight.current) return;
+    if ((name === "publish" || name === "duplicate") && (!current || dirty)) { current = await persist(); if (!current) return; }
+    if (!current || inflight.current || routeRef.current !== route) return;
     inflight.current = true; setBusy(true); setMessage(""); setErrors({});
+    const since = JSON.stringify(latestArticle.current);
     try {
       const data = await json<Stored>(await fetch(`/api/admin/blogs/${current.id}/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: name === "publish" ? JSON.stringify({ expectedVersion: current.draftVersion }) : "{}" }));
-      if (name === "duplicate") router.push(`/admin/dashboard/blogs/${data.id}`);
-      else {
-        await loadPost(data.id);
-        const text = name === "publish" ? "Blog published successfully." : name === "unpublish" ? "Blog unpublished successfully." : "Blog archived successfully.";
-        setMessage(text); setMessageType("success"); notify("success", text);
-      }
+      if (name === "duplicate") { router.push(`/admin/dashboard/blogs/${data.id}`); return; }
+      if (routeRef.current !== route) return;
+      await loadPost(data.id, since);
+      const text = name === "publish" ? "Blog published successfully." : name === "unpublish" ? "Blog unpublished successfully." : "Blog archived successfully.";
+      setMessage(text); setMessageType("success"); notify("success", text);
     } catch (error) { showError(error, `${name} failed`); }
     finally { inflight.current = false; setBusy(false); }
   }
@@ -196,5 +238,7 @@ export default function BlogManagementClient({ mode, postId, initialStatus = "al
   // The designer never receives a placeholder article: it mounts once the real article (or the new one) is known.
   if (!ready) return <div className="grid min-h-[60dvh] place-items-center p-6 text-sm text-slate-500" role="status" aria-live="polite">{message && messageType === "error" ? <p className="text-rose-700">{message}</p> : "Loading article…"}</div>;
 
-  return <BlogPostDesigner article={article} post={post} isNew={!post} busy={busy} dirty={dirty} message={message} messageType={messageType} errors={errors} onChange={updateArticle} onUndo={undo} onRedo={redoChange} canUndo={history.length > 0} canRedo={redo.length > 0} onSave={() => void save()} onPublish={() => void action("publish")} onUnpublish={() => void action("unpublish")} onDuplicate={() => void action("duplicate")} onArchive={() => void action("archive")} onDelete={() => void deleteDraft()} onRestoreVersion={updateArticle} postMeta={post as unknown as BlogPostMeta | null} onReload={loadPost}/>;
+  // onReload: workflow actions allowed with unsaved edits (assign, cancel schedule) refresh status/version only;
+  // passing the saved baseline as `since` keeps any unsaved or newly typed text instead of replacing it.
+  return <BlogPostDesigner article={article} post={post} isNew={!post} busy={busy} dirty={dirty} message={message} messageType={messageType} errors={errors} onChange={updateArticle} onUndo={undo} onRedo={redoChange} canUndo={history.length > 0} canRedo={redo.length > 0} onSave={() => void save()} onPublish={() => void action("publish")} onUnpublish={() => void action("unpublish")} onDuplicate={() => void action("duplicate")} onArchive={() => void action("archive")} onDelete={() => void deleteDraft()} onRestoreVersion={updateArticle} postMeta={post as unknown as BlogPostMeta | null} onReload={() => loadPost(undefined, savedSnapshot)}/>;
 }

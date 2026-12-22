@@ -4,7 +4,7 @@
  * colours follow the StudyPalaceHub palette (brand green, royal blue, slate text). Editor hooks are optional and
  * absent on public pages, so the public output carries no editor markup.
  */
-import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
+import { Fragment, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, Info, Plus, Trash2, ArrowUp, ArrowDown, Copy } from "lucide-react";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { ImageGrid, gridConfig } from "@/components/blog-details/ArticleImageGrid";
@@ -95,7 +95,10 @@ function inline(block: Body, index: number, ctx: ArticleContext, key: "heading" 
   if (!editor?.onInlineEdit || editor.selectedId !== id) return {};
   return {
     contentEditable: true, suppressContentEditableWarning: true, "data-inline-edit": key,
-    onBlur: (event: FocusEvent<HTMLElement>) => { const value = event.currentTarget.innerText.replace(/ /g, " ").trim(); if (value !== (key === "heading" ? block.heading : block.text)) editor.onInlineEdit?.(id, key, value); },
+    // Commit only when the visible text actually changed since focus, so focusing and leaving a formatted (rich-text)
+    // field does not replace its saved formatting with plain text.
+    onFocus: (event: FocusEvent<HTMLElement>) => { event.currentTarget.dataset.inlineStart = event.currentTarget.innerText; },
+    onBlur: (event: FocusEvent<HTMLElement>) => { const element = event.currentTarget; const start = element.dataset.inlineStart; delete element.dataset.inlineStart; if (start !== undefined && element.innerText === start) return; const value = element.innerText.replace(/ /g, " ").trim(); if (value !== (key === "heading" ? block.heading : block.text)) editor.onInlineEdit?.(id, key, value); },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => { event.stopPropagation(); if (key === "heading" && event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") event.currentTarget.blur(); },
     className: "rounded outline-none focus:ring-2 focus:ring-emerald-300",
   };
@@ -125,6 +128,10 @@ function BlockFrame({ block, index, ctx, nested }: { block: Body; index: number;
   const selected = editor.selectedId === id;
   const act = (action: "up" | "down" | "duplicate" | "delete" | "insert") => (event: MouseEvent<HTMLButtonElement>) => { event.preventDefault(); event.stopPropagation(); editor.onAction?.(id, action); };
   const tool = "grid size-7 place-items-center rounded-md text-slate-600 hover:bg-emerald-50 hover:text-emerald-800";
+  // Inline editing makes the element contentEditable, so the browser rewrites its child nodes while typing. React must
+  // not reconcile those children afterwards (it would try to remove nodes the browser already replaced and throw
+  // "removeChild … not a child of this node"): the block is remounted when it is selected/deselected or its text changes.
+  const editKey = `${selected ? "edit" : "view"}:${block.heading ?? ""}\u0000${block.text ?? ""}`;
   return <div className="group/blk relative" data-editor-frame={id}>
     {selected && <div role="toolbar" aria-label="Component toolbar" className="absolute -top-4 right-2 z-20 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-lg">
       <span className="px-2 text-[11px] font-semibold text-emerald-800">{BLOCK_LABELS[block.type] ?? "Component"}</span>
@@ -133,7 +140,7 @@ function BlockFrame({ block, index, ctx, nested }: { block: Body; index: number;
       <button type="button" title="Duplicate" aria-label="Duplicate this component" onClick={act("duplicate")} className={tool}><Copy size={14} /></button>
       <button type="button" title="Delete" aria-label="Delete this component" onClick={act("delete")} className={`${tool} hover:bg-rose-50 hover:text-rose-700`}><Trash2 size={14} /></button>
     </div>}
-    {element}
+    <Fragment key={editKey}>{element}</Fragment>
     <div className="relative h-0"><button type="button" title="Add component below" aria-label="Add component below" onClick={act("insert")} className="absolute left-1/2 top-0 z-10 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-emerald-700 text-white opacity-0 shadow transition focus:opacity-100 group-hover/blk:opacity-100"><Plus size={14} /></button></div>
   </div>;
 }

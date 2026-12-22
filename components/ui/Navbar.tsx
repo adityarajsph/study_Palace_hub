@@ -112,7 +112,7 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
   const activeHoveredCountry = hoveredCountry && filtered.some(c => c.id === hoveredCountry.id)
     ? hoveredCountry
     : null;
-  const [collegeLists, setCollegeLists] = useState<Record<string, string[]>>({});
+  const [collegeLists, setCollegeLists] = useState<Record<string, { name: string; slug: string }[]>>({});
   const selectedSlug = activeHoveredCountry?.slug;
   const collegeLoading = Boolean(databaseAvailable && selectedSlug && !Object.hasOwn(collegeLists, selectedSlug));
   useEffect(() => {
@@ -120,15 +120,15 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
     let cancelled = false;
     fetch(`/api/content/countries/${encodeURIComponent(selectedSlug)}/universities`)
       .then(async (response) => response.ok ? response.json() : null)
-      .then((payload: { data?: Array<{ name: string }> } | null) => {
-        if (!cancelled && payload?.data) setCollegeLists((current) => ({ ...current, [selectedSlug]: payload.data!.map((university) => university.name) }));
+      .then((payload: { data?: Array<{ name: string; slug: string | null }> } | null) => {
+        if (!cancelled && payload?.data) setCollegeLists((current) => ({ ...current, [selectedSlug]: payload.data!.map((university) => ({ name: university.name, slug: university.slug || slugify(university.name) })) }));
       })
       .catch(() => {
         if (!cancelled) setCollegeLists((current) => ({ ...current, [selectedSlug]: [] }));
       });
     return () => { cancelled = true; };
   }, [activeHoveredCountry?.colleges.length, collegeLists, databaseAvailable, selectedSlug]);
-  const visibleColleges = selectedSlug ? collegeLists[selectedSlug] ?? activeHoveredCountry?.colleges ?? [] : [];
+  const visibleColleges = selectedSlug ? collegeLists[selectedSlug] ?? activeHoveredCountry?.colleges.map((name) => ({ name, slug: slugify(name) })) ?? [] : [];
 
   useEffect(() => {
     const h = (e: MouseEvent | Event) => {
@@ -295,14 +295,14 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
               {/* Long lists (Russia has 35 universities) scroll inside the panel, capped like the country list, instead of stretching the dropdown past the screen. */}
               <ul style={{ listStyle:"none", margin:0, padding:0, display:"flex", flexDirection:"column", gap:1, flex:1, minHeight:0, maxHeight:320, overflowY:"auto", overscrollBehavior:"contain" }}>
                 {visibleColleges.map(college => (
-                  <li key={college}>
-                    <Link href={`/universities/${slugify(college)}`} onClick={onClose}
+                  <li key={college.slug}>
+                    <Link href={`/${college.slug}`} onClick={onClose}
                       style={{ display:"flex", alignItems:"center", gap:8, padding:"6px 8px", borderRadius:7, fontSize:"12.5px", color:"rgba(255,255,255,0.72)", textDecoration:"none", fontFamily:"'Inter',sans-serif", transition:"background .14s,color .14s" }}
                       onMouseEnter={e => { e.currentTarget.style.background="rgba(49,99,255,0.13)"; e.currentTarget.style.color="white"; }}
                       onMouseLeave={e => { e.currentTarget.style.background="transparent"; e.currentTarget.style.color="rgba(255,255,255,0.72)"; }}
                     >
                       <span style={{ width:4, height:4, borderRadius:"50%", background:"linear-gradient(135deg,#00923F,#3163FF)", flexShrink:0 }} />
-                      {college}
+                      {college.name}
                     </Link>
                   </li>
                 ))}
@@ -436,7 +436,7 @@ function MobileCountryItem({ label, href, expanded, onToggle, onNavigate, pathna
           {colleges === null && <li className="px-3 py-2.5 text-[12.5px] text-white/45">Loading universities…</li>}
           {colleges?.length === 0 && <li className="px-3 py-2.5 text-[12.5px] text-white/45">No active universities listed yet.</li>}
           {colleges?.map(college => {
-            const collegeHref = `/universities/${college.slug}`;
+            const collegeHref = `/${college.slug}`;
             return (
               <li key={college.slug}>
                 <Link

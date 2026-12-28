@@ -1,5 +1,5 @@
 /**
- * Public Blog listing controls: search (GET form), category and tag filters, clear filters, result count,
+ * Public Blog listing controls: search (GET form), clear filters, result count (category/tag chips are not shown; ?category= and ?tag= URLs still filter),
  * empty state and crawlable pagination links (/collections/blog?page=2…). Plain links and a native form — they
  * work without JavaScript; the server applies the filters to published articles only.
  */
@@ -32,13 +32,6 @@ export function BlogListingFilters({ info }: { info: BlogListingInfo }) {
       {info.tag && <input type="hidden" name="tag" value={info.tag} />}
       <button type="submit" className="rounded-xl bg-[#00923f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a35]">Search</button>
     </form>
-    {info.categories.length > 0 && <nav aria-label="Blog categories" className="flex flex-wrap gap-2">
-      <a href={listingHref(info, { category: "" })} className={chip(!info.category)} aria-current={!info.category ? "page" : undefined}>All</a>
-      {info.categories.map((category) => <a key={category} href={listingHref(info, { category })} className={chip(info.category === category)} aria-current={info.category === category ? "page" : undefined}>{category}</a>)}
-    </nav>}
-    {info.tags.length > 0 && <nav aria-label="Blog tags" className="flex flex-wrap gap-1.5">
-      {info.tags.map((tag) => <a key={tag} href={listingHref(info, { tag: info.tag === tag ? "" : tag })} className={`rounded-md px-2 py-1 text-[11px] font-medium ${info.tag === tag ? "bg-[#4b6bfb] text-white" : "bg-[#4b6bfb]/5 text-[#4b6bfb] hover:bg-[#4b6bfb]/10"}`} aria-current={info.tag === tag ? "page" : undefined}>#{tag}</a>)}
-    </nav>}
     {filtered && <p className="text-sm text-slate-600" role="status">{info.total} {info.total === 1 ? "article" : "articles"}{info.q ? <> for “{info.q}”</> : null}{info.category ? <> in {info.category}</> : null}{info.tag ? <> tagged #{info.tag}</> : null} · <a href={listingHref({ ...info, q: "", category: "", tag: "" })} className="font-semibold text-[#00923f] underline">Clear filters</a></p>}
   </div>;
 }

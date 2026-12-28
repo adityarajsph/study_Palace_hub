@@ -225,7 +225,7 @@ Primary Purpose: Building blocks for the blog article page (`/collections/blog/[
 - `BlogEnquiryForm.tsx`: article enquiry block; submits through the existing Leads pipeline (`free-counselling`) with the article path as source page; disabled in editor preview.
 
 - `RichText.tsx`: renders Blog rich text (lib/cms/blogs/rich-text.ts) as React elements; `RichInline` for inline-only text.
-- `BlogListingControls.tsx`: public listing search form, category/tag filter links, clear filters, empty state and crawlable pagination (no JavaScript required).
+- `BlogListingControls.tsx`: public listing search form, clear filters (category/tag chips not shown; `?category=`/`?tag=` URLs still filter), empty state and crawlable pagination (no JavaScript required).
 
 ### `BlogsGrid.tsx` — responsive note
 - **Responsive (2026-11-24):** card author/category text is 11px below `sm` (9px from `sm`, unchanged).

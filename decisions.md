@@ -622,3 +622,12 @@ Use the existing account-scoped Cloudinary delivery allow-list (cloud name only)
 - **Hero background:** `HeroBanner` renders its CMS background through `next/image` (`fill`, `sizes="100vw"`, eager + `fetchPriority="high"`, `object-left-top` = the former CSS background position) instead of a CSS `url()` of the original file. Homepage image bytes fell 418–504 KB per load across 390/768/1440 px.
 - **Not done:** `lib/cms/gallery/model.ts` still brings Zod into the public gallery `AlbumRenderer` (module-level schemas; a larger split).
 - Status: Active.
+
+## New universities start from a fixed master template (2026-12-28)
+
+- **Decision (owner-approved):** `POST /api/admin/universities` fills the new page from `lib/cms/university-master-template.ts`, a fixed copy of the 16 components' shipped Samara defaults, instead of 16 blank components. The copy is stored as the page's sections and as private draft version 1; nothing is published. No migration, no template-management screen.
+- **Why not copy the Samara record:** its CMS draft is nearly empty (14 of 16 sections blank; the public page renders code defaults), and a live copy would let Samara edits change future universities.
+- **Relation to the 2026-11-14 cleanup:** Samara's facts may now appear in a new DRAFT, never silently in public. The page is marked `contentSource: "master-template"` (server-owned), unedited facts are listed in the builder, and publishing returns 409 until an administrator confirms the review (recorded in the version snapshot). Unlike `inherited-legacy`, nothing is hidden at render time and design defaults are not used.
+- **Differences from the shipped defaults:** no lorem ipsum testimonials, no placeholder FMGE video, Samara's city/abbreviation and Russia-only steps neutral, `{name}`/`{country}` filled at creation.
+- **Unchanged:** existing universities, the Samara record, inherited-legacy pages, and the create-from-post API path (creates a record without a page).
+- Status: Active.

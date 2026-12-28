@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/drizzle";
-import { cmsPages, cmsSections, countries, universities } from "@/drizzle/schema";
+import { cmsPageVersions, cmsPages, cmsSections, countries, universities } from "@/drizzle/schema";
 import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
 import { universityRecordSchema } from "@/lib/cms/validation";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { revalidatePublicPage } from "@/lib/cms/revalidate";
-import { createUniversityTemplateSections } from "@/lib/cms/university-template";
+import { MASTER_TEMPLATE_SOURCE, createMasterTemplateSections } from "@/lib/cms/university-master-template";
 import { RootSlugConflictError, claimRootSlug } from "@/lib/cms/root-slugs/registry";
 
 export const runtime = "nodejs";
@@ -119,7 +119,10 @@ export async function POST(request: Request) {
         contentType: "page",
         universityId: row.id,
       }).returning({ id: cmsPages.id });
-      await tx.insert(cmsSections).values(createUniversityTemplateSections().map((section, index) => ({
+      // This university's own copy of the master template: saved as its sections and as private draft version 1, so
+      // the content is kept even when nothing is edited. The marker makes publishing require a content review.
+      const templateSections = createMasterTemplateSections({ name: row.name, country: country.name });
+      await tx.insert(cmsSections).values(templateSections.map((section, index) => ({
         id: section.id,
         pageId: page.id,
         sectionType: section.type,
@@ -128,6 +131,13 @@ export async function POST(request: Request) {
         sortOrder: index,
         isVisible: true,
       })));
+      // No university/SEO copy here: until the first save the builder reads them from the record, so later record edits show.
+      await tx.insert(cmsPageVersions).values({
+        pageId: page.id,
+        versionNumber: 1,
+        snapshot: { status: "draft", sections: templateSections, contentSource: MASTER_TEMPLATE_SOURCE },
+        createdBy: admin.id,
+      });
       return row;
     });
     if (!university) return apiError("Choose a country that exists in the database", 400);

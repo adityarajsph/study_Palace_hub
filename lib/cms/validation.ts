@@ -389,7 +389,8 @@ export const componentTemplateSaveSchema = z.object({
 export const universityPageSaveSchema = z.object({
   status: z.enum(["draft", "published", "unpublished"]),
   expectedVersion: z.number().int().min(0).max(1_000_000),
-  contentSource: z.enum(["inherited-legacy"]).nullable().optional(),
+  /** Echo of the loaded value; the server keeps its own record ("master-template" is never accepted from a client). */
+  contentSource: z.enum(["inherited-legacy", "master-template"]).nullable().optional(),
   /** Publishing inherited or flagged content requires this explicit administrator confirmation. */
   inheritedReviewConfirmed: z.boolean().optional(),
   /** Explicit verification requests for inherited sample claims (the only way a verification mark is set or removed). */

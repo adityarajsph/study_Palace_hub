@@ -37,6 +37,19 @@ async function save(id, body, status = 'draft') {
   body.expectedVersion = result.json.data.version;
   return read(id);
 }
+/**
+ * A new university starts at draft version 1 with the master template and its "master-template" marker (covered by
+ * test-university-master-template.mts). This suite tests authored and inherited pages, which start without a marker, so
+ * after checking that starting point it removes that one version row. Only a fixture of this run can match.
+ */
+async function resetNewFixtureVersion(id, slug) {
+  assert.ok(universityIds.includes(id) && fixtureSlugs.includes(slug) && slug.includes(run), 'only fixtures created by this run may be reset');
+  const created = await read(id);
+  assert.equal(created.version, 1, 'a new university starts at draft version 1');
+  assert.equal(created.contentSource, 'master-template', 'a new university is marked as template content');
+  const removed = await db`delete from cms_page_versions v using cms_pages p, universities u where v.page_id=p.id and p.university_id=u.id and u.id=${id} and u.slug=${slug} and v.version_number=1 returning v.id`;
+  assert.equal(removed.length, 1, 'exactly the initial version row of the fixture is removed');
+}
 try {
   // Abort before any mutation unless the server under test reads the test database.
   await assertServerUsesTestDatabase(db, base);
@@ -70,6 +83,7 @@ try {
     const created=(await request('/api/admin/universities','POST',{...record,countryId:russia.id,published:false,sortOrder:0},201)).json.data;
     universityIds.push(created.id);
     assert.equal(created.countryId,russia.id);
+    await resetNewFixtureVersion(created.id,slug);
     const initialized=await read(created.id);
     const expectedTypes=['hero','overview','accreditation','fmge-classes','why-choose-us','eligibility','mbbs-duration','admission-process','documents','benefits','fees-structure','faculty','hostel-facilities','events','testimonials','faq'];
     assert.deepEqual(initialized.sections.map(section=>section.type),expectedTypes);
@@ -105,6 +119,7 @@ try {
   const verificationCreated=(await request('/api/admin/universities','POST',{...verificationUniversity,countryId:russia.id,published:false,sortOrder:0},201)).json.data;
   const verificationId=verificationCreated.id;
   universityIds.push(verificationId);
+  await resetNewFixtureVersion(verificationId,verificationSlug);
   const verificationSectionId=randomUUID();
   const sampleClaim={title:'Globally Recognized Degree',description:'Accredited by WHO, MCI/NMC, and UNESCO, allowing graduates to practice medicine globally after clearing the screening tests.'};
   const secondSampleClaim={...sampleClaim,title:'Second inherited claim'};

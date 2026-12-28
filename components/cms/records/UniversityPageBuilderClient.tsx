@@ -39,6 +39,7 @@ import { universityContentFlags, verificationRequests } from "@/lib/cms/universi
 import { stripVerified } from "@/lib/cms/university-verification-core";
 import { sectionDisplayState, type SectionDisplayState } from "@/lib/cms/section-content";
 import { STANDARD_UNIVERSITY_COMPONENT_TYPES, UNIVERSITY_TEMPLATE } from "@/lib/cms/university-template";
+import { MASTER_TEMPLATE_SOURCE } from "@/lib/cms/university-master-template";
 import type { Entry, Section } from "@/types/types";
 import RootUrlPanel, { siteOrigin } from "@/components/cms/RootUrlPanel";
 import { rootPath } from "@/lib/cms/root-slugs/rules";
@@ -371,7 +372,7 @@ export default function UniversityPageBuilderClient() {
   const [version, setVersion] = useState(0);
   const [publicSlug, setPublicSlug] = useState("");
   const [savedState, setSavedState] = useState("");
-  const [contentSource, setContentSource] = useState<"inherited-legacy" | null>(null);
+  const [contentSource, setContentSource] = useState<"inherited-legacy" | typeof MASTER_TEMPLATE_SOURCE | null>(null);
   const [reviewListOpen, setReviewListOpen] = useState(false);
   const [templates, setTemplates] = useState<ComponentTemplate[]>([]);
   const [templateSource, setTemplateSource] = useState<Section | null>(null);
@@ -412,8 +413,8 @@ export default function UniversityPageBuilderClient() {
       const loadedForm = formFrom(row);
       const loadedSections = (data.sections ?? []) as Section[];
       const inherited = !data.page && loadedSections.length === 0;
-      const source = data.contentSource === "inherited-legacy" || inherited ? "inherited-legacy" as const : null;
-      const nextSections = inherited ? inheritedLegacySections(row) : source ? hydrateInheritedDraft(loadedSections, row) : loadedSections;
+      const source = data.contentSource === "inherited-legacy" || inherited ? "inherited-legacy" as const : data.contentSource === MASTER_TEMPLATE_SOURCE ? MASTER_TEMPLATE_SOURCE : null;
+      const nextSections = inherited ? inheritedLegacySections(row) : source === "inherited-legacy" ? hydrateInheritedDraft(loadedSections, row) : loadedSections;
       const loadedSeo: Seo = data.seo ?? { title: row.seoTitle ?? "", description: row.seoDescription ?? "", keywords: "" };
       setUniversity(row);
       setPublicSlug(data.publicSlug ?? row.slug);
@@ -519,6 +520,7 @@ export default function UniversityPageBuilderClient() {
     universityName: form.name,
     otherUniversityNames,
     includeSampleFacts: contentSource === "inherited-legacy",
+    fromMasterTemplate: contentSource === MASTER_TEMPLATE_SOURCE,
     sections: flagSections,
     description: form.description,
     universityId: university?.id ?? null,
@@ -533,14 +535,15 @@ export default function UniversityPageBuilderClient() {
     }
     return map;
   }, [contentFlags]);
-  const clearDefaults = !contentSource;
+  // Only inherited pages render over the design's own defaults; a template page stores all of its content.
+  const clearDefaults = contentSource !== "inherited-legacy";
   const counts = useMemo(() => {
     const states = sections.map((section) => universitySectionState(section, clearDefaults, form.name, university?.id ?? null));
     return { total: sections.length, visible: sections.filter((section) => section.visible).length, hidden: states.filter((state) => state === "hidden").length, empty: states.filter((state) => state === "empty").length, published: states.filter((state) => state === "content").length };
   }, [clearDefaults, form.name, sections, university?.id]);
   function requestPublish() {
-    const latestFlags = universityContentFlags({ universityName: form.name, otherUniversityNames, includeSampleFacts: contentSource === "inherited-legacy", sections, description: form.description, universityId: university?.id ?? null });
-    if (contentSource !== "inherited-legacy" && latestFlags.length === 0) { void save("published"); return; }
+    const latestFlags = universityContentFlags({ universityName: form.name, otherUniversityNames, includeSampleFacts: contentSource === "inherited-legacy", fromMasterTemplate: contentSource === MASTER_TEMPLATE_SOURCE, sections, description: form.description, universityId: university?.id ?? null });
+    if (!contentSource && latestFlags.length === 0) { void save("published"); return; }
     // The review dialog lists the flags for the content as it is right now (not the debounced scan).
     setServerFlags(latestFlags);
     setReviewConfirmed(false);

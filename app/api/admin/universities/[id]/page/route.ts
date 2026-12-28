@@ -7,6 +7,7 @@ import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
 import { describeUniversityPageIssues, universityPageSaveSchema } from "@/lib/cms/validation";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { applyVerification, universityContentFlags } from "@/lib/cms/university-verification";
+import { MASTER_TEMPLATE_SOURCE } from "@/lib/cms/university-master-template";
 import { readJsonBody } from "@/lib/cms/request";
 import { revalidatePublicPage } from "@/lib/cms/revalidate";
 import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
@@ -15,6 +16,12 @@ export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Tx = Parameters<Parameters<ReturnType<typeof import("@/drizzle").getDb>["transaction"]>[0]>[0];
+
+/** How a page's content started, as recorded in a version snapshot (null = authored). */
+function contentSourceOf(snapshot: { contentSource?: unknown } | null | undefined) {
+  const source = snapshot?.contentSource;
+  return source === "inherited-legacy" || source === MASTER_TEMPLATE_SOURCE ? source : null;
+}
 
 async function readPage(universityId: string) {
   const db = getDb();
@@ -63,7 +70,7 @@ async function readPage(universityId: string) {
         title: seoRows[0].metaTitle || "", description: seoRows[0].metaDescription || "", keywords: seoRows[0].metaKeywords || "",
       } : { title: university.seoTitle || "", description: university.seoDescription || "", keywords: "" }),
       hasDraft: true,
-      contentSource: savedDraft?.contentSource === "inherited-legacy" ? "inherited-legacy" : null,
+      contentSource: contentSourceOf(savedDraft),
       version: latestVersion?.versionNumber ?? 0,
     };
   }
@@ -84,8 +91,8 @@ async function readPage(universityId: string) {
     keywords: "",
   };
   const currentUniversity = savedDraft?.status === "published" ? { ...university, ...(savedDraft.university ?? {}) } : university;
-  // Published inherited pages stay attributed, so the editor keeps rendering and saving them as inherited.
-  const publishedSource = savedDraft?.contentSource === "inherited-legacy" ? "inherited-legacy" : null;
+  // Published inherited and template pages stay attributed, so the editor keeps rendering and saving them the same way.
+  const publishedSource = contentSourceOf(savedDraft);
   return { university: currentUniversity, publicSlug: university.slug, page, sections, seo, hasDraft: false, contentSource: publishedSource, version: latestVersion?.versionNumber ?? 0 };
 }
 
@@ -148,10 +155,11 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
     .where(eq(cmsPageVersions.pageId, pageCurrent.id)).orderBy(sql`${cmsPageVersions.versionNumber} desc`).limit(1) : [];
   const versionNumber = currentVersion?.value ?? 0;
   if (input.expectedVersion !== versionNumber) return { conflict: true as const };
-  // Inherited attribution is server-owned: once recorded it cannot be dropped by a client payload.
+  // Attribution is server-owned: once recorded it cannot be dropped or changed by a client payload, and only the
+  // create route records the master template.
   const previousSnapshot = currentVersion?.snapshot && typeof currentVersion.snapshot === "object" && !Array.isArray(currentVersion.snapshot)
     ? currentVersion.snapshot as Record<string, unknown> : null;
-  const contentSource = input.contentSource === "inherited-legacy" || previousSnapshot?.contentSource === "inherited-legacy" ? "inherited-legacy" as const : null;
+  const contentSource = contentSourceOf(previousSnapshot) ?? (input.contentSource === "inherited-legacy" ? "inherited-legacy" as const : null);
   // Verification marks are server-owned: client marks are dropped, saved marks carry over to unchanged items, and only
   // explicit grant/revoke requests change them (validated here, audited below).
   const previousSections = Array.isArray(previousSnapshot?.sections)
@@ -175,6 +183,7 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
       universityName: input.university.name,
       otherUniversityNames: await otherUniversityNames(tx, universityId),
       includeSampleFacts: contentSource === "inherited-legacy",
+      fromMasterTemplate: contentSource === MASTER_TEMPLATE_SOURCE,
       sections,
       description: input.university.description,
       universityId,

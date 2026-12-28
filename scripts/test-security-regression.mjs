@@ -51,6 +51,17 @@ try {
   const universityId = created.json.data.id;
   universityIds.push(universityId);
   const page = `/api/admin/universities/${universityId}/page`;
+  // A new university starts at draft version 1 marked "master-template", and publishing it always needs a review. This
+  // suite tests authored and inherited pages, so after checking that gate it removes that one version row of its fixture.
+  const initial = (await expectStatus("load new page", 200, page)).json.data;
+  assert.equal(initial.version, 1, "a new university starts at draft version 1");
+  assert.equal(initial.contentSource, "master-template", "a new university is marked as template content");
+  const templateRefused = await expectStatus("publish template content without review", 409, page, { method: "PUT", body: { status: "published", expectedVersion: 1, contentSource: null, sections: initial.sections, seo: { title: "", description: "", keywords: "" },
+    university: { name: `Security Test University ${run}`, slug: `test-${run}-0`, description: "", featuredImage: "/svg/card-image.png", logo: "", city: "", establishedYear: null, website: "" } } });
+  assert.equal(templateRefused.json.error.reviewRequired, true, "template content needs an explicit review");
+  assert.equal(templateRefused.json.error.contentSource, "master-template", "the client cannot drop the template marker");
+  const removed = await db`delete from cms_page_versions v using cms_pages p, universities u where v.page_id = p.id and p.university_id = u.id and u.id = ${universityId} and u.slug = ${`test-${run}-0`} and v.version_number = 1 returning v.id`;
+  assert.equal(removed.length, 1, "exactly the initial version row of the fixture is removed");
   const loaded = (await expectStatus("load page", 200, page)).json.data;
   let version = loaded.version;
   const university = { name: `Security Test University ${run}`, slug: `test-${run}-0`, description: "Generic description", featuredImage: "/svg/card-image.png", logo: "", city: "", establishedYear: null, website: "", heroButtonText: "Apply Now", heroButtonUrl: "/contact-us" };
@@ -240,6 +251,8 @@ try {
   }
   await db.begin(async (tx) => {
     if (universityIds.length) await tx`delete from universities where id in ${tx(universityIds)}`;
+    // Also covers a fixture that was created but whose response could not be read (this run's unique slug).
+    await tx`delete from universities where slug = ${`test-${run}-0`}`;
     if (mediaIds.length) await tx`delete from cms_media where id in ${tx(mediaIds)}`;
     await tx`delete from cms_component_templates where created_by in ${tx([writerId, noRoleId])}`;
     await tx`delete from cms_audit_logs where admin_id in ${tx([writerId, noRoleId])}`;

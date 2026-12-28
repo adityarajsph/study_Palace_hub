@@ -11,6 +11,7 @@
  *  - Client-sent `verified` fields are never trusted: they are dropped and recomputed here.
  */
 import { findContentAccuracyFlags, type ContentFlag, type TextFlagOptions } from "@/lib/cms/content-accuracy";
+import { masterTemplateFactFields, masterTemplateFlags } from "@/lib/cms/university-master-template";
 import { canonicalItem, isVerifiedFor, stripVerified, verificationOf } from "@/lib/cms/university-verification-core";
 import { isSampleUniversityName, sampleRuleFor } from "@/components/universities/universityName";
 
@@ -67,10 +68,16 @@ export function sampleClaimFindings(input: { universityName: string; universityI
 
 /**
  * Every content-review finding for a page: the existing accuracy scan plus, for inherited pages, the sample-claim
- * findings. The save route and the builder both use this, so the review dialog and the server agree.
+ * findings, or for pages started from the master template its unedited facts. The save route and the builder both
+ * use this, so the review dialog and the server agree.
  */
-export function universityContentFlags(input: TextFlagOptions & { sections: SectionLike[]; description?: string | null; universityId?: string | null }): ContentFlag[] {
-  const flags = findContentAccuracyFlags({ ...input, sections: input.sections.map((section) => ({ ...section, label: section.label ?? section.id })) });
+export function universityContentFlags(input: TextFlagOptions & { sections: SectionLike[]; description?: string | null; universityId?: string | null; fromMasterTemplate?: boolean }): ContentFlag[] {
+  const flags = findContentAccuracyFlags({ ...input, includeSampleFacts: input.includeSampleFacts || input.fromMasterTemplate, sections: input.sections.map((section) => ({ ...section, label: section.label ?? section.id })) });
+  if (input.fromMasterTemplate) {
+    // Skip a general finding only for a field that still holds unedited template text (already reported, grouped).
+    const covered = masterTemplateFactFields(input.sections);
+    return [...masterTemplateFlags(input.sections), ...flags.filter((flag) => flag.reason !== "sample-fact" || !covered.has(`${flag.sectionId}:${flag.field}`))];
+  }
   if (!input.includeSampleFacts) return flags;
   return [...flags, ...sampleClaimFindings({ universityName: input.universityName, universityId: input.universityId, sections: input.sections })];
 }

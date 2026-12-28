@@ -7,7 +7,7 @@ import { getDb } from "@/drizzle";
 import { adminPermissions, adminRolePermissions, adminUserRoles } from "@/drizzle/schema";
 
 export const SESSION_COOKIE = "sp_admin_session";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 /** Signed cookie payload: admin id, server-side session id (admin_sessions.id) and expiry. */
 type SessionPayload = { sub: string; sid: string; exp: number };

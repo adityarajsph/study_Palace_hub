@@ -429,23 +429,8 @@ interface BlogsGridProps {
   listing?: BlogListingInfo;
 }
 
-/** Desktop rows: 4 + 4 + 3 cards (original layout), then further rows of 4 for extra posts. */
-function desktopRows<T>(list: T[], columns = "4"): { items: T[]; className: string }[] {
-  const rows: { items: T[]; className: string }[] = [];
-  const base = columns === "2" ? "grid grid-cols-1 sm:grid-cols-2" : columns === "3" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3" : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
-  if (columns === "2" || columns === "3") {
-    const size = Number(columns) * 2;
-    for (let start = 0; start < list.length; start += size) rows.push({ items: list.slice(start, start + size), className: `${base} gap-5` });
-    return rows;
-  }
-  rows.push({ items: list.slice(0, 4), className: `${base} gap-4` });
-  rows.push({ items: list.slice(4, 8), className: `${base} gap-4` });
-  if (list.length > 8) rows.push({ items: list.slice(8, 11), className: `${base} gap-5` });
-  for (let start = 11; start < list.length; start += 4) {
-    rows.push({ items: list.slice(start, start + 4), className: `${base} gap-5` });
-  }
-  return rows;
-}
+/** One continuous grid: every row fills before the next starts, at every breakpoint. */
+const gridColumns = (columns = "4") => columns === "2" ? "sm:grid-cols-2" : columns === "3" ? "sm:grid-cols-2 md:grid-cols-3" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
 export default function BlogsGrid({
   posts = DEFAULT_CONTENT.posts,
@@ -632,15 +617,10 @@ export default function BlogsGrid({
         </CardShell>
         )}
 
-        {/* Blog card rows — 4 per row */}
-        <div className="flex flex-col gap-5">
-          {/* Rows: blogs 0–3, 4–7, 8–10 (3 cards, last column empty), then rows of 4 for any extra posts */}
-          {desktopRows(desktopLimitedBlogs, cardColumns).map((row, rowIndex) => (
-            <div key={rowIndex} className={row.className}>
-              {row.items.map((blog, i) => (
-                <BlogCard key={blog.id} blog={blog} index={i} visible={visible} />
-              ))}
-            </div>
+        {/* Blog cards — 4 per row by default */}
+        <div className={`grid grid-cols-1 ${gridColumns(cardColumns)} gap-5`}>
+          {desktopLimitedBlogs.map((blog, i) => (
+            <BlogCard key={blog.id} blog={blog} index={i} visible={visible} />
           ))}
         </div>
 

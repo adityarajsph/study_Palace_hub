@@ -49,12 +49,13 @@ export function applyListingQuery(all: BlogPostRecord[], query: ListingQuery, se
     return terms.every((term) => haystack.includes(term));
   });
   const size = typeof settings.pageSize === "number" && settings.pageSize >= 4 && settings.pageSize <= 96 ? Math.round(settings.pageSize) : DEFAULT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / size));
-  const page = Math.min(totalPages, Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1));
-  // The featured card leads page 1; it is not repeated on later pages.
+  // The featured card leads page 1 in addition to the page size (so the card grid keeps full rows); it is not repeated later.
   const featured = filtered.find((post) => post.featured);
+  const lead = featured ? 1 : 0;
+  const totalPages = Math.max(1, Math.ceil((filtered.length - lead) / size));
+  const page = Math.min(totalPages, Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1));
   const ordered = featured ? [featured, ...filtered.filter((post) => post !== featured)] : filtered;
-  const posts = ordered.slice((page - 1) * size, page * size).map((post) => page > 1 && post.featured ? { ...post, featured: false } : post);
+  const posts = ordered.slice(page === 1 ? 0 : (page - 1) * size + lead, page * size + lead).map((post) => page > 1 && post.featured ? { ...post, featured: false } : post);
   const categories = [...new Set(visible.map((post) => post.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const counts = new Map<string, number>(); for (const post of visible) for (const item of post.tags) counts.set(item, (counts.get(item) ?? 0) + 1);
   const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 15).map(([name]) => name);

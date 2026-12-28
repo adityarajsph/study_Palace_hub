@@ -66,12 +66,12 @@ try {
     await api.dispose();
   });
 
-  await check("session cookie: HttpOnly, SameSite=Lax, path /, 8-hour lifetime, signed (sub, sid, exp) and backed by a server-side session row", async () => {
+  await check("session cookie: HttpOnly, SameSite=Lax, path /, 7-day lifetime, signed (sub, sid, exp) and backed by a server-side session row", async () => {
     const admin = await newAdmin();
     const api = await apiClient(base, { "x-forwarded-for": ip() });
     const response = await api.post("/api/admin/login", { data: { email: admin.email, password: admin.password } });
     const header = response.headersArray().filter((item) => item.name.toLowerCase() === "set-cookie").map((item) => item.value).join("\n");
-    assert.match(header, /sp_admin_session=/); assert.match(header, /HttpOnly/i); assert.match(header, /SameSite=lax/i); assert.match(header, /Path=\//i); assert.match(header, /Max-Age=28800/i);
+    assert.match(header, /sp_admin_session=/); assert.match(header, /HttpOnly/i); assert.match(header, /SameSite=lax/i); assert.match(header, /Path=\//i); assert.match(header, /Max-Age=604800;/i);
     const cookie = await sessionCookie(api);
     const payload = JSON.parse(Buffer.from(cookie.value.split(".")[0], "base64url").toString());
     assert.deepEqual(Object.keys(payload).sort(), ["exp", "sid", "sub"]);
@@ -79,6 +79,7 @@ try {
     const [row] = await db`select admin_id, revoked_at, expires_at from admin_sessions where id = ${payload.sid}`;
     assert.equal(row.admin_id, admin.id); assert.equal(row.revoked_at, null);
     assert.ok(Math.abs(new Date(row.expires_at).getTime() - payload.exp) < 5_000, "cookie and row expire together");
+    assert.ok(Math.abs(payload.exp - Date.now() - 604_800_000) < 60_000, "seven days from sign-in");
     await api.dispose();
   });
 

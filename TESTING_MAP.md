@@ -67,11 +67,12 @@ secret to match the server.
 | (no npm alias) `node scripts/test-country-page-tags-browser.mjs` | `test-country-page-tags-browser.mjs` | MBBS Country Page SEO Tags input in headless Chromium (esbuild bundle; no server/DB): Enter/comma, spaces kept, case-insensitive dedupe, removal, limits | browser | — | — | — |
 | (no npm alias) `node --import tsx scripts/test-country-page-seo.mts` | `test-country-page-seo.mts` | MBBS Country Page SEO: 13-slug scope, stored-value tolerance, validation, metadata/robots/canonical/OG/Twitter, JSON-LD, readiness | unit | — | — | — |
 | `test:cms-posts` | `test-cms-posts.mjs` | Zod schemas: post data, slug safety, duplicate IDs, size limits | unit | — | — | — |
+| (no npm alias) `node --import tsx --import ./scripts/lib/image-stub-register.mjs scripts/test-university-master-template.mts` | `test-university-master-template.mts` | Master template for new universities: 16 valid sections, parity with the shipped defaults, no Samara/lorem/placeholder video, independent copies, fact findings | unit | — | — | — |
 | `test:blog` | `test-blog-designer.mjs` | Blog draft/published isolation | DB | ✅ | — | `TEST_DATABASE_URL` |
 | `test:blog-browser` | `test-blog-browser.mjs` | Blog UI (imports test-blog-workspace) | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test` / `test:country-posts` | `test-country-post-publishing.mjs` | Country posts lifecycle | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test:university-builder` | `test-university-page-builder.mjs` | University schema/page-data independence | unit | — | — | — |
-| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, verification grant/revoke/audit/rollback, publication review gate and canonical root redirects (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
+| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, verification grant/revoke/audit/rollback, publication review gate and canonical root redirects; asserts the version-1 master-template start of new universities, then resets only its own fixtures (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test:university-browser` | `test-university-browser.mjs` | University dashboard, inherited verification workflow, preview/public output and 10 responsive widths | browser | ✅ | ✅ | same |
 | `test:kazan-legacy-browser` | `test-kazan-legacy-browser.mjs` | Kazan legacy page (leaves draft) | browser | ✅ | ✅ | same |
 | `test:samara-draft-browser` (+`:safe`) | `test-samara-draft-browser.mjs` / `run-samara-browser-with-restore.mjs` | Samara draft (safe variant snapshots/restores rows) | browser | ✅ | ✅ | + `STUDYPALACE_TEST_LOCK_HELD_BY_PARENT` |
@@ -80,7 +81,7 @@ secret to match the server.
 | `test:university-builder-url` | `test-university-builder-url.mjs` | University Page Builder: slug field, Public URL panel states, root SEO preview, Save Draft/Publish slug sync, collision refusal, old-URL 308s, mobile 390 px | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `audit:root-slugs` | `audit-root-slugs.mjs` | READ-ONLY inventory + collision report of every public record (dev DB by default, `--test` for the test DB) | DB (read-only) | — | — | `DATABASE_URL` / `TEST_DATABASE_URL` |
 | `test:kazan-workflow` | `test-kazan-workflow-browser.mjs` | Full Kazan workflow (snapshot/restore) | browser | ✅ | ✅ | same |
-| `test:security` | `test-security-regression.mjs` | Security regression | http | ✅ | ✅ | same |
+| `test:security` | `test-security-regression.mjs` | Security regression; includes the review gate of a new master-template page | http | ✅ | ✅ | same |
 | `audit:university-content` | `audit-university-content.mjs` | Read-only content audit (`--experimental-strip-types`) | audit | ✅ | — | `TEST_DATABASE_URL` |
 | `test:content-accuracy` | `test-content-accuracy.mjs` | `lib/cms/content-accuracy.ts` | unit | — | — | — |
 | `test:builder-save` | `test-builder-save-regression.mjs` | Save-failure regression (university ff4363a9, restored) | browser | ✅ | ✅ | same |
@@ -131,6 +132,7 @@ Non-npm scripts run directly (`node --env-file=.env.test scripts/<file>`): `test
 8. Baseline tests fail on intentional visual changes until baselines are re-captured (`compare-homepage-baselines.mjs`).
 9. `scripts/test-latest-blogs-fix.mjs` / `-validation.mjs` connect to the dev DB directly (no guards) and are not npm scripts; the validation file has an unresolved import (see DEPENDENCY_GRAPH).
 10. `--experimental-strip-types` scripts are Node-version dependent; `test:lead-notifications` requires `tsx`.
+11. **NOT RUN since the master-template change (2026-12-28):** `test:university-http`, `test:security` and `test:university-builder-url`. They need `studypalace_test`, which the local-only policy does not allow; the guard was not bypassed. The first two were updated for the new version-1 start, the third is unchanged. Only the added blocks and the third suite's `publish()` helper were exercised, on `studypalace_local_dev` (`work/university-master-template/restricted-flow-check.mjs`, 4/4); that is not a pass of the suites.
 
 Video playback regression: `node --experimental-strip-types scripts/test-video-playback.mjs` uses deterministic mock players. `node scripts/test-video-playback-browser.mjs` separately verifies actual YouTube states and resume position through read-only browser operations on localhost:3000/gallery/videos. External playback failures are not counted as mocked-test success.
 

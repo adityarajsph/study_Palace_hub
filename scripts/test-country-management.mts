@@ -300,7 +300,7 @@ await step("10 + 12 Russia Template: inactive, last, draft page version 1, audit
   assert.deepEqual([store.pages[0].slug, store.pages[0].status, store.pages[0].country_id, store.pages[0].content_type], [`country-${data.id}`, "draft", data.id, "page"]);
   assert.equal(store.versions.length, 1); assert.equal(store.versions[0].version_number, 1);
   const snapshot = JSON.parse(String(store.versions[0].snapshot));
-  assert.equal(snapshot.status, "draft"); assert.match(snapshot.seo.title, /MBBS in Belarus/); assert.ok(snapshot.seo.description);
+  assert.equal(snapshot.status, "draft"); assert.deepEqual(snapshot.seo, { title: "", description: "", keywords: "" }, "SEO is not prefilled");
   assert.ok(pageSchema.countryPageContentSchema.safeParse(snapshot.content).success);
   assert.deepEqual(store.audits.map((row) => row.action), ["country.created", "country_page.draft_saved"]);
   assert.ok(!statements.some(({ query }) => query.startsWith('insert into "cms_sections"') || query.startsWith('insert into "cms_seo"')), "nothing is published");
@@ -350,10 +350,20 @@ function completed(name: string) {
   page.about.facts.forEach((fact) => { fact.value = "Known"; });
   return page;
 }
-await step("14 the untouched template publishes directly once active, after confirming Russia's values", async () => {
+/** Samples an administrator has marked as correct for the country (its shared headings, documents and so on). */
+const confirmed = (content: ReturnType<typeof completed>, name: string) => templates.findSamples(content, name).map((sample) => sample.id);
+await step("14 the untouched template is refused; it publishes once its samples are confirmed, SEO is written and Russia's values are reviewed", async () => {
   const { data } = await (await create({ ...newCountry, template: "russia" })).json();
   await patch(data.id, { isActive: true });
-  const body = { action: "publish", expectedVersion: 1, ...templates.countryTemplatePage("russia", "Belarus")! };
+  const untouched = { action: "publish", expectedVersion: 1, ...templates.countryTemplatePage("russia", "Belarus")! };
+  const checkedSamples = confirmed(untouched.content, "Belarus");
+  const refused = async (body: object) => { const response = await savePage(data.id, { ...body, reviewConfirmed: true }); assert.equal(response.status, 400); return (await response.json()).error.fieldErrors.join("\n") as string; };
+  const errors = await refused(untouched);
+  for (const expected of ["“Population”", "“Currency”", "page title", "page description"]) assert.ok(errors.includes(expected), expected);
+  assert.match(await refused({ ...untouched, seo: SEO, checkedSamples: checkedSamples.filter((id) => id !== "about.facts.0") }), /“Population”/, "one unresolved Russia value still blocks");
+  assert.match(await refused({ ...untouched, checkedSamples }), /page title/, "SEO is required before the first publication");
+  assert.equal(store.pages[0].status, "draft"); assert.equal(store.versions.length, 1, "nothing written");
+  const body = { ...untouched, seo: SEO, checkedSamples };
   const response = await savePage(data.id, body);
   assert.equal(response.status, 409); assert.equal((await response.json()).error.flags.length, 10);
   assert.equal((await savePage(data.id, { ...body, reviewConfirmed: true })).status, 200);
@@ -372,13 +382,13 @@ await step("14a a page with emptied items cannot be published, can be saved, and
   for (const expected of ["Hero banner", "Introduction", "“Minimum Marks”", "“Visa & Travel”", "“Population”", "page title", "page description"]) assert.ok(errors.some((item) => item.includes(expected)), expected);
   assert.equal(store.versions.length, 1, "nothing written");
   assert.equal((await savePage(data.id, { action: "draft", expectedVersion: 1, content, seo })).status, 200, "drafts can stay incomplete");
-  assert.equal((await savePage(data.id, { action: "publish", expectedVersion: 2, content: completed("Belarus"), seo: SEO })).status, 200, "completed page publishes");
+  assert.equal((await savePage(data.id, { action: "publish", expectedVersion: 2, content: completed("Belarus"), seo: SEO, checkedSamples: confirmed(completed("Belarus"), "Belarus") })).status, 200, "completed page publishes");
   assert.equal(store.pages[0].status, "published");
 });
 await step("14b leftover Russia references need confirmation, also in SEO and when Russia is inactive or has no record", async () => {
   deactivate(RUSSIA); store.countries = store.countries.filter((row) => row.id !== RUSSIA);
   const content = completed("Georgia"); content.about.paragraphs = ["The capital, Moscow, is well connected."];
-  const body = { action: "publish", expectedVersion: 0, content, seo: { ...SEO, description: "Study MBBS in Russia" } };
+  const body = { action: "publish", expectedVersion: 0, content, seo: { ...SEO, description: "Study MBBS in Russia" }, checkedSamples: confirmed(content, "Georgia") };
   const response = await savePage(GEORGIA, body);
   assert.equal(response.status, 409);
   const { error } = await response.json();

@@ -115,7 +115,7 @@ await step("without cms.countries.write there are no create or activate actions"
   await row(page, "Russia").waitFor();
   assert.equal(await page.getByRole("button", { name: /Create Country|Activate|Deactivate/ }).count(), 0);
 });
-await step("page editor: Fill with Russia Template fills every component, saves nothing, then publishes after review", "editor", async (page) => {
+await step("page editor: Fill with Russia Template fills every component, saves nothing, and publishes only once samples, SEO and review are done", "editor", async (page) => {
   const empty = page.locator("ol[aria-label='Page components']").getByText("Empty", { exact: true });
   await page.getByRole("heading", { name: "Africa country page" }).waitFor();
   await empty.first().waitFor();
@@ -124,12 +124,28 @@ await step("page editor: Fill with Russia Template fills every component, saves 
   await page.getByRole("alertdialog").getByRole("button", { name: "Fill page" }).click();
   await page.getByText("Documents Required For MBBS in Africa").first().waitFor();
   assert.equal(await empty.count(), 0); assert.equal(calls.length, 0, "nothing saved yet");
-  await page.getByRole("button", { name: "Publish Page" }).click();
+  const publish = page.getByRole("button", { name: "Publish Page" }), refused = page.getByTestId("save-errors");
+  await publish.click();
+  for (const item of ["Population", "page title", "page description"]) await refused.getByText(item).first().waitFor();
+  for (const component of await page.locator("ol[aria-label='Page components'] li").all()) {
+    await component.getByRole("button").first().click();
+    const open = page.locator("[data-testid='sample-mark'][data-checked='false']").getByRole("button");
+    while (await open.count()) await open.first().click();
+  }
+  await page.getByTestId("sample-review").waitFor({ state: "detached" });
+  await publish.click();
+  await refused.getByText("Population").waitFor({ state: "detached" });
+  await refused.getByText("page title").waitFor();
+  assert.equal(calls.length, 0, "nothing is sent while samples or SEO are open");
+  await page.getByRole("button", { name: "Search preview (SEO)" }).click();
+  await page.getByLabel("Page title").fill("MBBS in Africa"); await page.getByLabel("Page description").fill("Study medicine in Africa.");
+  await publish.click();
   const review = page.getByRole("dialog", { name: "Review before publishing" });
   await review.getByRole("checkbox").check();
   await review.getByRole("button", { name: "Confirm and publish" }).click();
   await page.waitForTimeout(300);
-  assert.deepEqual(calls.map(({ method, body }) => [method, body.action, body.reviewConfirmed, body.content.faq.items.length]), [["PUT", "publish", true, 3]]);
+  assert.deepEqual(calls.map(({ method, body }) => [method, body.action, body.reviewConfirmed, body.content.faq.items.length, body.seo.title]), [["PUT", "publish", true, 3, "MBBS in Africa"]]);
+  assert.ok(calls[0].body.checkedSamples.length > 10, "the confirmed samples are saved with the page");
 });
 for (const [path, expected] of [["navbar", 1], ["navbar-hidden", 0]]) {
   await step(`Navbar built-in list, mobile menu: Russia ${expected ? "listed when active" : "hidden when inactive"}`, path, async (page) => {

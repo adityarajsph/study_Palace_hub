@@ -1,10 +1,10 @@
-import { and, eq, gt, gte, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, lt, lte, ne, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/drizzle";
 import { cmsAuditLogs, cmsContent, countries, universities } from "@/drizzle/schema";
 import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
-import { countryRecordSchema, countryStatusSchema } from "@/lib/cms/validation";
+import { countryMoveSchema, countryRecordSchema, countryStatusSchema } from "@/lib/cms/validation";
 import { revalidateCountryVisibility } from "@/lib/cms/revalidate";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
@@ -41,6 +41,40 @@ async function setCountryStatus(id: string, isActive: boolean) {
   }
 }
 
+/**
+ * `{ move }` only: swaps the country with its neighbour in the order All Countries and the public menu share. Only
+ * sort_order is written, and only on rows whose position changes (positions become 1…n, so ties cannot block a move).
+ */
+async function moveCountry(id: string, move: "up" | "down") {
+  const admin = await verifyAdmin();
+  if (!admin) return apiError("Unauthorized", 401);
+  try {
+    const order = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
+      const rows = await tx.select().from(countries).orderBy(asc(countries.sortOrder), asc(countries.name), asc(countries.id));
+      const from = rows.findIndex((row) => row.id === id);
+      if (from < 0) return null;
+      const to = move === "up" ? from - 1 : from + 1;
+      if (!rows[to]) return rows.map((row) => row.id); // already first or last
+      const country = rows[from];
+      [rows[from], rows[to]] = [rows[to], country];
+      for (const [index, row] of rows.entries()) {
+        if (row.sortOrder !== index + 1) await tx.update(countries).set({ sortOrder: index + 1 }).where(eq(countries.id, row.id));
+      }
+      await tx.insert(cmsAuditLogs).values({
+        adminId: admin.id, entityType: "country", entityId: id, action: "country.reordered",
+        oldValues: auditValues(country), newValues: { ...auditValues(country), sortOrder: to + 1 },
+      });
+      return rows.map((row) => row.id);
+    });
+    if (!order) return apiError("Country not found", 404);
+    for (const path of ["/", "/countries", "/universities"]) revalidatePath(path);
+    return NextResponse.json({ data: { order } });
+  } catch {
+    return apiError("Unable to change the country order", 500);
+  }
+}
+
 export async function PATCH(request: Request, context: Context) {
   const denied = await authorizeAdmin(request, { mutating: true, permission: "cms.countries.write" });
   if (denied) return denied;
@@ -49,6 +83,8 @@ export async function PATCH(request: Request, context: Context) {
   const body: unknown = await request.json().catch(() => null);
   const statusOnly = countryStatusSchema.safeParse(body);
   if (statusOnly.success) return setCountryStatus(id, statusOnly.data.isActive);
+  const moveOnly = countryMoveSchema.safeParse(body);
+  if (moveOnly.success) return moveCountry(id, moveOnly.data.move);
   const parsed = countryRecordSchema.safeParse(body);
   if (!parsed.success) return apiError("Invalid country", 400, { issues: parsed.error.issues });
   const admin = await verifyAdmin();

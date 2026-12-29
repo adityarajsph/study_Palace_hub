@@ -56,9 +56,11 @@ async function step(name, path, work, viewport = { width: 1280, height: 800 }) {
     if (request.resourceType() === "document") return route.fulfill({ contentType: "text/html", body: `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body><div id="root"></div><script>${script.replaceAll("</script", "<\\/script")}</script></body></html>` });
     if (url.pathname === "/api/admin/university-workspace/countries") return route.fulfill({ json: { data: [country("a", "Russia", true, 3), country("b", "Nepal", false, 1)] } });
     if (url.pathname === "/api/admin/countries/c/page" && request.method() === "GET") return route.fulfill({ json: { data: { country: { id: "c", name: "Africa", slug: "mbbs-in-africa", isActive: true, shortDescription: null, description: null }, page: null, version: 0, saved: null, hasUnpublishedChanges: false, overrides: {}, countryNames: ["Africa", "Russia"], publicPath: "/mbbs-in-africa" } } });
+    if (url.pathname === "/api/content/countries" && path === "navbar-live") return route.fulfill({ json: { data: ["Nepal", "Russia", "Georgia"].map((name) => ({ id: name, slug: `mbbs-in-${name.toLowerCase()}`, title: `MBBS in ${name}`, countryCode: null, flag: null })) } });
     if (url.pathname.startsWith("/api/admin/countries")) {
       calls.push({ method: request.method(), path: url.pathname, body: request.postDataJSON() });
       if (failNext) return route.fulfill({ status: 409, json: { error: { message: failNext } } });
+      if (request.postDataJSON()?.move) return route.fulfill({ json: { data: { order: ["b", "a"] } } });
       return route.fulfill({ status: request.method() === "POST" ? 201 : 200, json: { data: { id: "new-id" } } });
     }
     return route.abort(); // the public catalogue is unavailable: the Navbar shows its built-in list
@@ -95,6 +97,28 @@ await step("Activate confirms and updates; a refused change keeps the row and sh
   await page.getByRole("alertdialog").getByRole("button", { name: "Activate" }).click();
   await row(page, "Nepal").getByText("Active", { exact: true }).waitFor();
 });
+for (const width of [1280, 375]) await step(`Move arrows: ends and search are disabled, a refused move keeps the order, a saved move reorders the rows (${width}px)`, "admin", async (page) => {
+  const names = () => page.locator("article .font-semibold").allInnerTexts();
+  const arrow = (name, direction) => page.getByRole("button", { name: `Move ${name} ${direction}` });
+  await row(page, "Russia").waitFor();
+  assert.deepEqual(await names(), ["Russia", "Nepal"]);
+  assert.deepEqual(await Promise.all([["Russia", "up"], ["Russia", "down"], ["Nepal", "up"], ["Nepal", "down"]].map((args) => arrow(...args).isDisabled())), [true, false, false, true]);
+  const open = await row(page, "Russia").getByRole("link", { name: "Open" }).boundingBox(), down = await arrow("Russia", "down").boundingBox();
+  assert.ok(Math.abs(open.y - down.y) < 2 && Math.abs(open.height - down.height) < 2, "the arrows sit beside Open, at its height");
+  failNext = "Not allowed right now";
+  await arrow("Nepal", "up").click();
+  await page.getByText("Not allowed right now").waitFor();
+  assert.deepEqual(await names(), ["Russia", "Nepal"]);
+  failNext = null; calls.length = 0;
+  await arrow("Nepal", "up").click();
+  await page.getByText("Nepal moved up.").waitFor();
+  assert.deepEqual(await names(), ["Nepal", "Russia"]);
+  assert.deepEqual(calls, [{ method: "PATCH", path: "/api/admin/countries/b", body: { move: "up" } }]);
+  assert.equal(await arrow("Nepal", "up").isDisabled(), true); assert.equal(await arrow("Russia", "up").isDisabled(), false);
+  await page.getByPlaceholder("Search countries").fill("a");
+  await row(page, "Russia").waitFor();
+  assert.equal(await page.getByRole("button", { name: /^Move .*(up|down)$/, disabled: false }).count(), 0, "no moves inside a filtered list");
+}, { width, height: 800 });
 for (const width of [1280, 375]) await step(`Create Country with the Russia Template opens the page editor (${width}px)`, "admin", async (page) => {
   await page.getByRole("button", { name: "Create Country" }).click();
   const dialog = page.getByRole("dialog", { name: "Create Country" });
@@ -111,9 +135,9 @@ for (const width of [1280, 375]) await step(`Create Country with the Russia Temp
   assert.equal(await page.evaluate(() => window.pushed), "/admin/dashboard/countries/new-id/edit-page");
   assert.deepEqual(calls.at(-1), { method: "POST", path: "/api/admin/countries", body: { name: "South Korea", slug: "mbbs-in-south-korea", isActive: false, sortOrder: 0, template: "russia" } });
 }, { width, height: 800 });
-await step("without cms.countries.write there are no create or activate actions", "read-only", async (page) => {
+await step("without cms.countries.write there are no create, activate or move actions", "read-only", async (page) => {
   await row(page, "Russia").waitFor();
-  assert.equal(await page.getByRole("button", { name: /Create Country|Activate|Deactivate/ }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: /Create Country|Activate|Deactivate|Move/ }).count(), 0);
 });
 await step("page editor: Fill with Russia Template fills every component, saves nothing, and publishes only once samples, SEO and review are done", "editor", async (page) => {
   const empty = page.locator("ol[aria-label='Page components']").getByText("Empty", { exact: true });
@@ -160,6 +184,12 @@ for (const [path, expected] of [["navbar", 1], ["navbar-hidden", 0]]) {
     assert.equal(await page.getByText("MBBS in Russia").count() > 0, Boolean(expected));
   });
 }
+await step("Navbar dropdown lists the countries in the order the catalogue API returns them", "navbar-live", async (page) => {
+  await page.getByText("Countries", { exact: true }).first().hover();
+  const items = page.getByRole("dialog", { name: "Countries mega-menu" }).getByRole("link", { name: /^MBBS in/ });
+  await items.first().waitFor();
+  assert.deepEqual((await items.allInnerTexts()).map((text) => text.split("\n").at(-1).trim()), ["MBBS in Nepal", "MBBS in Russia", "MBBS in Georgia"]);
+});
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exitCode = 1;

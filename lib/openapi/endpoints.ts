@@ -254,7 +254,7 @@ export const ENDPOINTS: EndpointOp[] = [
     pathParams: [P("id", "Country id", UUID)],
     body: { contentType: "application/json", component: "CountryRecord", example: { name: "Russia", slug: "mbbs-in-russia", countryCode: "RU", isActive: true, sortOrder: 2 } },
     responses: std([200, "{ data: Country } updated"], "cms.countries.write", [R400, R404, R409, [500, "Unable to update country"]]),
-    note: "A body of exactly { isActive } only activates or deactivates the country (order and all other fields are kept) and revalidates the public country, university, country-post and sitemap paths. A full body revalidates /countries and /countries/{slug} (plus legacy slug aliases).",
+    note: "A body of exactly { isActive } only activates or deactivates the country (order and all other fields are kept) and revalidates the public country, university, country-post and sitemap paths. A body of exactly { move: \"up\" | \"down\" } swaps the country with its neighbour in the shared order (nothing else is written) and returns { data: { order: [country ids] } }. A full body revalidates /countries and /countries/{slug} (plus legacy slug aliases).",
   },
   {
     m: "DELETE", path: "/api/admin/countries/{id}", tag: "Countries", summary: "Delete a country — blocked while universities or a composed CMS country page still reference it.",

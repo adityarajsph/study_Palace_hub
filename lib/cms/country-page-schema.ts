@@ -42,7 +42,7 @@ export const countryPageContentSchema = z.object({
   intro: z.object({ visible: z.boolean(), heading: shortText, paragraphs: textList, imageUrl: imageField, imageAlt: shortText }).strict(),
   why: z.object({ visible: z.boolean(), heading: shortText, points: textList, exams: z.array(shortText).max(30), additionalLabel: shortText, benefits: z.array(z.string().max(1_000)).max(30), outro: longText, mapImage: imageField, mapAlt: shortText }).strict(),
   eligibility: z.object({ visible: z.boolean(), heading: shortText, cards: z.array(numbered).max(30) }).strict(),
-  durations: z.object({ visible: z.boolean(), university: shortText, totalYears: z.number().int().min(0).max(20).nullable(), stages: z.array(z.object({ badge: z.string().max(60), title: shortText, description: z.string().max(1_000), years: z.number().int().min(0).max(20) }).strict()).max(10) }).strict(),
+  durations: z.object({ visible: z.boolean(), university: shortText, totalYears: z.number().multipleOf(0.5).min(0).max(20).nullable(), stages: z.array(z.object({ badge: z.string().max(60), title: shortText, description: z.string().max(1_000), years: z.number().multipleOf(0.5).min(0).max(20) }).strict()).max(10) }).strict(),
   documents: z.object({ visible: z.boolean(), heading: shortText, intro: textList, items: z.array(z.object({ label: z.string().max(500), tone: z.enum(["", "red"]), wide: z.boolean() }).strict()).max(40) }).strict(),
   admission: z.object({ visible: z.boolean(), heading: shortText, steps: z.array(numbered).max(30) }).strict(),
   counselling: z.object({ visible: z.boolean() }).strict(),

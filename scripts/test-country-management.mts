@@ -75,6 +75,7 @@ function selectRows(query: string, params: unknown[]): unknown[][] {
     if (!match) throw new Error(`fake driver cannot select ${part}`);
     return [match[1] ?? own, match[2]];
   });
+  if (query.includes('order by "countries"."sort_order" asc, "countries"."name" asc')) joined.sort((a, b) => Number(a.countries.sort_order) - Number(b.countries.sort_order) || String(a.countries.name).localeCompare(String(b.countries.name)));
   return joined.filter((row) => holds(where, params, row)).map((row) => columns.map(([table, column]) => row[table]?.[column] ?? null));
 }
 function insertRow(query: string, params: unknown[]): Row {
@@ -104,7 +105,7 @@ function answer(raw: string, params: unknown[]): unknown[] {
   if (query.startsWith('select coalesce(max("sort_order")')) return [[Math.max(0, ...store.countries.map((row) => Number(row.sort_order)))]];
   if (query.startsWith("select distinct on")) return []; // published country page SEO: none
   if (/^select .* from "(countries|universities)"/.test(query) || query.includes('from "cms_pages" inner join')) return selectRows(query, params);
-  if (query.startsWith('update "countries" set "is_active"') || query.startsWith('update "countries" set "name"')) {
+  if (query.startsWith('update "countries" set "is_active"') || query.startsWith('update "countries" set "name"') || query.startsWith('update "countries" set "sort_order" = $1 ')) {
     const row = country(String(params[params.length - 1]));
     for (const [, column, index] of query.split(" where ")[0].matchAll(/"(\w+)" = \$(\d+)/g)) row[column] = params[Number(index) - 1];
     return returning(query, row);
@@ -195,6 +196,42 @@ await step("3 ordering is unchanged by deactivate + activate", async () => {
   const before = order();
   await patch(GEORGIA, { isActive: false }); await patch(GEORGIA, { isActive: true });
   assert.deepEqual(order(), before);
+});
+
+const menu = async () => (await (await catalogue.GET(new Request("http://localhost:3000/api/content/countries"), { params: Promise.resolve({ type: "countries" }) })).json()).data.map((row: { title: string }) => row.title.replace("MBBS in ", ""));
+await step("3b move up/down swaps two neighbours in the Navbar dropdown's own API and writes nothing but sort_order", async () => {
+  country(DRAFTLAND).is_active = true;
+  const before = structuredClone(store);
+  assert.deepEqual(await menu(), ["Russia", "Georgia", "Draftland"]);
+  statements = [];
+  const response = await patch(DRAFTLAND, { move: "up" });
+  assert.equal(response.status, 200); assert.deepEqual((await response.json()).data.order, [RUSSIA, DRAFTLAND, GEORGIA]);
+  assert.deepEqual(writes().map((query) => query.split(" where ")[0].slice(0, 45)), ['update "countries" set "sort_order" = $1', 'update "countries" set "sort_order" = $1', 'insert into "cms_audit_logs" ("id", "admin_id'.slice(0, 45)]);
+  assert.ok(statements.some(({ query }) => query.includes("pg_advisory_xact_lock(hashtext('countries_order'), 1)")), "same lock as every other order change");
+  assert.deepEqual(await menu(), ["Russia", "Draftland", "Georgia"]);
+  assert.deepEqual((await records.listPublicCountryCatalogue()).map((row) => row.title), ["MBBS in Russia", "MBBS in Draftland", "MBBS in Georgia"]);
+  assert.deepEqual(revalidated, ["/", "/countries", "/universities"]);
+  assert.deepEqual(store.audits.map((row) => row.action), ["country.reordered"]);
+  assert.equal((await patch(DRAFTLAND, { move: "down" })).status, 200);
+  assert.deepEqual({ ...store, audits: [] }, { ...before, audits: [] }, "down undoes up; no other field changed");
+});
+await step("3c move: first/last are no-ops, ties and gaps still move one place, bad input and missing permission write nothing", async () => {
+  assert.equal((await patch(RUSSIA, { move: "up" })).status, 200); assert.equal((await patch(DRAFTLAND, { move: "down" })).status, 200);
+  assert.equal((await patch(randomUUID(), { move: "up" })).status, 404);
+  for (const body of [{ move: "top" }, { move: "up", isActive: false }, { move: 1 }]) assert.equal((await patch(RUSSIA, body)).status, 400);
+  assert.equal((await patch(GEORGIA, { move: "up" }, "https://evil.example")).status, 403);
+  role = "anonymous"; assert.equal((await patch(GEORGIA, { move: "up" })).status, 401);
+  role = "universities"; assert.equal((await patch(GEORGIA, { move: "up" })).status, 403);
+  assert.equal(writes().length, 0);
+  role = "countries";
+  store.countries.forEach((row) => { row.sort_order = 0; row.is_active = true; });
+  assert.deepEqual(await menu(), ["Draftland", "Georgia", "Russia"], "ties fall back to the name");
+  await patch(RUSSIA, { move: "up" });
+  assert.deepEqual(await menu(), ["Draftland", "Russia", "Georgia"]);
+  country(DRAFTLAND).sort_order = 5; country(RUSSIA).sort_order = 40; country(GEORGIA).sort_order = 900;
+  await patch(DRAFTLAND, { move: "down" });
+  assert.deepEqual(await menu(), ["Russia", "Draftland", "Georgia"]);
+  assert.deepEqual(store.countries.map((row) => row.sort_order).sort(), [1, 2, 3]);
 });
 
 // ── 4–6, 8 Public visibility ──────────────────────────────────────────────────

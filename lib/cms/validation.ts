@@ -272,6 +272,9 @@ export const countryCreateSchema = countryRecordSchema.extend({ template: z.enum
 /** PATCH /api/admin/countries/[id] body that only activates or deactivates the country. */
 export const countryStatusSchema = z.object({ isActive: z.boolean() }).strict();
 
+/** PATCH /api/admin/countries/[id] body that only moves the country one place in the shared country order. */
+export const countryMoveSchema = z.object({ move: z.enum(["up", "down"]) }).strict();
+
 export const universityRecordSchema = z.object({
   name: z.string().trim().min(1).max(200),
   slug: slugSchema,

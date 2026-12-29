@@ -74,7 +74,7 @@ All publish paths in this group revalidate via `lib/cms/revalidate.ts`.
 | Method | Path | Permission | Notes |
 |---|---|---|---|
 | GET/POST | `/api/admin/countries` | POST `cms.countries.write` | `countryCreateSchema`; `countries`, media refs; audit `country.created`. Optional `template` (`blank` / `russia`): created inactive and last; `russia` also saves a draft country page (version 1) in the same transaction |
-| PATCH/DELETE | `/api/admin/countries/[id]` | `cms.countries.write` | `countries`; a body of exactly `{ isActive }` changes only the status (`countryStatusSchema`); audit `country.updated` / `country.activated` / `country.deactivated`, `country.deleted` |
+| PATCH/DELETE | `/api/admin/countries/[id]` | `cms.countries.write` | `countries`; a body of exactly `{ isActive }` changes only the status (`countryStatusSchema`); a body of exactly `{ move: "up" \| "down" }` moves it one place in the shared order (`countryMoveSchema`); audit `country.reordered` / `country.updated` / `country.activated` / `country.deactivated`, `country.deleted` |
 | GET/PUT | `/api/admin/countries/[id]/page` | `cms.countries.write` | country page builder; `countryPageSaveSchema` (`lib/cms/country-page-schema.ts`); `cms_pages`(`country-<id>`) + versions/sections/seo |
 | POST | `/api/admin/countries/[id]/top` | `cms.countries.write` | Move-to-Top ordering |
 | GET/POST | `/api/admin/universities` | POST `cms.universities.write` | inline zod |

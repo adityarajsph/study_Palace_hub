@@ -199,8 +199,8 @@ export default function GloballyRecognizedUniversities({
   // slug -> database name of active universities; null until loaded (or on outage).
   const [activeBySlug, setActiveBySlug] = useState<Map<string, string> | null>(null);
 
-  // University list is CMS-editable; this fetch still filters it to universities active in the
-  // database (matched by slug of the name) and shows the database name — unchanged behaviour.
+  // University list is CMS-editable; this fetch only swaps in the database name of active
+  // universities (matched by slug of the name). Unpublished ones keep their card and CMS name.
   useEffect(() => {
     let cancelled = false;
     fetch("/api/content/universities")
@@ -217,7 +217,7 @@ export default function GloballyRecognizedUniversities({
     if (!activeBySlug) return universities;
     return universities.flatMap((university) => {
       const slug = university.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const name = activeBySlug.get(slug);
+      const name = activeBySlug.get(slug) ?? university.name;
       return name ? [{ ...university, name }] : [];
     });
   }, [activeBySlug, universities]);

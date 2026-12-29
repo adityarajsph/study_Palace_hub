@@ -18,7 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, CalendarDays, ChevronDown, FolderOpen, FolderTree, Globe, Images, Inbox, Layers, LayoutDashboard, LogOut, Map, Menu,
   PanelLeftClose, PanelLeftOpen, PanelTop, PanelsTopLeft, Plus, Search, Ticket, X, FilePlus2, ImagePlus, House,
-  GraduationCap, FileText, type LucideIcon,
+  FileText, type LucideIcon,
 } from "lucide-react";
 import WebsitePagesNav, { DUPLICATE_LABELS_HIDDEN_IN_SIDEBAR } from "@/components/cms/WebsitePagesNav";
 
@@ -51,7 +51,6 @@ const SECTIONS: Array<{ title: string; items: Entry[] }> = [
     { id: "countries-universities", label: "Countries & Universities", icon: Map, children: [
       { label: "Total Countries", href: "/admin/dashboard/pages/countries", icon: PanelsTopLeft, perm: "cms.pages.write", match: exact("/admin/dashboard/pages/countries"), title: "Edit the public /countries listing page" },
       { label: "Countries", href: "/admin/dashboard/countries", icon: Globe, perm: "cms.countries.write", match: (p) => startsAt("/admin/dashboard/countries")(p) && !p.includes("/edit-page"), title: "Country pages and the universities in each country" },
-      { label: "Universities", href: "/admin/dashboard/universities", icon: GraduationCap, perm: "cms.universities.write", match: startsAt("/admin/dashboard/universities") },
     ] } as Group,
     { id: "blogs", label: "Blogs", icon: BookOpen, children: [
       { label: "All Posts", href: "/admin/dashboard/blogs", icon: FileText, perm: "cms.blog.write", match: (p) => startsAt("/admin/dashboard/blogs")(p) && !p.endsWith("/new") },

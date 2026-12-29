@@ -4,7 +4,8 @@
  * Country landing page editor (All Countries -> Edit Page). Edits the components of the existing
  * country page design (CountryLandingPage); saves drafts as versions, publishes to /countries/[slug],
  * and can unpublish, archive and restore. A country with a built-in page starts from that page's
- * current content; any other country starts from the same design with no copied facts.
+ * current content, a country listed in STARTERS (lib/cms/country-templates.ts) from its ready-to-publish page, and any
+ * other country from the same design with no copied facts.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -15,7 +16,7 @@ import CountryLandingPage from "@/components/countries/CountryLandingPage";
 import MediaPicker from "@/components/cms/records/MediaPicker";
 import { builtInCountryPage, hasBuiltInCountryPage } from "@/components/cms/records/countryBuiltInContent";
 import { COUNTRY_PAGE_SECTIONS, blankCountryPage, countryPublishIssues, countrySectionHasContent, findOtherCountryMentions, missingCountrySeo, type CountryPageContent, type CountryPageSectionKey, type CountryPageSeo, type CountryReviewFlag } from "@/lib/cms/country-page-schema";
-import { COUNTRY_SECTION_GUIDANCE, countryTemplatePage, findSamples, sampleIssues, type CountrySample } from "@/lib/cms/country-templates";
+import { COUNTRY_SECTION_GUIDANCE, countryStarterPage, countryTemplatePage, findSamples, sampleIssues, type CountrySample } from "@/lib/cms/country-templates";
 import type { PageOverrides } from "@/lib/cms/content";
 import { size } from "@/lib/cms/image-guidance";
 import CountryPageSeoPanel from "@/components/cms/records/seo/CountryPageSeoPanel";
@@ -158,7 +159,7 @@ export default function CountryPageEditorClient() {
   const [seo, setSeo] = useState<CountryPageSeo>(EMPTY_SEO);
   const [checkedSamples, setCheckedSamples] = useState<string[]>([]);
   const [savedState, setSavedState] = useState("");
-  const [source, setSource] = useState<"saved" | "built-in" | "template">("template");
+  const [source, setSource] = useState<"saved" | "built-in" | "starter" | "template">("template");
   const [builtIn, setBuiltIn] = useState(false);
   const [countryNames, setCountryNames] = useState<string[]>([]);
   const [publicPath, setPublicPath] = useState("");
@@ -185,8 +186,9 @@ export default function CountryPageEditorClient() {
       if (!response.ok) throw new Error(payload?.error?.message ?? "Unable to load the country page");
       const data = payload.data as { country: Country; page: { status: string } | null; version: number; saved: { content: CountryPageContent; seo: CountryPageSeo; checkedSamples?: string[] } | null; hasUnpublishedChanges: boolean; overrides: PageOverrides; countryNames: string[]; publicPath: string };
       const builtInContent = builtInCountryPage(data.country.slug, data.country, data.overrides);
-      const nextContent = data.saved?.content ?? builtInContent ?? blankCountryPage(data.country.name);
-      const nextSeo = data.saved?.seo ?? EMPTY_SEO;
+      const starter = data.saved || builtInContent ? null : countryStarterPage(data.country.name);
+      const nextContent = data.saved?.content ?? builtInContent ?? starter?.content ?? blankCountryPage(data.country.name);
+      const nextSeo = data.saved?.seo ?? starter?.seo ?? EMPTY_SEO;
       setCountry(data.country);
       setStatus((data.page?.status as PageStatus | undefined) ?? "none");
       setHasUnpublishedChanges(data.hasUnpublishedChanges);
@@ -195,7 +197,7 @@ export default function CountryPageEditorClient() {
       setSeo(nextSeo);
       setCheckedSamples(data.saved?.checkedSamples ?? []);
       setSavedState(data.saved ? JSON.stringify({ content: nextContent, seo: nextSeo, checkedSamples: data.saved.checkedSamples ?? [] }) : "");
-      setSource(data.saved ? "saved" : builtInContent ? "built-in" : "template");
+      setSource(data.saved ? "saved" : builtInContent ? "built-in" : starter ? "starter" : "template");
       setBuiltIn(hasBuiltInCountryPage(data.country.slug));
       setCountryNames(data.countryNames);
       setPublicPath(data.publicPath);
@@ -254,9 +256,10 @@ export default function CountryPageEditorClient() {
   }
   /** Fills the editor only: nothing is saved, and the public page is unchanged, until Save Draft or Publish. */
   async function fillRussiaTemplate() {
-    const template = country ? countryTemplatePage("russia", country.name) : null;
-    if (!template || !await confirm({ title: "Fill with the Russia Template?", message: "This replaces the text and images currently in the editor with sample content from the Russia page. The SEO fields are kept. Nothing is saved until you choose Save Draft or Publish.", confirmLabel: "Fill page", danger: true })) return;
-    setContentState(template.content); setCheckedSamples([]); setError(""); setNotice("Russia Template loaded as sample content. Replace or check each marked field before publishing.");
+    const starter = country ? countryStarterPage(country.name) : null;
+    const template = starter ?? (country ? countryTemplatePage("russia", country.name) : null);
+    if (!template || !await confirm({ title: "Fill with the Russia Template?", message: `This replaces the text and images currently in the editor with ${starter ? "this country's ready-made page" : "sample content from the Russia page"}. The SEO fields are kept. Nothing is saved until you choose Save Draft or Publish.`, confirmLabel: "Fill page", danger: true })) return;
+    setContentState(template.content); setCheckedSamples([]); setError(""); setNotice(starter ? "Russia Template loaded." : "Russia Template loaded as sample content. Replace or check each marked field before publishing.");
   }
   async function openPreview() {
     const url = `/admin/dashboard/countries/${countryId}/edit-page?preview=1`;
@@ -309,6 +312,7 @@ export default function CountryPageEditorClient() {
     <div className="max-h-[30dvh] shrink-0 space-y-2 overflow-y-auto border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
       <p data-testid="page-source" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950">
         {source === "built-in" ? `Loaded from the existing ${country.name} page — its current content, unchanged. Nothing is saved until you choose Save Draft.`
+          : source === "starter" ? `The ${country.name} page is ready. Publish it as it is, or edit any component first.`
           : source === "template" && samples.length > 0 ? "New page started from the Russia Template. The marked fields are samples that show what to write."
           : source === "template" ? `New page on the shared country design. No content from other countries was copied — only the country name is filled in. Empty components are not shown to visitors.`
           : `Editing the saved CMS page.`}

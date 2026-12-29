@@ -16,7 +16,7 @@ export const FIELDS: HomeField[] = [
     kind: "rows",
     itemLabel: "University",
     maxItems: 6,
-    hint: "Up to 6 cards (3 × 2). Card colours follow the card position. A card only shows if a university with the same name is active in the Universities database.",
+    hint: "Up to 6 cards (3 × 2). Card colours follow the card position. A card shows even if its university is unpublished; remove the card to hide it.",
     fields: [
       { key: "name", label: "University name", kind: "text" },
       { key: "logo", label: "Logo", kind: "image", size: size(326, 326) },

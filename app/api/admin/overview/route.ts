@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       stats: {
         countriesTotal: countryStats.total, countriesActive: countryStats.active, countriesInactive: countryStats.inactive,
         universitiesTotal: universityStats.total, universitiesActive: universityStats.active, universitiesInactive: universityStats.inactive,
-        components: Number(componentCount[0]?.count ?? 0), lastUpdated: latestUpdate?.value?.toISOString?.() ?? null,
+        components: Number(componentCount[0]?.count ?? 0), lastUpdated: latestUpdate?.value ? new Date(latestUpdate.value).toISOString() : null,
       },
       recentCountries: latestCountry,
       recentUniversities: latestUniversity,

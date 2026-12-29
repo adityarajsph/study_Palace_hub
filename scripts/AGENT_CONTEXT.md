@@ -86,6 +86,10 @@ Project setup, administrator, and source-data import scripts.
 - `test-media-delete-references.mts` (2026-11-24; `node --env-file=.env.test --import tsx scripts/test-media-delete-references.mts`, needs `npm run test:server`) — media DELETE guard on the isolated server/DB: anonymous 401; a file whose thumbnail URL is used only by `cms_blog_authors.photo` → 409 with row and both files kept; main URL nested in JSONB of a table the old fixed list missed → 409; old-list table (`cms_content`) still 409; blog/event/gallery version history and gallery cover found by `findMediaReferences` (rolled-back transaction); unreferenced delete 200 with file + thumbnail removed. Creates and removes only its own rows/files. Results `work/production-readiness/media-delete-references-results.json`.
 - `test-cloudinary-live.mts` (`npm run test:cloudinary-live`, reads `.env.local`) — the only script that talks to the real account: uploads tiny generated files under fresh UUIDs, checks HTTPS delivery (bytes unchanged), that the private original is refused unsigned and served signed, PDF delivery, then deletes everything and confirms `not found`. No DB. Cloud name redacted. Exit 2 = BLOCKED (HTTP 403 permissions). Results `work/cloudinary-storage/live-results.json`.
 
+## Update 2026-12-29: country management tests (no server, no database)
+- `test-country-management.mts`: real country routes, public helpers, sitemap and cards over an in-memory driver: activation, RBAC, ordering, visibility, revalidation, Create Country templates and publish checks.
+- `test-country-management-browser.mjs`: All Countries screen and Navbar menus in headless Chromium, bundled with esbuild and a mocked API. An optional argument saves screenshots to that directory.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 

@@ -141,6 +141,7 @@ Primary Purpose: Shared design-system and site-chrome layer — the single `Butt
   - `dropTimer` (`useRef<NodeJS.Timeout | null>`) — the 150 ms hover-close delay; cleared by `openDrop`/`keepDrop` and on unmount.
   - Effect: on `pathname` change (`usePathname`) closes the dropdown and the mobile drawer (navigation resets the menu).
   - Child component `CountriesPanel` adds its own state: `searchQuery`, `searchFocused`, `hoveredCountry`, `searchWrapRef`, `clearTimer`; a `document` `mousedown` listener for outside-click (cleanup removes it), an effect that clears `hoveredCountry` when it no longer matches the filtered list, and an unmount cleanup for `clearTimer`. Hovering a country sets a 120 ms hide timer (`scheduleHide`), cancelled by `cancelHide` / `setCountry`.
+  - Study Abroad / MBBS Abroad switch: `category` in `CountriesPanel` and `mobileCategory` in the drawer (both start at `mbbs`). `study` replaces the country list with `StudyAbroadComingSoon`; both layouts share it and `CategoryButton` (`aria-pressed`).
   - Child component `FlagIcon` keeps `err: boolean` and falls back to an emoji tile when `next/image` fails.
 - **Handlers:** `openDrop(name)` (clear timer + open), `closeDrop()` (150 ms delayed close), `keepDrop()` (cancel pending close, called from panel `onEnter`); desktop triggers toggle on click and open/close on item hover; hamburger toggles `mobileOpen`; mobile links and CTAs call `setMobileOpen(false)`; country rows open the right-hand preview on hover; search input has `onChange` plus an X button that clears the query (with `e.stopPropagation()` so the wrapper's focus handler does not refire).
 - **Constants & types:**
@@ -339,6 +340,9 @@ Primary Purpose: Shared design-system and site-chrome layer — the single `Butt
 - `form.tsx` (`FormCard`, "Book Free Counselling"): client component; submits through `useLeadSubmit("counselling")` and shows the lead reference.
 
 - **Responsive polish (2026-11-25):** `threeDCarousel` dots — the button is a transparent 24×44 hit area (`px-2 h-11`, `-my-4` keeps layout), the visible 8px dot + focus ring are the inner span (dot spacing 8→16px). `Navbar` desktop dropdown — a mouse click within 1s of the hover that opened it no longer toggles it shut (`hoverOpenedAt`, event timestamps); keyboard (detail 0), touch and later clicks still toggle. `form.tsx` uppercase labels 12px below lg.
+
+## Update 2026-12-29: inactive countries in built-in lists
+- `HiddenCatalogueProvider.tsx`: context with the inactive countries and universities (`lib/cms/hidden-catalogue.ts`), set once by `app/(site)/layout.tsx`. `Navbar` (built-in country list), `Footer` (country links), `MBBSAbroad`, `MBBSAbroadHero`, `Marquee` and `GloballyRecognizedUniversities` filter with it. Without the provider (admin previews) nothing is hidden.
 
 <!-- graph:generated:start -->
 ## Generated dependency map

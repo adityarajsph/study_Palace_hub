@@ -7,6 +7,8 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { FOOTER_DEFAULTS } from "@/components/ui/footerContent";
 import { NAVBAR_DEFAULTS } from "@/components/ui/navbarContent";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 export type { FooterLinkItem, FooterSocial } from "@/components/ui/footerContent";
 import {
   Search,
@@ -52,6 +54,9 @@ export default function Footer({
   legalLinks = DEFAULT_CONTENT.legalLinks,
 }: FooterProps = {}) {
   const [searchValue, setSearchValue] = useState<string>("");
+  // Links of inactive countries are not shown (built-in or saved in the CMS; saved links are not changed).
+  const hidden = useHiddenCatalogue();
+  const visibleCountryLinks = countryLinks.filter((country) => !isHiddenItem(hidden, { name: country.label, href: country.href }));
 
   return (
     <footer className="w-full text-white relative overflow-hidden bg-[#020b18]">
@@ -172,7 +177,7 @@ export default function Footer({
               {countriesHeading}
             </h3>
             <ul className="space-y-2.5">
-              {countryLinks.map((country, i) => (
+              {visibleCountryLinks.map((country, i) => (
                 <li key={`${i}-${country.label}`} className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block" />
                   <MaybeLink

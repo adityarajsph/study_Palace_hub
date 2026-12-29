@@ -5,6 +5,8 @@ import type { StaticImageData } from "next/image";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import Link from "next/link";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem, visibleCountryNames } from "@/lib/cms/hidden-catalogue";
 
 /** One destination card. `href` empty = the original `/universities/<slugified name>` link. */
 export type MBBSAbroadCountry = { name: string; image: string | StaticImageData; href: string };
@@ -80,6 +82,8 @@ export default function MBBSAbroadHero({
   ctaHref = DEFAULT_CONTENT.ctaHref,
 }: MBBSAbroadHeroProps = {}) {
 
+  // Cards of inactive countries (and their universities) are not shown; saved cards are not changed.
+  const hidden = useHiddenCatalogue();
   const sectionRef  = useRef<HTMLDivElement | null>(null);
   const ctaClassName = `mbbs-register-btn flex items-center justify-center gap-[0.63cqw]
               bg-white shadow-none`;
@@ -281,7 +285,7 @@ export default function MBBSAbroadHero({
             </strong>
             like{" "}
             <strong style={{ fontFamily: "'Lexend', sans-serif", fontWeight: 700, color: "#96c5ff" }}>
-              {countriesDescription}
+              {visibleCountryNames(hidden, countriesDescription)}
             </strong>
             {descriptionSuffix}
           </p>
@@ -378,7 +382,7 @@ export default function MBBSAbroadHero({
             paddingBottom: "clamp(56px, 5cqw, 96px)",
           }}
         >
-          {countries.map((country, idx) => (
+          {countries.map((country, idx) => isHiddenItem(hidden, country) ? null : (
             <div key={country.name}>
              <Link href={cardHref(country)}
               >

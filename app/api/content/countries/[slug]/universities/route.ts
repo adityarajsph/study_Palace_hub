@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: Context) {
       .from(universities).innerJoin(countries, eq(universities.countryId, countries.id))
       .where(and(eq(countries.slug, canonical), eq(countries.isActive, true), eq(universities.published, true)))
       .orderBy(asc(universities.sortOrder), asc(universities.name));
-    return NextResponse.json({ data: rows }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
+    return NextResponse.json({ data: rows }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: { message: "Country universities unavailable" } }, { status: 503 });
   }

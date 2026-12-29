@@ -6,7 +6,8 @@ import { cmsAuditLogs, cmsPageOverrides, cmsPageVersions, cmsPages, cmsSections,
 import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
 import { readJsonBody } from "@/lib/cms/request";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
-import { COUNTRY_PAGE_SECTIONS, countryPageSaveSchema, findOtherCountryMentions, type CountryPageContent, type CountryPageSeo } from "@/lib/cms/country-page-schema";
+import { COUNTRY_PAGE_SECTIONS, countryPageSaveSchema, countryPublishIssues, findOtherCountryMentions, type CountryPageContent, type CountryPageSeo } from "@/lib/cms/country-page-schema";
+import { findSamples, sampleIssues } from "@/lib/cms/country-templates";
 import { countryPageSlug } from "@/lib/cms/country-pages";
 import { findRootSlugOwners } from "@/lib/cms/root-slugs/registry";
 import { legacyCountryPath, rootPath } from "@/lib/cms/root-slugs/rules";
@@ -15,14 +16,14 @@ import { basicSeo, isMbbsCountryPageSlug } from "@/lib/cms/country-page-seo";
 /**
  * Country landing page editor API (one CMS page per country; see lib/cms/country-pages.ts).
  * GET  -> country, page status, latest saved draft/published content, built-in overrides, country names.
- * PUT  -> { action: draft | publish | unpublish | archive | restore, expectedVersion, content?, seo?, reviewConfirmed? }
+ * PUT  -> { action: draft | publish | unpublish | archive | restore, expectedVersion, content?, seo?, reviewConfirmed?, checkedSamples? }
  * Never touches the country record, its universities, country posts or other countries' pages.
  */
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type Snapshot = { status: "draft" | "published" | "archived"; content: CountryPageContent; seo: CountryPageSeo; review?: { confirmedBy: string; confirmedAt: string } };
+type Snapshot = { status: "draft" | "published" | "archived"; content: CountryPageContent; seo: CountryPageSeo; checkedSamples?: string[]; review?: { confirmedBy: string; confirmedAt: string } };
 const isSnapshot = (value: unknown): value is Snapshot => Boolean(value) && typeof value === "object" && "content" in (value as object) && "status" in (value as object);
 /** Alias URLs served by the same country (see the public route's contentSlugFor). */
 const publicPaths = (slug: string) => [rootPath(slug), `/countries/${slug}`, ...(slug === "mbbs-in-russia" ? ["/countries/russia"] : slug === "mbbs-in-kyrgyzstan" ? ["/countries/kyrgyzstan"] : [])];
@@ -59,7 +60,7 @@ export async function GET(request: Request, context: Context) {
       country,
       page: page ? { id: page.id, status: page.status, publishedAt: page.publishedAt, updatedAt: page.updatedAt } : null,
       version: latest?.versionNumber ?? 0,
-      saved: snapshot ? { status: snapshot.status, content: snapshot.content, seo: snapshot.seo } : null,
+      saved: snapshot ? { status: snapshot.status, content: snapshot.content, seo: snapshot.seo, checkedSamples: snapshot.checkedSamples ?? [] } : null,
       /** True when the latest saved version differs from what visitors see (a draft saved after publishing). */
       hasUnpublishedChanges: page?.status === "published" && snapshot?.status === "draft",
       overrides: overrides?.data ?? {},
@@ -116,6 +117,15 @@ export async function PUT(request: Request, context: Context) {
         const seo: CountryPageSeo = mbbsSeo ? input.seo! : basicSeo(input.seo!);
         if (!content.hero.title.trim()) return { error: "title" as const };
         if (!(await cmsMediaReferencesExist(tx, { content, seo }))) return { error: "media" as const };
+        // Marks are kept only while their sample text is still on the page.
+        const checkedSamples = findSamples(content, country.name).map((sample) => sample.id).filter((sampleId) => input.checkedSamples?.includes(sampleId));
+        const checks = checkedSamples.length ? { checkedSamples } : {};
+        if (input.action === "publish") {
+          // Checked before anything is written: returning an error does not roll the transaction back.
+          if (!country.isActive) return { error: "inactive" as const };
+          const issues = [...sampleIssues(content, country.name, checkedSamples), ...countryPublishIssues(content, seo, current?.status === "published")];
+          if (issues.length) return { error: "incomplete" as const, issues };
+        }
         let page = current;
         if (!page) {
           [page] = await tx.insert(cmsPages).values({
@@ -126,13 +136,12 @@ export async function PUT(request: Request, context: Context) {
         if (input.action === "draft") {
           // Saving never changes what visitors see; an archived page becomes an editable draft again.
           await tx.update(cmsPages).set({ updatedBy: admin.id, updatedAt: now, ...(page.status === "archived" ? { status: "draft" } : {}) }).where(eq(cmsPages.id, page.id));
-          await tx.insert(cmsPageVersions).values({ pageId: page.id, versionNumber: versionNumber + 1, snapshot: { status: "draft", content, seo } satisfies Snapshot, createdBy: admin.id });
+          await tx.insert(cmsPageVersions).values({ pageId: page.id, versionNumber: versionNumber + 1, snapshot: { status: "draft", content, seo, ...checks } satisfies Snapshot, createdBy: admin.id });
           await tx.insert(cmsAuditLogs).values({ adminId: admin.id, action: "country_page.draft_saved", entityType: "cms_country_page", entityId: page.id, newValues: { countryId: id, version: versionNumber + 1 } });
           return { ok: true as const, status: page.status === "archived" ? "draft" : page.status, version: versionNumber + 1, country };
         }
-        if (!country.isActive) return { error: "inactive" as const };
         const allNames = (await tx.select({ name: countries.name }).from(countries)).map((row) => row.name);
-        const flags = findOtherCountryMentions(content, country.name, allNames);
+        const flags = findOtherCountryMentions(content, country.name, allNames, seo);
         if (flags.length && input.reviewConfirmed !== true) return { error: "review" as const, flags };
         await tx.delete(cmsSections).where(eq(cmsSections.pageId, page.id));
         await tx.insert(cmsSections).values(COUNTRY_PAGE_SECTIONS.map(({ key, name }, index) => ({
@@ -142,8 +151,8 @@ export async function PUT(request: Request, context: Context) {
         await tx.insert(cmsSeo).values({ pageId: page.id, ...seoValues }).onConflictDoUpdate({ target: cmsSeo.pageId, set: seoValues });
         await tx.update(cmsPages).set({ status: "published", publishedAt: page.publishedAt ?? now, featuredImage: content.hero.imageUrl || null, updatedBy: admin.id, updatedAt: now }).where(eq(cmsPages.id, page.id));
         await tx.insert(cmsPageVersions).values({ pageId: page.id, versionNumber: versionNumber + 1, createdBy: admin.id,
-          snapshot: { status: "published", content, seo, ...(flags.length ? { review: { confirmedBy: admin.id, confirmedAt: now.toISOString() } } : {}) } satisfies Snapshot });
-        await tx.insert(cmsAuditLogs).values({ adminId: admin.id, action: "country_page.published", entityType: "cms_country_page", entityId: page.id, newValues: { countryId: id, version: versionNumber + 1, reviewedMentions: flags.length } });
+          snapshot: { status: "published", content, seo, ...checks, ...(flags.length ? { review: { confirmedBy: admin.id, confirmedAt: now.toISOString() } } : {}) } satisfies Snapshot });
+        await tx.insert(cmsAuditLogs).values({ adminId: admin.id, action: "country_page.published", entityType: "cms_country_page", entityId: page.id, newValues: { countryId: id, version: versionNumber + 1, reviewedMentions: flags.length, ...checks } });
         return { ok: true as const, status: "published", version: versionNumber + 1, country };
       }
 
@@ -154,7 +163,7 @@ export async function PUT(request: Request, context: Context) {
       if (input.action === "restore" && current.status !== "archived") return { error: "state" as const };
       if (input.action === "archive" && current.status === "archived") return { error: "state" as const };
       await tx.update(cmsPages).set({ status: next, publishedAt: null, updatedBy: admin.id, updatedAt: now }).where(eq(cmsPages.id, current.id));
-      await tx.insert(cmsPageVersions).values({ pageId: current.id, versionNumber: versionNumber + 1, snapshot: { status: next, content: latestSnapshot.content, seo: latestSnapshot.seo } satisfies Snapshot, createdBy: admin.id });
+      await tx.insert(cmsPageVersions).values({ pageId: current.id, versionNumber: versionNumber + 1, snapshot: { status: next, content: latestSnapshot.content, seo: latestSnapshot.seo, ...(latestSnapshot.checkedSamples ? { checkedSamples: latestSnapshot.checkedSamples } : {}) } satisfies Snapshot, createdBy: admin.id });
       await tx.insert(cmsAuditLogs).values({ adminId: admin.id, action: `country_page.${input.action}`, entityType: "cms_country_page", entityId: current.id, oldValues: { status: current.status }, newValues: { status: next, countryId: id } });
       return { ok: true as const, status: next, version: versionNumber + 1, country };
     });
@@ -165,6 +174,7 @@ export async function PUT(request: Request, context: Context) {
         case "title": return apiError("Add a hero title before saving", 400, { fieldErrors: ["Hero banner › title is required"] });
         case "media": return apiError("Choose images from the Media Library", 400);
         case "inactive": return apiError("Activate this country before publishing its page", 400);
+        case "incomplete": return apiError("Complete these items before publishing. Your draft can still be saved.", 400, { fieldErrors: result.issues });
         case "review": return apiError("Review required: some text mentions another country. Confirm it is correct for this country before publishing.", 409, { reviewRequired: true, flags: result.flags });
         case "nopage": return apiError("This country has no saved CMS page yet", 404);
         case "state": return apiError("That action is not available for the page's current status", 409);

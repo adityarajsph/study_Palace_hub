@@ -6,15 +6,16 @@
  * and can unpublish, archive and restore. A country with a built-in page starts from that page's
  * current content; any other country starts from the same design with no copied facts.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useAdminFeedback } from "@/components/cms/AdminFeedbackProvider";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowLeft, ArrowUp, Ellipsis, ExternalLink, Eye, EyeOff, Globe, Monitor, Plus, Save, Smartphone, Tablet, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Ellipsis, ExternalLink, Eye, EyeOff, Globe, Monitor, Plus, Save, Smartphone, Tablet, Trash2, X } from "lucide-react";
 import CountryLandingPage from "@/components/countries/CountryLandingPage";
 import MediaPicker from "@/components/cms/records/MediaPicker";
 import { builtInCountryPage, hasBuiltInCountryPage } from "@/components/cms/records/countryBuiltInContent";
-import { COUNTRY_PAGE_SECTIONS, blankCountryPage, countrySectionHasContent, findOtherCountryMentions, type CountryPageContent, type CountryPageSectionKey, type CountryPageSeo, type CountryReviewFlag } from "@/lib/cms/country-page-schema";
+import { COUNTRY_PAGE_SECTIONS, blankCountryPage, countryPublishIssues, countrySectionHasContent, findOtherCountryMentions, missingCountrySeo, type CountryPageContent, type CountryPageSectionKey, type CountryPageSeo, type CountryReviewFlag } from "@/lib/cms/country-page-schema";
+import { COUNTRY_SECTION_GUIDANCE, countryTemplatePage, findSamples, sampleIssues, type CountrySample } from "@/lib/cms/country-templates";
 import type { PageOverrides } from "@/lib/cms/content";
 import { size } from "@/lib/cms/image-guidance";
 import CountryPageSeoPanel from "@/components/cms/records/seo/CountryPageSeoPanel";
@@ -29,12 +30,28 @@ const MARKUP_HINT = "Formatting: **bold**, ==highlight==, ++lead-in++, [link tex
 const DEVICE_WIDTHS = { desktop: 1280, tablet: 768, mobile: 390 } as const;
 const EMPTY_SEO: CountryPageSeo = { title: "", description: "", keywords: "" };
 
+/* ---------- Russia Template samples ---------- */
+/** Samples of the component being edited, so that each field can show its own mark. */
+const SampleContext = createContext<{ countryName: string; samples: CountrySample[]; checked: string[]; setChecked: (ids: string[], checked: boolean) => void } | null>(null);
+function SampleMark({ sample }: { sample: CountrySample }) {
+  const { countryName, checked, setChecked } = useContext(SampleContext)!;
+  const done = checked.includes(sample.id);
+  return <span data-testid="sample-mark" data-checked={done} className={`mt-1 flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1 text-[11px] ${done ? "bg-emerald-50 text-emerald-900" : "bg-amber-100 text-amber-950"}`}>
+    <span>{done ? `Checked for ${countryName}` : sample.kind === "fact" ? "Sample: this is Russia's value. Replace it." : "Sample text. Replace it, or confirm it is true here."}</span>
+    <button type="button" onClick={() => setChecked([sample.id], !done)} className="font-bold underline">{done ? "Undo" : `Correct for ${countryName}`}</button>
+  </span>;
+}
+
 /* ---------- small field editors ---------- */
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="block text-xs font-semibold text-slate-600">{label}<div className="mt-1.5 font-normal">{children}</div>{hint && <span className="mt-1 block text-[11px] font-normal text-slate-400">{hint}</span>}</label>;
 }
 function TextInput({ label, value, onChange, multiline = false, hint, placeholder }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; hint?: string; placeholder?: string }) {
-  return <Field label={label} hint={hint}>{multiline ? <textarea rows={3} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={`${input} resize-y`} /> : <input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={input} />}</Field>;
+  const samples = useContext(SampleContext);
+  const sample = samples?.samples.find((item) => item.matches(value));
+  const tone = sample && !samples!.checked.includes(sample.id) ? input.replace("border-slate-200 bg-white", "border-amber-400 bg-amber-50") : input;
+  // The mark is outside the label: its button must not become part of the field's name.
+  return <div><Field label={label} hint={hint}>{multiline ? <textarea rows={3} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={`${tone} resize-y`} /> : <input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={tone} />}</Field>{sample && <SampleMark sample={sample} />}</div>;
 }
 const moved = <T,>(rows: T[], from: number, to: number) => { const next = [...rows]; [next[from], next[to]] = [next[to], next[from]]; return next; };
 function RowTools({ index, count, onMove, onRemove }: { index: number; count: number; onMove: (from: number, to: number) => void; onRemove: () => void }) {
@@ -139,6 +156,7 @@ export default function CountryPageEditorClient() {
   const [version, setVersion] = useState(0);
   const [content, setContentState] = useState<CountryPageContent | null>(null);
   const [seo, setSeo] = useState<CountryPageSeo>(EMPTY_SEO);
+  const [checkedSamples, setCheckedSamples] = useState<string[]>([]);
   const [savedState, setSavedState] = useState("");
   const [source, setSource] = useState<"saved" | "built-in" | "template">("template");
   const [builtIn, setBuiltIn] = useState(false);
@@ -165,7 +183,7 @@ export default function CountryPageEditorClient() {
       if (response.status === 401) { router.replace("/admin/login"); return; }
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.error?.message ?? "Unable to load the country page");
-      const data = payload.data as { country: Country; page: { status: string } | null; version: number; saved: { content: CountryPageContent; seo: CountryPageSeo } | null; hasUnpublishedChanges: boolean; overrides: PageOverrides; countryNames: string[]; publicPath: string };
+      const data = payload.data as { country: Country; page: { status: string } | null; version: number; saved: { content: CountryPageContent; seo: CountryPageSeo; checkedSamples?: string[] } | null; hasUnpublishedChanges: boolean; overrides: PageOverrides; countryNames: string[]; publicPath: string };
       const builtInContent = builtInCountryPage(data.country.slug, data.country, data.overrides);
       const nextContent = data.saved?.content ?? builtInContent ?? blankCountryPage(data.country.name);
       const nextSeo = data.saved?.seo ?? EMPTY_SEO;
@@ -175,7 +193,8 @@ export default function CountryPageEditorClient() {
       setVersion(data.version);
       setContentState(nextContent);
       setSeo(nextSeo);
-      setSavedState(data.saved ? JSON.stringify({ content: nextContent, seo: nextSeo }) : "");
+      setCheckedSamples(data.saved?.checkedSamples ?? []);
+      setSavedState(data.saved ? JSON.stringify({ content: nextContent, seo: nextSeo, checkedSamples: data.saved.checkedSamples ?? [] }) : "");
       setSource(data.saved ? "saved" : builtInContent ? "built-in" : "template");
       setBuiltIn(hasBuiltInCountryPage(data.country.slug));
       setCountryNames(data.countryNames);
@@ -186,10 +205,13 @@ export default function CountryPageEditorClient() {
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
 
   const setContent = useCallback((update: (current: CountryPageContent) => CountryPageContent) => setContentState((current) => current ? update(current) : current), []);
-  const snapshot = useMemo(() => content ? JSON.stringify({ content, seo }) : "", [content, seo]);
+  const snapshot = useMemo(() => content ? JSON.stringify({ content, seo, checkedSamples }) : "", [content, seo, checkedSamples]);
   /** Unsaved: edits since the last save, or content that has never been saved as a CMS draft. */
   const isDirty = Boolean(content) && snapshot !== savedState;
-  const flags = useMemo(() => content && country ? findOtherCountryMentions(content, country.name, countryNames) : [], [content, country, countryNames]);
+  const flags = useMemo(() => content && country ? findOtherCountryMentions(content, country.name, countryNames, seo) : [], [content, country, countryNames, seo]);
+  const samples = useMemo(() => content && country ? findSamples(content, country.name) : [], [content, country]);
+  const openSamples = samples.filter((sample) => content?.[sample.section].visible && !checkedSamples.includes(sample.id));
+  const setChecked = useCallback((ids: string[], checked: boolean) => setCheckedSamples((current) => [...current.filter((id) => !ids.includes(id)), ...(checked ? ids : [])]), []);
   useEffect(() => {
     if (!isDirty || fullPreview) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -210,7 +232,7 @@ export default function CountryPageEditorClient() {
     if (savingRef.current || !content) return false;
     savingRef.current = true; setSaving(true); setError(""); setErrorDetails([]); setNotice("");
     try {
-      const response = await fetch(`/api/admin/countries/${countryId}/page`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, expectedVersion: version, ...(action === "draft" || action === "publish" ? { content, seo, reviewConfirmed } : {}) }) });
+      const response = await fetch(`/api/admin/countries/${countryId}/page`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, expectedVersion: version, ...(action === "draft" || action === "publish" ? { content, seo, reviewConfirmed, checkedSamples } : {}) }) });
       const payload = await response.json().catch(() => null);
       if (response.status === 409 && payload?.error?.reviewRequired) { setReview({ flags: payload.error.flags ?? [], confirmed: false }); return false; }
       if (!response.ok) { setErrorDetails(Array.isArray(payload?.error?.fieldErrors) ? payload.error.fieldErrors : []); throw new Error(payload?.error?.message ?? "Unable to save the country page"); }
@@ -224,7 +246,18 @@ export default function CountryPageEditorClient() {
     } catch (cause) { const message = cause instanceof Error ? cause.message : "Unable to save the country page"; setError(message); notify("error", message); return false; }
     finally { savingRef.current = false; setSaving(false); }
   }
-  function requestPublish() { if (flags.length) setReview({ flags, confirmed: false }); else void send("publish"); }
+  function requestPublish() {
+    // The server checks this too; here it avoids confirming a review only to be refused afterwards.
+    const issues = content && country ? [...sampleIssues(content, country.name, checkedSamples), ...countryPublishIssues(content, seo, status === "published")] : [];
+    if (issues.length) { setNotice(""); setError("Complete these items before publishing. Your draft can still be saved."); setErrorDetails(issues); return; }
+    if (flags.length) setReview({ flags, confirmed: false }); else void send("publish");
+  }
+  /** Fills the editor only: nothing is saved, and the public page is unchanged, until Save Draft or Publish. */
+  async function fillRussiaTemplate() {
+    const template = country ? countryTemplatePage("russia", country.name) : null;
+    if (!template || !await confirm({ title: "Fill with the Russia Template?", message: "This replaces the text and images currently in the editor with sample content from the Russia page. The SEO fields are kept. Nothing is saved until you choose Save Draft or Publish.", confirmLabel: "Fill page", danger: true })) return;
+    setContentState(template.content); setCheckedSamples([]); setError(""); setNotice("Russia Template loaded as sample content. Replace or check each marked field before publishing.");
+  }
   async function openPreview() {
     const url = `/admin/dashboard/countries/${countryId}/edit-page?preview=1`;
     const needsSave = isDirty || status === "none";
@@ -246,6 +279,8 @@ export default function CountryPageEditorClient() {
   const statusLabel = status === "published" ? (hasUnpublishedChanges ? "Published · draft changes" : "Published") : status === "archived" ? "Archived" : status === "draft" ? "Draft" : "Not created";
   const statusTone = status === "published" ? "bg-emerald-100 text-emerald-800" : status === "archived" ? "bg-slate-200 text-slate-700" : "bg-amber-100 text-amber-800";
   const saveState = saving ? "Saving…" : isDirty ? (source === "saved" ? "Unsaved changes" : "Not saved as a CMS draft yet") : "All changes saved";
+  /** Sample texts of this component that can be checked together; Russia's own values are always checked one by one. */
+  const sectionText = openSamples.filter((sample) => sample.section === selected && sample.kind === "text");
   const selectedInfo = COUNTRY_PAGE_SECTIONS.find((section) => section.key === selected);
 
   return <div className="fixed inset-0 z-40 flex flex-col bg-slate-100 text-slate-900">
@@ -263,6 +298,7 @@ export default function CountryPageEditorClient() {
         {moreOpen && <><div className="fixed inset-0 z-[54]" onClick={() => setMoreOpen(false)} aria-hidden /><div role="menu" className="fixed right-2 top-14 z-[55] w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl sm:right-4">
           <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); void openPreview(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 md:hidden"><Eye size={15} />Preview Page</button>
           <Link role="menuitem" href={publicPath} target="_blank" onClick={() => setMoreOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"><ExternalLink size={15} />Open public page</Link>
+          {country.slug !== "mbbs-in-russia" && <button type="button" role="menuitem" disabled={saving} onClick={() => { setMoreOpen(false); void fillRussiaTemplate(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"><Copy size={15} />Fill with Russia Template</button>}
           {status === "published" && <button type="button" role="menuitem" disabled={saving} onClick={() => { setMoreOpen(false); void confirm({ title: `Unpublish ${country.name} page?`, message: `Visitors will see ${fallbackText} again. The content is kept as a draft.`, confirmLabel: "Unpublish", danger: true }).then((accepted) => { if (accepted) void send("unpublish"); }); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"><EyeOff size={15} />Unpublish</button>}
           {(status === "draft" || status === "published") && <button type="button" role="menuitem" disabled={saving} onClick={() => { setMoreOpen(false); void confirm({ title: `Archive ${country.name} page?`, message: `Visitors will see ${fallbackText}. The page content and its version history are kept and can be restored. The country record, its universities, country posts and media are not affected.`, confirmLabel: "Archive page", danger: true }).then((accepted) => { if (accepted) void send("archive"); }); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-rose-700 hover:bg-rose-50"><Trash2 size={15} />Archive page</button>}
           {status === "archived" && <button type="button" role="menuitem" disabled={saving} onClick={() => { setMoreOpen(false); void send("restore"); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"><Save size={15} />Restore as draft</button>}
@@ -273,12 +309,16 @@ export default function CountryPageEditorClient() {
     <div className="max-h-[30dvh] shrink-0 space-y-2 overflow-y-auto border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
       <p data-testid="page-source" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950">
         {source === "built-in" ? `Loaded from the existing ${country.name} page — its current content, unchanged. Nothing is saved until you choose Save Draft.`
+          : source === "template" && samples.length > 0 ? "New page started from the Russia Template. The marked fields are samples that show what to write."
           : source === "template" ? `New page on the shared country design. No content from other countries was copied — only the country name is filled in. Empty components are not shown to visitors.`
           : `Editing the saved CMS page.`}
         {" "}{status === "published" ? "Visitors see the published CMS page." : `Until this page is published, visitors see ${fallbackText}.`}
+        {!country.isActive && <b> This country is inactive: activate it in All Countries to publish this page.</b>}
       </p>
       {error && <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><div><p>{error}</p>{errorDetails.length > 0 && <ul data-testid="save-errors" className="mt-1 list-disc pl-5">{errorDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>}</div><button type="button" onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></div>}
       {notice && <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><p>{notice}</p><button type="button" onClick={() => setNotice("")} aria-label="Dismiss message"><X size={15} /></button></div>}
+      {openSamples.length > 0 && <p data-testid="sample-review" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"><b>{openSamples.length} {openSamples.length === 1 ? "field still holds" : "fields still hold"} sample content</b> from the Russia page. Use it as a guide: replace each marked field, or mark it as correct for {country.name}. The page cannot be published until then.</p>}
+      {status === "published" && missingCountrySeo(seo).length > 0 && <p data-testid="seo-warning" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"><b>This live page has no complete search preview.</b> You can still publish changes, but add a title and description under Search preview (SEO) when you can.</p>}
       {flags.length > 0 && <p data-testid="country-review" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"><b>{flags.length} {flags.length === 1 ? "item mentions" : "items mention"} another country</b> ({[...new Set(flags.map((flag) => flag.country))].join(", ")}). Check that they are correct for {country.name}; publishing asks you to confirm.</p>}
     </div>
 
@@ -288,11 +328,13 @@ export default function CountryPageEditorClient() {
         <ol className="space-y-1" aria-label="Page components">{COUNTRY_PAGE_SECTIONS.map((section, index) => {
           const visible = content[section.key].visible;
           const empty = !countrySectionHasContent(section.key, content);
+          const sampleCount = openSamples.filter((sample) => sample.section === section.key).length;
           return <li key={section.key} data-component={section.key} className={`flex items-center gap-1 rounded-lg border ${selected === section.key ? "border-emerald-300 bg-emerald-50/70" : "border-transparent hover:bg-slate-50"}`}>
             <button type="button" aria-pressed={selected === section.key} onClick={() => { setSelected(section.key); setMobileTab("edit"); canvasRef.current?.querySelector(`[data-country-section="${section.key}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-slate-100 text-[11px] font-bold text-slate-600">{index + 1}</span>
               <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${visible ? "text-slate-800" : "text-slate-400"}`}>{section.name}</span>
               {visible && empty && <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">Empty</span>}
+              {sampleCount > 0 && <span title="Sample fields to replace or check" className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">{sampleCount} sample{sampleCount === 1 ? "" : "s"}</span>}
             </button>
             <button type="button" onClick={() => setContent((current) => ({ ...current, [section.key]: { ...current[section.key], visible: !visible } }))} aria-label={`${visible ? "Hide" : "Show"} ${section.name}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">{visible ? <Eye size={15} /> : <EyeOff size={15} />}</button>
           </li>;
@@ -324,7 +366,11 @@ export default function CountryPageEditorClient() {
           </> : <>
             <div><p className="text-[11px] font-bold uppercase tracking-[.14em] text-emerald-700">{selectedInfo?.component}</p><h2 className="text-base font-bold">{selectedInfo?.name}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{selectedInfo?.description}</p></div>
             <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">Show on page<input type="checkbox" checked={content[selected].visible} onChange={(event) => setContent((current) => ({ ...current, [selected]: { ...current[selected], visible: event.target.checked } }))} className="h-4 w-4 accent-emerald-700" /></label>
+            {COUNTRY_SECTION_GUIDANCE[selected] && <p data-testid="section-guidance" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-950"><b>What to write:</b> {COUNTRY_SECTION_GUIDANCE[selected]}</p>}
+            {sectionText.length > 1 && <button type="button" onClick={() => setChecked(sectionText.map((sample) => sample.id), true)} className="w-full rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-50">I have read these {sectionText.length} sample texts: all are correct for {country.name}</button>}
+            <SampleContext.Provider value={{ countryName: country.name, samples: samples.filter((sample) => sample.section === selected), checked: checkedSamples, setChecked }}>
             <SectionSettings selected={selected} content={content} setContent={setContent} mediaFolder={`/countries/${country.slug}/`} countryName={country.name} />
+            </SampleContext.Provider>
           </>}
         </div>
       </aside>

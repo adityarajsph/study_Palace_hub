@@ -2,6 +2,8 @@
 
 import type { StaticImageData } from "next/image";
 import { useEffect, useState } from "react";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 import OptionalImage from "@/components/ui/OptionalImage";
 
 // ── Partner logos — mapped to existing files in /public/home/partner/ ─────
@@ -73,7 +75,10 @@ export default function PartnersMarquee({
       .catch(() => { /* keep the existing logo strip while the catalog is unavailable */ });
     return () => { cancelled = true; };
   }, [partners]);
-  const track = [...visiblePartners, ...visiblePartners];
+  // Universities of inactive countries are left out of the first paint too.
+  const hidden = useHiddenCatalogue();
+  const shownPartners = visiblePartners.filter((partner) => !isHiddenItem(hidden, { name: partner.name }));
+  const track = [...shownPartners, ...shownPartners];
   return (
     <>
       <style>{`

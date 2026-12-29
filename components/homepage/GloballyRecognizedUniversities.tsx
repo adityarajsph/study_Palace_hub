@@ -4,6 +4,8 @@ import type { StaticImageData } from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { imageSource } from "@/lib/image-source";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 import UnivCard from "./univCard"
 
 // ── Editable content (CMS) — plain data only ──────────────────────────────
@@ -191,7 +193,9 @@ export default function GloballyRecognizedUniversities({
 }: GloballyRecognizedUniversitiesProps = {}) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
-  const universities = useMemo(() => toCards(universityItems), [universityItems]);
+  // Universities of inactive countries are left out of the first paint too (the fetch below confirms the rest).
+  const hidden = useHiddenCatalogue();
+  const universities = useMemo(() => toCards(universityItems).filter((university) => !isHiddenItem(hidden, { name: university.name })), [universityItems, hidden]);
   // slug -> database name of active universities; null until loaded (or on outage).
   const [activeBySlug, setActiveBySlug] = useState<Map<string, string> | null>(null);
 

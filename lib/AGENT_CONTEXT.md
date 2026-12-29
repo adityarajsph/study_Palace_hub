@@ -89,6 +89,13 @@ The database client and CMS data layer live in `@/drizzle` and `lib/cms/`. The e
 - `cms/safe-image.ts` (pure, no Zod): `isSafeCountryImage` (moved verbatim from `cms/validation.ts`, which re-exports it, so its importers are unchanged).
 - `cms/homepage/props.ts` (pure, no Zod): `editableFromDefaults`, `propsFromData`, `EMPTY_RICH_DOCUMENT` (moved verbatim from `cms/homepage/content.ts`, which re-exports them). Public client renderers (`HomePageRenderer`, `SitePageRenderer`) import from here: importing `content.ts` runs `z.config()` and ships all of Zod (~110 KB) to every public page. Keep both modules Zod-free. Decision: `decisions.md` 2026-12-20.
 
+## Update 2026-12-29: country activation, templates, publish checks
+- `cms/hidden-catalogue.ts` (pure, client-safe): hashes inactive countries and their published universities and matches public cards or links against them (`isHiddenItem`, `visibleCountryNames`). `cms/records.ts` `getHiddenCatalogue` loads the list; it never throws (a failed read hides nothing).
+- `cms/country-templates.ts` (pure, client-safe): the Create Country starting points. `countryTemplatePage("russia", name)` returns a new, complete draft under the new country's name, with no images or SEO. Its descriptions and values are samples: `findSamples` recognises them while unchanged, `sampleIssues` blocks publishing until each is replaced or listed in `checkedSamples`. `COUNTRY_SECTION_GUIDANCE` is the editor's "What to write" text.
+- `cms/country-page-schema.ts`: `countryPublishIssues` lists what blocks publishing (missing SEO, `missingCountrySeo`, blocks only a page that is not live yet); `findOtherCountryMentions` also checks SEO text and always checks Russia, its cities and universities.
+- `cms/revalidate.ts` `revalidateCountryVisibility`: the public paths a country's status decides.
+  Permissions/Auth: the country routes check `cms.countries.write`; these modules check nothing themselves.
+
 <!-- graph:generated:start -->
 ## Generated dependency map
 

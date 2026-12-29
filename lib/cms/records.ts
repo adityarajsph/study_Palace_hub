@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/drizzle";
 import { countries, universities } from "@/drizzle/schema";
 import { databaseErrorSummary, publicDataFailure } from "@/lib/cms/public-data";
+import { hiddenCatalogue, NOTHING_HIDDEN, type HiddenCatalogue } from "@/lib/cms/hidden-catalogue";
 
 export const countrySlugAlias = (slug: string) =>
   slug === "russia" ? "mbbs-in-russia" : slug === "kyrgyzstan" ? "mbbs-in-kyrgyzstan" : slug;
@@ -49,6 +50,22 @@ export async function listPublicCountryCatalogue(): Promise<Array<{ id: string; 
     return rows.map((row) => ({ id: row.id, slug: row.slug, title: `MBBS in ${row.name}`, countryCode: row.countryCode, flag: row.flag, image: row.featuredImage }));
   } catch (error) {
     publicDataFailure("listPublicCountryCatalogue", error);
+  }
+}
+
+/**
+ * Inactive countries and their published universities, to filter public lists that are not read from the catalogue
+ * (lib/cms/hidden-catalogue.ts). Read by the site layout, so like its Navbar/Footer loaders it never throws.
+ */
+export async function getHiddenCatalogue(): Promise<HiddenCatalogue> {
+  try {
+    const rows = await getDb().select({ name: countries.name, slug: countries.slug, universityName: universities.name, universitySlug: universities.slug })
+      .from(countries).leftJoin(universities, and(eq(universities.countryId, countries.id), eq(universities.published, true)))
+      .where(eq(countries.isActive, false));
+    return hiddenCatalogue(rows, rows.flatMap((row) => row.universityName && row.universitySlug ? [{ name: row.universityName, slug: row.universitySlug }] : []));
+  } catch (error) {
+    console.error(`[public-data] getHiddenCatalogue failed: ${databaseErrorSummary(error)}`);
+    return NOTHING_HIDDEN;
   }
 }
 

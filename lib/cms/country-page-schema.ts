@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { isSafeCountryImage } from "@/lib/cms/validation";
 import { countryPageSeoExtraShape } from "@/lib/cms/country-page-seo";
+import { PLACEHOLDER_TEXT_PATTERN } from "@/lib/cms/content-accuracy";
 
 // This module also runs in the browser, where the CSP forbids eval: skip Zod's `Function("")` probe (and the CSP
 // violation report it causes) and use its non-compiled parser. Same validation results; Zod's global setting.
@@ -62,6 +63,8 @@ export const countryPageSaveSchema = z.object({
   seo: countryPageSeoSchema.optional(),
   /** Publishing content that mentions another country requires this explicit confirmation. */
   reviewConfirmed: z.boolean().optional(),
+  /** Russia Template samples the administrator marked as correct for this country (ids from country-templates.ts). */
+  checkedSamples: z.array(z.string().max(60)).max(200).optional(),
 }).strict().refine((value) => !["draft", "publish"].includes(value.action) || (value.content && value.seo), "Content and SEO are required to save or publish");
 
 /**
@@ -105,23 +108,81 @@ export function countrySectionHasContent(key: CountryPageSectionKey, content: Co
 export type CountryReviewFlag = { section: string; field: string; country: string; excerpt: string };
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Text that belongs to the Russia page (or its universities) without naming the country. */
+const RUSSIA_REFERENCE = /\b(?:Russian (?:medical|universit\w*|government|federation|embassy|visa|education|degree|ruble|cit(?:y|ies)|winter|climate|culture)|(?<!Belarusian )rubles?|RUB|Moscow|St\.? Petersburg|Saint Petersburg|Samara|Kazan|Novosibirsk|Siberia|Volga|Ural State|Tver|North Caucasus|Kabardino-Balkarian|Tatar|Bashkir)\b/i;
+/** Russia's figures in the Russia Template's fact cards (country-templates.ts): they name no place, so match them exactly. */
+const RUSSIA_FACTS = new Set(["14.38 crores", "Eastern Europe and North Asia", "6 hours and 38 minutes", "+2.5 hours IST", "351,500+ in 2022"]);
+/** Readable SEO values; addresses, images and switches are not text. */
+const SEO_TEXT_FIELDS = { title: "page title", description: "page description", keywords: "keywords", primaryKeyword: "primary keyword", ogTitle: "social title", ogDescription: "social description", tags: "tags" } as const;
+
 /**
  * Text that names another country (the page may have been written for, or copied from, another
- * destination). "India" is excluded because every page addresses Indian students.
+ * destination). "India" is excluded because every page addresses Indian students. Russia, its cities and its
+ * universities are always checked, even when Russia is inactive or has no record: it is the page others start from.
  */
-export function findOtherCountryMentions(content: CountryPageContent, ownName: string, countryNames: string[]): CountryReviewFlag[] {
+export function findOtherCountryMentions(content: CountryPageContent, ownName: string, countryNames: string[], seo?: CountryPageSeo): CountryReviewFlag[] {
+  const isRussia = /\brussia\b/i.test(ownName);
   const others = countryNames.filter((name) => name && name.toLowerCase() !== ownName.toLowerCase() && name.toLowerCase() !== "india");
+  if (!isRussia && !others.some((name) => name.toLowerCase() === "russia")) others.push("Russia");
   const patterns = others.map((name) => ({ name, pattern: new RegExp(`\\b${escapeRegExp(name)}\\b`, "i") }));
   const flags: CountryReviewFlag[] = [];
   const visit = (section: string, field: string, value: unknown) => {
     if (typeof value === "string") {
+      const add = (country: string, match: RegExpExecArray) => flags.push({ section, field, country, excerpt: value.slice(Math.max(0, match.index - 40), match.index + match[0].length + 40).replace(/\s+/g, " ").trim() });
+      let namesRussia = isRussia;
       for (const { name, pattern } of patterns) {
         const match = pattern.exec(value);
-        if (match) flags.push({ section, field, country: name, excerpt: value.slice(Math.max(0, match.index - 40), match.index + name.length + 40).replace(/\s+/g, " ").trim() });
+        if (match) { add(name, match); namesRussia ||= name.toLowerCase() === "russia"; }
       }
+      const reference = namesRussia ? null : RUSSIA_REFERENCE.exec(value) ?? (RUSSIA_FACTS.has(value.trim()) ? /.+/.exec(value) : null);
+      if (reference) add("Russia", reference);
     } else if (Array.isArray(value)) value.forEach((item, index) => visit(section, `${field} ${index + 1}`, item));
     else if (value && typeof value === "object") for (const [key, child] of Object.entries(value)) if (!["imageUrl", "mapImage", "visible"].includes(key)) visit(section, field ? `${field} › ${key}` : key, child);
   };
   for (const section of COUNTRY_PAGE_SECTIONS) visit(section.name, "", content[section.key]);
+  if (seo) for (const [key, label] of Object.entries(SEO_TEXT_FIELDS)) visit("Search preview", label, seo[key as keyof typeof SEO_TEXT_FIELDS]);
   return flags;
+}
+
+/** Unfilled template text: {name}, [Country Name] (but not a [link](/path)), or lorem ipsum. */
+const TEMPLATE_TOKEN = /\{\s*[a-z][\w ]{0,40}\}|\[(?:country|name|insert|add|your)\b[^\]]*\](?!\()/i;
+const hasPlaceholder = (value: unknown): boolean => typeof value === "string" ? TEMPLATE_TOKEN.test(value) || PLACEHOLDER_TEXT_PATTERN.test(value)
+  : Array.isArray(value) ? value.some(hasPlaceholder) : value !== null && typeof value === "object" ? Object.values(value).some(hasPlaceholder) : false;
+
+/** Search text a page needs before it first goes live. */
+export function missingCountrySeo(seo: CountryPageSeo): string[] {
+  return [
+    ...(seo.title.trim() ? [] : ["Search preview: add a page title."]),
+    ...(seo.description.trim() ? [] : ["Search preview: add a page description."]),
+  ];
+}
+
+/**
+ * What must be completed before a country page is published, as messages for the editor. Hidden components are not
+ * checked, and an empty component is allowed (visitors never see it), so only text that would look unfinished blocks.
+ * `alreadyPublished`: a live page may have been published before SEO was required, so it can still be updated without it
+ * (the editor shows missingCountrySeo as a warning instead).
+ */
+export function countryPublishIssues(content: CountryPageContent, seo: CountryPageSeo, alreadyPublished = false): string[] {
+  const issues: string[] = [];
+  const name = (key: CountryPageSectionKey) => COUNTRY_PAGE_SECTIONS.find((section) => section.key === key)!.name;
+  const blank = (value: string) => value.trim() === "";
+  const { hero, intro, why, eligibility, admission, about, faq } = content;
+  if (hero.visible && blank(hero.subtitle)) issues.push(`${name("hero")}: add a subtitle for this country.`);
+  if (intro.visible && !intro.paragraphs.some(filled)) issues.push(`${name("intro")}: add at least one paragraph, or hide the component.`);
+  if (why.visible) {
+    if (filled(why.heading) && ![why.points, why.exams, why.benefits, why.outro].some(filled)) issues.push(`${name("why")}: only the heading is filled in. Add reasons, or hide the component.`);
+    else if (filled(why.additionalLabel) && !why.benefits.some(filled)) issues.push(`${name("why")}: add benefits under “${why.additionalLabel.trim()}”, or clear that label.`);
+  }
+  for (const [key, visible, cards] of [["eligibility", eligibility.visible, eligibility.cards], ["admission", admission.visible, admission.steps]] as const) {
+    if (visible) cards.forEach((card, index) => { if (blank(card.description)) issues.push(`${name(key)}: “${card.title.trim() || `Item ${index + 1}`}” has no description. Add one, or remove it.`); });
+  }
+  if (about.visible) about.facts.forEach((fact, index) => { if (blank(fact.value)) issues.push(`${name("about")}: “${fact.label.trim() || `Fact ${index + 1}`}” has no value. Add one, or remove it.`); });
+  if (faq.visible) faq.items.forEach((item) => { if (!blank(item.question) && blank(item.answer)) issues.push(`${name("faq")}: “${item.question.trim()}” has no answer. Add one, or remove it.`); });
+  for (const section of COUNTRY_PAGE_SECTIONS) {
+    if (content[section.key].visible && hasPlaceholder(content[section.key])) issues.push(`${section.name}: replace the leftover template text ({…}, […] or lorem ipsum).`);
+  }
+  if (!alreadyPublished) issues.push(...missingCountrySeo(seo));
+  if (hasPlaceholder(Object.keys(SEO_TEXT_FIELDS).map((key) => seo[key as keyof typeof SEO_TEXT_FIELDS]))) issues.push("Search preview: replace the leftover template text ({…}, […] or lorem ipsum).");
+  return issues;
 }

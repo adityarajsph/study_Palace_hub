@@ -2,23 +2,57 @@ import { and, eq, gt, gte, lt, lte, ne, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/drizzle";
-import { cmsContent, countries, universities } from "@/drizzle/schema";
-import { apiError, authorizeAdmin } from "@/lib/cms/auth";
-import { countryRecordSchema } from "@/lib/cms/validation";
+import { cmsAuditLogs, cmsContent, countries, universities } from "@/drizzle/schema";
+import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
+import { countryRecordSchema, countryStatusSchema } from "@/lib/cms/validation";
+import { revalidateCountryVisibility } from "@/lib/cms/revalidate";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
 import { RootSlugConflictError, claimRootSlug, recordRootSlugChange } from "@/lib/cms/root-slugs/registry";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const auditValues = (row: typeof countries.$inferSelect) => ({ name: row.name, slug: row.slug, isActive: row.isActive, sortOrder: row.sortOrder });
+
+/**
+ * `{ isActive }` only: switches the country's public visibility. Nothing else is written (no reordering, content, SEO,
+ * universities or posts), so activating again restores exactly what visitors saw before.
+ */
+async function setCountryStatus(id: string, isActive: boolean) {
+  const admin = await verifyAdmin();
+  if (!admin) return apiError("Unauthorized", 401);
+  try {
+    const data = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
+      const [current] = await tx.select().from(countries).where(eq(countries.id, id)).limit(1);
+      if (!current || current.isActive === isActive) return current ?? null;
+      const [updated] = await tx.update(countries).set({ isActive, updatedAt: new Date() }).where(eq(countries.id, id)).returning();
+      await tx.insert(cmsAuditLogs).values({
+        adminId: admin.id, entityType: "country", entityId: id, action: isActive ? "country.activated" : "country.deactivated",
+        oldValues: auditValues(current), newValues: auditValues(updated),
+      });
+      return updated;
+    });
+    if (!data) return apiError("Country not found", 404);
+    revalidateCountryVisibility();
+    return NextResponse.json({ data });
+  } catch {
+    return apiError("Unable to change the country status", 500);
+  }
+}
 
 export async function PATCH(request: Request, context: Context) {
   const denied = await authorizeAdmin(request, { mutating: true, permission: "cms.countries.write" });
   if (denied) return denied;
   const { id } = await context.params;
   if (!UUID.test(id)) return apiError("Country not found", 404);
-  const parsed = countryRecordSchema.safeParse(await request.json().catch(() => null));
+  const body: unknown = await request.json().catch(() => null);
+  const statusOnly = countryStatusSchema.safeParse(body);
+  if (statusOnly.success) return setCountryStatus(id, statusOnly.data.isActive);
+  const parsed = countryRecordSchema.safeParse(body);
   if (!parsed.success) return apiError("Invalid country", 400, { issues: parsed.error.issues });
+  const admin = await verifyAdmin();
+  if (!admin) return apiError("Unauthorized", 401);
   try {
     const row = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
@@ -62,6 +96,12 @@ export async function PATCH(request: Request, context: Context) {
       }).where(eq(countries.id, id)).returning();
       // A changed slug keeps the previous root address working (permanent redirect /old → /new).
       if (current.slug !== updated.slug) await recordRootSlugChange(tx, current.slug, updated.slug, null);
+      // Audit row (who changed / activated / deactivated which country), written in the same transaction.
+      await tx.insert(cmsAuditLogs).values({
+        adminId: admin.id, entityType: "country", entityId: id,
+        action: current.isActive === updated.isActive ? "country.updated" : updated.isActive ? "country.activated" : "country.deactivated",
+        oldValues: auditValues(current), newValues: auditValues(updated),
+      });
       return { ...updated, previousSlug: current.slug };
     });
     if (!row) return apiError("Country not found", 404);
@@ -84,6 +124,8 @@ export async function DELETE(request: Request, context: Context) {
   if (denied) return denied;
   const { id } = await context.params;
   if (!UUID.test(id)) return apiError("Country not found", 404);
+  const admin = await verifyAdmin();
+  if (!admin) return apiError("Unauthorized", 401);
   try {
     const result = await getDb().transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('countries_order'), 1)`);
@@ -95,6 +137,7 @@ export async function DELETE(request: Request, context: Context) {
         .where(and(eq(cmsContent.type, "countries"), eq(cmsContent.slug, country.slug)));
       if ((pageCount?.count ?? 0) > 0) return { hasPage: true as const };
       await tx.delete(countries).where(eq(countries.id, id));
+      await tx.insert(cmsAuditLogs).values({ adminId: admin.id, action: "country.deleted", entityType: "country", entityId: id, oldValues: auditValues(country) });
       await tx.update(countries).set({ sortOrder: sql`${countries.sortOrder} - 1` }).where(gt(countries.sortOrder, country.sortOrder));
       return { deleted: true as const };
     });

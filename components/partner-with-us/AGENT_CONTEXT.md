@@ -162,6 +162,7 @@ Route composition (`app/(site)/about-us/partner-with-us/page.tsx`, page backgrou
   - `FILTERS` — `{ russia, "MBBS In Russia" }`, `{ georgia, "MBBS In Georgia" }`, `{ kyrgyzstan, "MBBS In Kyrgyzstan" }`.
   - No exported types.
 - **Data flow:** static array → filter by `active` → desktop grid `.map` and mobile grid `.map`.
+- **Inactive countries (2026-12-29):** tabs and cards of an inactive country, and its universities on any tab, are left out while rendering (`useHiddenCatalogue` + `isHiddenItem`, as on the homepage strips). Saved CMS content is not changed; editors and previews still show everything. The first remaining tab shows all remaining cards.
 - **Dependencies:** `@/components/homepage/univCard` (default `UnivCard`) — **imported but never rendered**; `react` (`useState`), `next/image`, `@/components/ui/Button`.
 - **Consumers:** `app/(site)/about-us/partner-with-us/page.tsx` (line 12 / rendered at line 49).
 - **Notes:**

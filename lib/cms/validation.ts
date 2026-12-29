@@ -263,6 +263,15 @@ export const countryRecordSchema = z.object({
   seoDescription: optionalCmsText(5_000),
 }).strict();
 
+/**
+ * POST /api/admin/countries. With `template` (Create Country) the country is always created inactive and last in the
+ * order; without it, isActive and sortOrder apply as before.
+ */
+export const countryCreateSchema = countryRecordSchema.extend({ template: z.enum(["blank", "russia"]).optional() }).strict();
+
+/** PATCH /api/admin/countries/[id] body that only activates or deactivates the country. */
+export const countryStatusSchema = z.object({ isActive: z.boolean() }).strict();
+
 export const universityRecordSchema = z.object({
   name: z.string().trim().min(1).max(200),
   slug: slugSchema,

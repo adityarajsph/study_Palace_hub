@@ -1,6 +1,8 @@
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import { getPublishedFooterProps, getPublishedNavbarProps } from "@/lib/cms/homepage/page";
+import { getHiddenCatalogue } from "@/lib/cms/records";
+import HiddenCatalogueProvider from "@/components/ui/HiddenCatalogueProvider";
 import LeadSourceTracker from "@/components/leads/LeadSourceTracker";
 import ServerScript from "@/components/seo/ServerScript";
 
@@ -27,9 +29,9 @@ const NAV_TAP_RECORDER = `document.addEventListener("click",function(e){var r=do
  * and footer are always the fallback. Each is rendered exactly once here.
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [navbar, footer] = await Promise.all([getPublishedNavbarProps(), getPublishedFooterProps()]);
+  const [navbar, footer, hidden] = await Promise.all([getPublishedNavbarProps(), getPublishedFooterProps(), getHiddenCatalogue()]);
   return (
-    <>
+    <HiddenCatalogueProvider hidden={hidden}>
       <Navbar {...(navbar ?? {})} />
       {/* Until the Navbar is hydrated its menu button has no handler, so a tap on a phone was lost while the
           page was still loading. This records such a tap (mouse, touch or keyboard Enter/Space all produce a
@@ -40,6 +42,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer {...(footer ?? {})} />
       {/* Remembers which call-to-action led a visitor to an enquiry form (renders nothing). */}
       <LeadSourceTracker />
-    </>
+    </HiddenCatalogueProvider>
   );
 }

@@ -4,10 +4,12 @@ import { useState, useEffect, useRef, MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { GraduationCap, Stethoscope, ChevronRight, Search, X, Globe } from "lucide-react";
+import { GraduationCap, Stethoscope, ChevronRight, Search, X, Globe, Plane } from "lucide-react";
 import { MenuDropdown, BaseDropdownProps } from "./NavDropdown";
 import { NAVBAR_LOGIN_HREF, resolveNavbarContent, type NavbarContent, type NavbarProps } from "./navbarContent";
 import { Button } from "@/components/ui/Button";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 
 const BASE_FLAG_URL = "https://flagcdn.com/w320";
 /** Student Login (Login menu) goes to the external student CRM — exact URL as supplied by the owner. */
@@ -97,15 +99,77 @@ function usePublishedCountries(): { items: CountryItem[]; available: boolean } {
   return { items, available };
 }
 
+/** The built-in list (shown until the catalogue loads, or during an outage) without inactive countries. */
+function useBuiltInCountries(): CountryItem[] {
+  const hidden = useHiddenCatalogue();
+  return COUNTRIES_DATA.filter((country) => !isHiddenItem(hidden, { name: country.name }));
+}
+
+type CountryCategory = "study" | "mbbs";
+
+/** Study Abroad / MBBS Abroad switch, shared by the desktop mega-menu and the mobile drawer. */
+function CategoryButton({ icon: Icon, label, active, onClick }: { icon: typeof Globe; label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className="relative flex h-11 w-full min-w-0 shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-[11px] px-[11px] text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      style={{ background:"rgba(255,255,255,0.07)", boxShadow:"inset 0 0 0 1px rgba(255,255,255,0.12)" }}
+    >
+      <span aria-hidden style={{ position:"absolute", inset:0, pointerEvents:"none", backgroundImage:"linear-gradient(147.53deg,#00923F 12.704%,#3163FF 87.17%)", opacity: active ? 1 : 0, transition:"opacity .2s ease" }} />
+      <span className="relative flex size-7 shrink-0 items-center justify-center rounded-md" style={{ background:"rgba(255,255,255,0.18)" }}>
+        <Icon size={15} strokeWidth={1.8} />
+      </span>
+      <span className="relative min-w-0 truncate text-[13px] font-medium">{label}</span>
+    </button>
+  );
+}
+
+/** Shown instead of the country list while Study Abroad is selected (desktop mega-menu and mobile drawer). */
+function StudyAbroadComingSoon({ label }: { label: string }) {
+  return (
+    <div className="nb-soon flex min-w-0 flex-1 flex-col items-center justify-center rounded-xl px-5 py-7 text-center"
+      style={{
+        border:"1px solid rgba(186,203,255,0.14)",
+        background:"radial-gradient(circle at 12% 0%,rgba(0,146,63,0.30),transparent 55%),radial-gradient(circle at 92% 100%,rgba(49,99,255,0.34),transparent 60%),rgba(255,255,255,0.03)",
+      }}
+    >
+      {/* Graduation cap on a globe, with a flight path across it */}
+      <div aria-hidden className="relative mb-4 h-[104px] w-[176px] text-white">
+        <svg viewBox="0 0 176 104" fill="none" className="absolute inset-0 size-full">
+          <path d="M12 84C38 22 104 2 154 26" stroke="rgba(186,203,255,0.55)" strokeWidth="1.5" strokeDasharray="4 5" strokeLinecap="round" />
+          <circle cx="12" cy="84" r="4" fill="#00923F" stroke="white" strokeWidth="1.5" />
+        </svg>
+        <Globe size={92} strokeWidth={0.7} className="absolute left-[42px] top-[10px] opacity-25" />
+        <span className="absolute left-[60px] top-[28px] flex size-14 items-center justify-center rounded-2xl"
+          style={{ backgroundImage:"linear-gradient(147.53deg,#00923F 12.704%,#3163FF 87.17%)", boxShadow:"0 10px 26px -6px rgba(49,99,255,0.6)" }}>
+          <GraduationCap size={30} strokeWidth={1.6} />
+        </span>
+        <Plane size={20} strokeWidth={1.6} fill="currentColor" className="absolute left-[150px] top-[18px] rotate-[70deg]" />
+      </div>
+
+      <span className="mb-3 rounded-full px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#bacbff]"
+        style={{ border:"1px solid rgba(186,203,255,0.28)", background:"rgba(186,203,255,0.08)" }}>
+        Coming Soon
+      </span>
+      <h2 className="text-[24px] font-bold leading-tight text-white">{label}</h2>
+      <p className="mt-1.5 text-[15px] font-semibold leading-snug text-[#bacbff]">Something Exciting Is Coming Soon!</p>
+      <p className="mt-2.5 max-w-[380px] text-[13px] leading-relaxed text-white/70">
+        We&rsquo;re working on bringing you new international study opportunities, universities and destinations. Stay tuned!
+      </p>
+    </div>
+  );
+}
+
 function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, content }: BaseDropdownProps & { extra: CountryItem[]; databaseAvailable: boolean; content: NavbarContent }) {
   
+  const [category,       setCategory]       = useState<CountryCategory>("mbbs");
   const [searchQuery,    setSearchQuery]    = useState<string>("");
   const [searchFocused,  setSearchFocused]  = useState<boolean>(false);
   const [hoveredCountry, setHoveredCountry] = useState<CountryItem | null>(null);
   const searchWrapRef                       = useRef<HTMLDivElement | null>(null);
   const clearTimer                          = useRef<NodeJS.Timeout | null>(null);
 
-  const allCountries = databaseAvailable ? extra : COUNTRIES_DATA;
+  const builtInCountries = useBuiltInCountries();
+  const allCountries = databaseAvailable ? extra : builtInCountries;
   const filtered = searchQuery.trim()
     ? allCountries.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : allCountries;
@@ -170,28 +234,19 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
         pointerEvents:        "auto",
       }}
     >
-      <div style={{ display:"flex", gap:12, alignItems:"stretch" }}>
+      {/* 364px = search + country list, so switching category does not resize the panel */}
+      <div style={{ display:"flex", gap:12, alignItems:"stretch", minHeight:364 }}>
 
         <div style={{ display:"flex", flexDirection:"column", gap:8, width:185, flexShrink:0 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:10, height:44, padding:"0 11px", borderRadius:11, background:"rgba(255,255,255,0.07)", border:"1px solid rgba(255,255,255,0.12)", cursor:"pointer", position:"relative", overflow:"hidden" }}>
-            <span style={{ width:28, height:28, borderRadius:6, background:"rgba(255,255,255,0.15)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"white" }}>
-              <GraduationCap size={15} strokeWidth={1.8} />
-            </span>
-            <span style={{ fontSize:13, fontWeight:500, color:"white", whiteSpace:"nowrap" }}>{content.countriesStudyLabel}</span>
-          </div>
-
-          <div style={{ display:"flex", alignItems:"center", gap:10, height:44, padding:"0 11px", borderRadius:11, backgroundImage:"linear-gradient(147.53deg,#00923F 12.704%,#3163FF 87.17%)", cursor:"pointer" }}>
-            <span style={{ width:28, height:28, borderRadius:6, background:"rgba(255,255,255,0.2)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"white" }}>
-              <Stethoscope size={15} strokeWidth={1.8} />
-            </span>
-            <span style={{ fontSize:13, fontWeight:500, color:"white", whiteSpace:"nowrap" }}>{content.countriesMbbsLabel}</span>
-          </div>
+          <CategoryButton icon={GraduationCap} label={content.countriesStudyLabel} active={category === "study"} onClick={() => setCategory("study")} />
+          <CategoryButton icon={Stethoscope} label={content.countriesMbbsLabel} active={category === "mbbs"} onClick={() => setCategory("mbbs")} />
 
           <div style={{ flex:1, borderRadius:"10px 10px 0 0", overflow:"hidden", background:"#bacbff", minHeight:160 }}>
             <Image src={content.countriesImage} alt={content.countriesImageAlt} width={185} height={220} style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }} />
           </div>
         </div>
 
+        {category === "study" ? <StudyAbroadComingSoon label={content.countriesStudyLabel} /> : <>
         <div style={{ display:"flex", flexDirection:"column", gap:8, width:235, flexShrink:0 }}>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
             <div
@@ -328,6 +383,7 @@ function CountriesPanel({ onClose, onEnter, onLeave, extra, databaseAvailable, c
             </div>
           )}
         </div>
+        </>}
       </div>
     </div>
   );
@@ -354,7 +410,7 @@ const menuLinks = (items: NavbarContent["aboutItems"]) => items.filter((item) =>
 
 // Same destinations the desktop dropdowns use, flattened for the mobile drawer. The first entry of
 // Collections, Gallery and Countries is that menu's overview page.
-function mobileSubmenusFor(content: NavbarContent): Record<string, { label: string; href: string }[]> {
+function mobileSubmenusFor(content: NavbarContent, builtInCountries: CountryItem[]): Record<string, { label: string; href: string }[]> {
   return {
     about:       menuLinks(content.aboutItems),
     collections: [
@@ -367,7 +423,7 @@ function mobileSubmenusFor(content: NavbarContent): Record<string, { label: stri
     ],
     countries: [
       { label: content.countriesOverviewLabel, href: menuHref(content, "countries", "/countries") },
-      ...COUNTRIES_DATA.map(c => ({ label: c.name, href: `/countries/${slugify(c.name)}` })),
+      ...builtInCountries.map(c => ({ label: c.name, href: `/countries/${slugify(c.name)}` })),
     ],
   };
 }
@@ -461,11 +517,12 @@ function MobileCountryItem({ label, href, expanded, onToggle, onNavigate, pathna
 export default function Navbar(props: NavbarProps = {}) {
   const content = resolveNavbarContent(props);
   const NAV_LINKS = navLinks(content);
-  const MOBILE_SUBMENUS = mobileSubmenusFor(content);
+  const MOBILE_SUBMENUS = mobileSubmenusFor(content, useBuiltInCountries());
   const [mobileOpen,     setMobileOpen]     = useState<boolean>(false);
   const [mobileSection,  setMobileSection]  = useState<string | null>(null);
   const [countryQuery,   setCountryQuery]   = useState<string>("");
   const [mobileCountry,  setMobileCountry]  = useState<string | null>(null);
+  const [mobileCategory, setMobileCategory] = useState<CountryCategory>("mbbs");
   const [scrolled,       setScrolled]       = useState<boolean>(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const navRef                              = useRef<HTMLElement | null>(null);
@@ -508,6 +565,7 @@ export default function Navbar(props: NavbarProps = {}) {
       setMobileOpen(true);
       setMobileSection(sectionForPath);
       setMobileCountry(null);
+      setMobileCategory("mbbs");
     }
   };
 
@@ -671,6 +729,8 @@ export default function Navbar(props: NavbarProps = {}) {
           to   { opacity:1; transform:translateY(0); }
         }
         .nb-submenu { animation:nbSubmenuIn 0.18s ease forwards; }
+        .nb-soon { animation:nbSubmenuIn 0.32s ease both; }
+        @media (prefers-reduced-motion: reduce) { .nb-soon { animation:none; } }
         .nb-submenu-scroll {
           max-height: 264px;
           overflow-y: auto;
@@ -902,6 +962,17 @@ export default function Navbar(props: NavbarProps = {}) {
 
                       {submenu && sectionOpen && (
                         <>
+                          {isCountries && (
+                            <div className="grid grid-cols-1 gap-2 pb-2 min-[375px]:grid-cols-2">
+                              <CategoryButton icon={GraduationCap} label={content.countriesStudyLabel} active={mobileCategory === "study"} onClick={() => setMobileCategory("study")} />
+                              <CategoryButton icon={Stethoscope} label={content.countriesMbbsLabel} active={mobileCategory === "mbbs"} onClick={() => setMobileCategory("mbbs")} />
+                            </div>
+                          )}
+                          {isCountries && mobileCategory === "study" ? (
+                            <div id={`mobile-section-${dropKey}`} className="mb-3 flex">
+                              <StudyAbroadComingSoon label={content.countriesStudyLabel} />
+                            </div>
+                          ) : <>
                           {dropKey === "countries" && (
                             <div className="pb-2">
                               <div className="flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/7 px-3 transition-colors focus-within:border-brand-sky/50 focus-within:bg-white/10">
@@ -976,6 +1047,7 @@ export default function Navbar(props: NavbarProps = {}) {
                               </li>
                             )}
                           </ul>
+                          </>}
                         </>
                       )}
                     </li>

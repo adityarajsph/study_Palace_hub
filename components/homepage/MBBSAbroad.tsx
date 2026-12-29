@@ -4,6 +4,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { imageSource } from '@/lib/image-source';
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 
 // Editable content (CMS). Without `cards` the country cards come from /api/content/countries
 // (with the built-in fallbackCountries below while loading / on outage), exactly as before.
@@ -231,9 +233,11 @@ export default function MBBSAbroad({
   // Featured image of each active country, by name (the catalogue is read on the server for public pages).
   const featuredImageByName = new Map<string, string>();
   for (const country of initialCatalogue ?? []) if (country.image) featuredImageByName.set(country.title.trim().toLowerCase(), country.image);
-  const countries = Array.isArray(cards)
+  // Saved and built-in cards of inactive countries are not shown (the saved cards themselves are not changed).
+  const hidden = useHiddenCatalogue();
+  const countries = (Array.isArray(cards)
     ? cards.map((card, i) => countryFromCard(card, i, featuredImageByName.get((card.name ?? "").trim().toLowerCase())))
-    : catalogueCountries;
+    : catalogueCountries).filter((country) => !isHiddenItem(hidden, country));
 
   useEffect(() => {
     if (!usesCatalogue) return;

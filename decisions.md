@@ -1,5 +1,15 @@
 # Decisions Log
 
+## D-COUNTRY-STATUS-TEMPLATE | 2026-12-29 | Country activation, Create Country templates, publish checks
+
+- **Status:** `countries.is_active` stays the only visibility switch. `PATCH { isActive }` changes nothing else (no move to first place, unlike a full-record save that activates), so reactivating restores the previous state.
+- **Catalogue API caching:** `/api/content/countries`, `/api/content/universities` and the per-country list are `no-store`. `revalidatePath` cannot clear their former CDN/browser copies, which kept a deactivated country listed for up to 6 minutes.
+- **Lists outside the catalogue:** (Navbar and Footer built-in lists, destination cards, partner strips) filtered while rendering through one context set by the public layout. Saved CMS cards are never changed. The list is sent as hashes, because an inactive country may be an unannounced draft. If it cannot be read, nothing is filtered.
+- **Russia Template:** a fixed, complete copy in code, not a copy of the live page, so the two never affect each other. It is a worked example for administrators (owner clarification, 2026-12-29): headings, card titles, steps and fact labels are ready to use; descriptions and values are samples. `findSamples` recognises a sample by its unchanged text (any country name), the editor marks it, and publishing is refused until it is replaced or marked as correct for the country. Marks (`checkedSamples`) live in the existing version snapshot, so there is no new table. SEO and images start empty. Superseded: publishing the untouched template after one confirmation.
+- **Publishing:** unfinished template items and missing SEO title/description block (400 with a list). A page that is already live is not blocked for missing SEO, only warned in the editor, because it may have been published before this rule (the Russia page has none); text that mentions Russia or another country needs confirmation, because such mentions can be legitimate.
+- **Alternatives considered:** copying the live Russia page (rejected: carries facts and couples the pages); a status column or table (rejected: duplicates `is_active`).
+- Status: Active (not deployed).
+
 ## D-URL-FINAL-CLEANUP | 2026-12-20 | Final URL/SEO cleanup: canonical internal links, listing canonicals
 
 - **CMS links:** redirecting internal links in live CMS content now point at the canonical root URL (homepage, Web Stories and Blog `mbbs-abroad-hero` cards -> `/samara-|ural-|tver-state-medical-university`; Russia country page `why` -> `/mbbs-in-russia`); two published blogs' `http://(www.)studypalacehub.com` link marks -> `https://studypalacehub.com/`. Each change is a new page/blog version plus a `cms_audit_logs` row (`admin_id` null, reason `URL cleanup: ...`); historical versions are unchanged. Destinations were the published records, verified 200 at the root before writing.

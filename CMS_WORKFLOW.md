@@ -34,6 +34,9 @@ Generated 2026-11-18, traced from code. Flow convention:
 ### 5. Countries / Country landing pages
 `records/CountryPageEditorClient.tsx` under `records/UniversityWorkspaceShell.tsx` (`/admin/dashboard/countries`) → `lib/cms/country-page-schema.ts` → `app/api/admin/countries/[id]/page/route.ts` (page) + `app/api/admin/countries/*` (records) → `lib/cms/country-pages.ts`, `lib/cms/records.ts` → `countries` + `cms_pages`(`country-<id>`) + versions/sections/seo → `revalidatePublicPage("countries", slug)` → `app/(site)/countries/[slug]/page.tsx` (legacy fallback).
 Record operations: publish/hide, reorder ("top"), deactivate. **Country records have no delete.**
+Create Country (All Countries screen): Blank or Russia Template (`lib/cms/country-templates.ts`), always inactive; the page opens in the editor as a draft. Template descriptions and values are marked as samples; each must be replaced or marked as correct for the country before publishing (`sampleIssues`).
+Activate/Deactivate changes only `countries.is_active`; universities, posts and pages follow it at read time. Lists that are not read from the catalogue (Navbar built-in list, Footer country links, destination cards) are filtered by `lib/cms/hidden-catalogue.ts`.
+Publishing a country page is refused while template items, required text or the SEO title/description are missing (`countryPublishIssues`; a page that is already live is only warned about missing SEO); other-country and leftover Russia text needs confirmation.
 Page operations: draft/preview/publish/unpublish/archive.
 
 ### 6. Country Posts (legacy posts workspace)

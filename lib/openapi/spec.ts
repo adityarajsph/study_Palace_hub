@@ -15,7 +15,7 @@
  *   database); everywhere else the UI is GET-only. Fail-closed.
  */
 import { z } from "zod";
-import { loginSchema, countryRecordSchema, universityRecordSchema, entrySchema, universityPageSaveSchema, cmsPostSchema, componentTemplateSaveSchema } from "@/lib/cms/validation";
+import { loginSchema, countryRecordSchema, countryCreateSchema, universityRecordSchema, entrySchema, universityPageSaveSchema, cmsPostSchema, componentTemplateSaveSchema } from "@/lib/cms/validation";
 import { countryPageSaveSchema } from "@/lib/cms/country-page-schema";
 import { articleSchema } from "@/lib/cms/blogs/validation";
 import { leadSubmissionSchema } from "@/lib/leads/schema";
@@ -68,6 +68,7 @@ export function apiDocsState(): ApiDocsState {
 const ZOD_COMPONENTS: ReadonlyArray<readonly [string, z.ZodType]> = [
   ["LoginRequest", loginSchema],
   ["CountryRecord", countryRecordSchema],
+  ["CountryCreate", countryCreateSchema],
   ["UniversityRecord", universityRecordSchema],
   ["ContentEntry", entrySchema],
   ["UniversityPageSave", universityPageSaveSchema],

@@ -13,6 +13,8 @@
 import { useState } from "react";
 import OptionalImage from "@/components/ui/OptionalImage";
 import { Button } from "@/components/ui/Button";
+import { useHiddenCatalogue } from "@/components/ui/HiddenCatalogueProvider";
+import { isHiddenItem } from "@/lib/cms/hidden-catalogue";
 
 // ── University data ───────────────────────────────────────────────────────────
 /**
@@ -113,8 +115,12 @@ export default function ExclusiveUniversities({
   heading = DEFAULT_CONTENT.heading,
   description = DEFAULT_CONTENT.description,
   universities = DEFAULT_CONTENT.universities,
-  filters = DEFAULT_CONTENT.filters,
+  filters: allFilters = DEFAULT_CONTENT.filters,
 }: ExclusiveUniversitiesProps = {}) {
+  // Inactive countries: their tab, the cards on that tab, and their universities on any tab are left out.
+  const hidden = useHiddenCatalogue();
+  const hiddenTabs = allFilters.filter((f) => isHiddenItem(hidden, { name: f.key }) || isHiddenItem(hidden, { name: f.label }));
+  const filters = allFilters.filter((f) => !hiddenTabs.includes(f));
   const firstKey = filters[0]?.key ?? "";
   const [active, setActive] = useState(firstKey);
 
@@ -129,7 +135,7 @@ export default function ExclusiveUniversities({
       footerBg: u.footerBg || original?.footerBg,
       mobileBg: u.mobileBg || original?.mobileBg,
     };
-  });
+  }).filter((u) => !isHiddenItem(hidden, { name: u.name }) && !hiddenTabs.some((f) => f.key === u.filter));
 
   // show all when the first tab ("russia") is selected (all 6), otherwise filter
   const visible = active === firstKey

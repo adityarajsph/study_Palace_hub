@@ -80,7 +80,7 @@ export const ENDPOINTS: EndpointOp[] = [
       [200, "{ data: [...] } — active countries with nested university names, or published universities"],
       R404, R503,
     ],
-    note: "Cache-Control: public, s-maxage=60, stale-while-revalidate=300.",
+    note: "Cache-Control: no-store (activating or deactivating a country shows immediately).",
   },
   {
     m: "GET", path: "/api/content/countries/{slug}/universities", tag: "Public Content", summary: "Published universities (id, name, slug) of one active country.",
@@ -244,9 +244,9 @@ export const ENDPOINTS: EndpointOp[] = [
   {
     m: "POST", path: "/api/admin/countries", tag: "Countries", summary: "Create a country (inserted at the requested sort position).",
     auth: "session", permission: "cms.countries.write",
-    body: { contentType: "application/json", component: "CountryRecord", example: { name: "Russia", slug: "russia", countryCode: "RU", isActive: true, sortOrder: 1, shortDescription: "Study MBBS at top Russian universities." } },
+    body: { contentType: "application/json", component: "CountryCreate", example: { name: "Russia", slug: "russia", countryCode: "RU", isActive: true, sortOrder: 1, shortDescription: "Study MBBS at top Russian universities." } },
     responses: std([201, "{ data: Country } created"], "cms.countries.write", [R400, R409, [500, "Unable to create country"]]),
-    note: "Images (flag/featuredImage) must exist in the Media Library; ordering runs under the countries_order advisory lock.",
+    note: "Images (flag/featuredImage) must exist in the Media Library; ordering runs under the countries_order advisory lock. Optional template (blank | russia): the country is created inactive and last in the order; russia also saves a draft country page (version 1) in the same transaction.",
   },
   {
     m: "PATCH", path: "/api/admin/countries/{id}", tag: "Countries", summary: "Fully update a country record (full replace) and reorder siblings when sortOrder changes.",
@@ -254,7 +254,7 @@ export const ENDPOINTS: EndpointOp[] = [
     pathParams: [P("id", "Country id", UUID)],
     body: { contentType: "application/json", component: "CountryRecord", example: { name: "Russia", slug: "mbbs-in-russia", countryCode: "RU", isActive: true, sortOrder: 2 } },
     responses: std([200, "{ data: Country } updated"], "cms.countries.write", [R400, R404, R409, [500, "Unable to update country"]]),
-    note: "Revalidates /countries and /countries/{slug} (plus legacy slug aliases).",
+    note: "A body of exactly { isActive } only activates or deactivates the country (order and all other fields are kept) and revalidates the public country, university, country-post and sitemap paths. A full body revalidates /countries and /countries/{slug} (plus legacy slug aliases).",
   },
   {
     m: "DELETE", path: "/api/admin/countries/{id}", tag: "Countries", summary: "Delete a country — blocked while universities or a composed CMS country page still reference it.",
@@ -274,7 +274,7 @@ export const ENDPOINTS: EndpointOp[] = [
     pathParams: [P("id", "Country id", UUID)],
     body: { contentType: "application/json", component: "CountryPageSave" },
     responses: std([200, "{ data: { status: draft|published|archived, version } }"], "cms.countries.write", [R400, R404, R409, [413, "Body exceeds 1,000,000 bytes"], [500, "Unable to save country page"]]),
-    note: "action: draft | publish | unpublish | archive | restore. Publish requires an active country and reviewConfirmed when content names another country.",
+    note: "action: draft | publish | unpublish | archive | restore. Publish requires an active country and reviewConfirmed when content or SEO names another country; unresolved Russia Template samples (not replaced and not listed in checkedSamples), unfinished template items and, for a page that is not live yet, a missing SEO title or description return 400 with fieldErrors.",
   },
   {
     m: "POST", path: "/api/admin/countries/{id}/top", tag: "Countries", summary: "Move a country to the top of the ordering (sortOrder 1).",

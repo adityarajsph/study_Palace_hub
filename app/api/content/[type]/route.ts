@@ -7,7 +7,10 @@ import { contentTypeSchema } from "@/lib/cms/validation";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ type: string }> };
 
-/** Public summaries include only active countries and active university names. */
+/**
+ * Public summaries include only active countries and active university names. Never cached (like /api/search): a CDN or
+ * browser copy would keep showing a country for minutes after it is deactivated.
+ */
 export async function GET(request: Request, context: Context) {
   const { type } = await context.params;
   const parsed = contentTypeSchema.safeParse(type);
@@ -39,7 +42,7 @@ export async function GET(request: Request, context: Context) {
         grouped.set(row.id, value);
       }
       return NextResponse.json({ data: [...grouped.values()] }, {
-        headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+        headers: { "Cache-Control": "no-store" },
       });
     }
     const countrySlug = params.get("country");
@@ -52,7 +55,7 @@ export async function GET(request: Request, context: Context) {
       sortOrder: universities.sortOrder,
     }).from(universities).innerJoin(countries, eq(universities.countryId, countries.id))
       .where(and(...conditions)).orderBy(asc(universities.sortOrder), asc(universities.name));
-    return NextResponse.json({ data }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
+    return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: { message: "Public catalog unavailable" } }, { status: 503 });
   }

@@ -84,14 +84,16 @@ const SITE_SECURITY_HEADERS = [
 ];
 
 /**
- * Admin screens (including Publish/Unpublish) must never be framed by any site (clickjacking). Listed after the
- * site-wide rule so these values replace it ("the last header key will override the first", headers.md).
+ * Admin screens (including Publish/Unpublish) must never be framed by any site (clickjacking). The complete header
+ * set for admin paths: the site-wide rule excludes them rather than relying on a later rule overriding it.
  */
 const ADMIN_SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'", true) },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "same-origin" },
+  { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
+  ...(httpsSite ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
 ];
 
 const nextConfig: NextConfig = {
@@ -108,7 +110,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.5"],
   async headers() {
     return [
-      { source: "/:path*", headers: SITE_SECURITY_HEADERS },
+      // Admin paths are excluded so they get only the admin set: some hosts (AWS Amplify) do not let a later rule
+      // override an earlier one, so the site CSP (connect-src 'self') blocked direct Cloudinary uploads.
+      { source: "/:path((?!admin(?:/|$)|api/admin(?:/|$)).*)", headers: SITE_SECURITY_HEADERS },
       { source: "/admin/:path*", headers: ADMIN_SECURITY_HEADERS },
       { source: "/admin", headers: ADMIN_SECURITY_HEADERS },
       { source: "/api/admin/:path*", headers: ADMIN_SECURITY_HEADERS },

@@ -101,6 +101,9 @@ When one image appears in several places, the largest placement sets the size, a
 | Country page | Banner image | 1920×771 (min) | **2560 × 1028** | mbbs-russia/RussiaBanner.tsx:61 |
 | Country page | Photo | ≈1153×1001 | **2048 × 1778** | CountryIntro.tsx:50; capped (gallery 2048) |
 | Country page | Map image | 600 × natural | **1200 px wide** | WhyRussia.tsx:73 |
+| Country page – Documents | Top / Middle / Bottom photo | 383×184 / 536×248 / 354×266 (desktop) | **766 × 368** / **1072 × 496** / **708 × 532** | mbbs-russia/stepsSSMU.tsx |
+| Country page – Admission | Photo | 806×497 | **1612 × 994** | mbbs-russia/stepSection.tsx |
+| Country page – About | Banner image | 1920×972 (90vh, min) | **2560 × 1296** | ui/PageBanner.tsx:44 |
 | Countries card editor | Card image (country) | 1920×972 (country page banner) | **1600 × 810** | ui/PageBanner.tsx:44; card limit 1600; carousel card 471×135 |
 | Countries card editor / University | Logo | 48×48 | **96 × 96** | countries/collegeCards.tsx:229 (cropped to a square) |
 | University (builder + country list) | Featured image | 1920×771 (hero fallback) | **1600 × 643** | RussiaBanner.tsx:61; card limit 1600; cards ≈471×192 |

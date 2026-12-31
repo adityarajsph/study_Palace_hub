@@ -5,9 +5,7 @@
  * green accent bar + gradient heading, two intro paragraphs, and a two-column
  * grid of white document cards (the final card spans both columns).
  *
- * The photos are stand-ins: the design's stethoscope / classroom / desk shots
- * are not in `public/`, so the closest existing assets are imported below.
- * Swap the three imports (and nothing else) when the final photos are added.
+ * The three imported photos are the defaults; `images` (CMS) replaces them by position.
  */
 
 import {
@@ -38,6 +36,8 @@ export type StepsSSMUProps = {
   intro?: string[];
   /** Document card labels (icon, red tone, and wide flag are presentation). */
   documents?: DocumentItem[];
+  /** The three stacked photos, top to bottom; an empty or missing entry keeps the built-in photo. */
+  images?: string[];
 };
 
 /* Icons are presentation, not copy — paired with the constants list by index. */
@@ -64,6 +64,7 @@ export default function StepsSSMU({
   heading = RUSSIA.documents?.heading ?? "",
   intro = RUSSIA.documents?.intro ?? [],
   documents = RUSSIA.documents?.items ?? [],
+  images = [],
 }: StepsSSMUProps) {
   return (
     <section
@@ -94,8 +95,8 @@ export default function StepsSSMU({
                 className={`col-span-2 overflow-hidden @min-[1024px]:col-span-1 @min-[1024px]:w-[80%] ${PHOTO_SHAPE}`}
               >
                 <img
-                  src={stethoscope.src}
-                  alt="Stethoscope resting on a doctor's coat"
+                  src={images[0] || stethoscope.src}
+                  alt={images[0] ? "" : "Stethoscope resting on a doctor's coat"}
                   className="h-28 w-full object-cover @min-[1024px]:h-46 @min-[1024px]:aspect-3/4"
                   loading="lazy"
                 />
@@ -105,8 +106,8 @@ export default function StepsSSMU({
                 className={`overflow-hidden @min-[1024px]:mt-1 @min-[1024px]:w-[112%] ${PHOTO_SHAPE}`}
               >
                 <img
-                  src={classroom.src}
-                  alt="Medical students in a classroom discussion"
+                  src={images[1] || classroom.src}
+                  alt={images[1] ? "" : "Medical students in a classroom discussion"}
                   className="h-32 w-full object-cover @min-[640px]:h-20 @min-[1024px]:h-62 @min-[1024px]:aspect-6/7"
                   loading="lazy"
                 />
@@ -116,8 +117,8 @@ export default function StepsSSMU({
                 className={`overflow-hidden @min-[1024px]:mt-1 @min-[1024px]:w-[74%] ${PHOTO_SHAPE}`}
               >
                 <img
-                  src={desk.src}
-                  alt="Rows of empty lecture hall chairs"
+                  src={images[2] || desk.src}
+                  alt={images[2] ? "" : "Rows of empty lecture hall chairs"}
                   className="h-32 w-full object-cover @min-[640px]:h-40 @min-[1024px]:h-auto @min-[1024px]:aspect-4/3"
                   loading="lazy"
                 />

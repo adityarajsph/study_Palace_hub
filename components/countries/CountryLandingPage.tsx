@@ -45,15 +45,15 @@ function renderSection(key: CountryPageSectionKey, content: CountryPageContent, 
     case "durations":
       return <SSMUDurations university={content.durations.university} totalYears={content.durations.totalYears ?? content.durations.stages.reduce((sum, stage) => sum + stage.years, 0)} stages={content.durations.stages} />;
     case "documents":
-      return <StepsSSMU heading={content.documents.heading} intro={content.documents.intro} documents={content.documents.items.map((item) => ({ label: item.label, ...(item.tone === "red" ? { tone: "red" as const } : {}), ...(item.wide ? { wide: true } : {}) }))} />;
+      return <StepsSSMU heading={content.documents.heading} intro={content.documents.intro} images={content.documents.images} documents={content.documents.items.map((item) => ({ label: item.label, ...(item.tone === "red" ? { tone: "red" as const } : {}), ...(item.wide ? { wide: true } : {}) }))} />;
     case "admission":
-      return <AdmissionProcess heading={content.admission.heading} steps={content.admission.steps.map((step) => ({ number: step.number, title: step.title, description: renderMarkup(step.description) }))} />;
+      return <AdmissionProcess heading={content.admission.heading} image={content.admission.imageUrl} steps={content.admission.steps.map((step) => ({ number: step.number, title: step.title, description: renderMarkup(step.description) }))} />;
     case "counselling":
       return <EventContactForm />;
     case "mbbsAbroad":
       return <MBBSAbroadHero />;
     case "about":
-      return <AboutRussia heading={content.about.heading} subtitle={content.about.subtitle} paragraphs={content.about.paragraphs.map((paragraph, index) => <Fragment key={index}>{renderMarkup(paragraph)}</Fragment>)} facts={content.about.facts.map((fact, index) => ({ id: index + 1, label: fact.label, value: fact.value, ...(fact.wide ? { wide: true } : {}) }))} />;
+      return <AboutRussia heading={content.about.heading} subtitle={content.about.subtitle} backgroundImage={content.about.imageUrl || undefined} paragraphs={content.about.paragraphs.map((paragraph, index) => <Fragment key={index}>{renderMarkup(paragraph)}</Fragment>)} facts={content.about.facts.map((fact, index) => ({ id: index + 1, label: fact.label, value: fact.value, ...(fact.wide ? { wide: true } : {}) }))} />;
     case "faq":
       return <Faq heading={content.faq.heading || undefined} items={content.faq.items.filter((item) => item.question.trim())} />;
   }

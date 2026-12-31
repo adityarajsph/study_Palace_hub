@@ -10,6 +10,7 @@ import image1 from "@/public/countries/logo.jpg";
 import image2 from "@/public/home/blog-graduation.jpg";
 import type { InfoCardProps } from "@/components/ui/infoCard";
 import Image from "next/image";
+import OptionalImage from "@/components/ui/OptionalImage";
 import { COUNTRY_CONTENT, CARD_GRADIENTS } from "@/lib/constants";
 
 /* Fallback copy lives in lib/constants.tsx -> COUNTRY_CONTENT.russia */
@@ -20,11 +21,14 @@ export type AdmissionProcessProps = {
   heading?: string;
   /** Numbered step cards. */
   steps?: InfoCardProps["card"][];
+  /** Left photo; the built-in one when empty. */
+  image?: string;
 };
 
 export default function AdmissionProcess({
   heading = RUSSIA.admissionHeading ?? "",
   steps = (RUSSIA.admissionSteps ?? []) as InfoCardProps["card"][],
+  image,
 }: AdmissionProcessProps) {
   return (
     <section
@@ -34,8 +38,9 @@ export default function AdmissionProcess({
       <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,42%)_1fr]">
         {/* Left: existing photo, navy overlay, logo badge. Stacks above the steps on mobile. */}
         <div className="relative min-h-55 overflow-hidden rounded-b-[2.5rem] sm:min-h-72 lg:min-h-full lg:rounded-b-none lg:rounded-r-[4rem]">
-          <Image
-            src={image2}
+          <OptionalImage
+            src={image}
+            fallback={image2}
             alt=""
             fill
             sizes="(max-width: 1023px) 100vw, 42vw"

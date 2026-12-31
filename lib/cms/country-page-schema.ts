@@ -32,6 +32,8 @@ export const COUNTRY_PAGE_SECTIONS = [
 export type CountryPageSectionKey = (typeof COUNTRY_PAGE_SECTIONS)[number]["key"];
 
 const imageField = z.string().trim().max(1_000).refine((value) => value === "" || isSafeCountryImage(value), "Choose an image from the Media Library or use a site image path");
+/** Photos of a component that first had only its design's built-in ones. Optional: pages saved before these fields stay valid; empty = built-in photo. */
+const optionalImage = imageField.optional();
 const shortText = z.string().max(300);
 const longText = z.string().max(10_000);
 const textList = z.array(longText).max(60);
@@ -43,11 +45,11 @@ export const countryPageContentSchema = z.object({
   why: z.object({ visible: z.boolean(), heading: shortText, points: textList, exams: z.array(shortText).max(30), additionalLabel: shortText, benefits: z.array(z.string().max(1_000)).max(30), outro: longText, mapImage: imageField, mapAlt: shortText }).strict(),
   eligibility: z.object({ visible: z.boolean(), heading: shortText, cards: z.array(numbered).max(30) }).strict(),
   durations: z.object({ visible: z.boolean(), university: shortText, totalYears: z.number().multipleOf(0.5).min(0).max(20).nullable(), stages: z.array(z.object({ badge: z.string().max(60), title: shortText, description: z.string().max(1_000), years: z.number().multipleOf(0.5).min(0).max(20) }).strict()).max(10) }).strict(),
-  documents: z.object({ visible: z.boolean(), heading: shortText, intro: textList, items: z.array(z.object({ label: z.string().max(500), tone: z.enum(["", "red"]), wide: z.boolean() }).strict()).max(40) }).strict(),
-  admission: z.object({ visible: z.boolean(), heading: shortText, steps: z.array(numbered).max(30) }).strict(),
+  documents: z.object({ visible: z.boolean(), heading: shortText, intro: textList, items: z.array(z.object({ label: z.string().max(500), tone: z.enum(["", "red"]), wide: z.boolean() }).strict()).max(40), images: z.array(imageField).max(3).optional() }).strict(),
+  admission: z.object({ visible: z.boolean(), heading: shortText, steps: z.array(numbered).max(30), imageUrl: optionalImage }).strict(),
   counselling: z.object({ visible: z.boolean() }).strict(),
   mbbsAbroad: z.object({ visible: z.boolean() }).strict(),
-  about: z.object({ visible: z.boolean(), heading: shortText, subtitle: z.string().max(1_000), paragraphs: textList, facts: z.array(z.object({ label: shortText, value: z.string().max(500), wide: z.boolean() }).strict()).max(30) }).strict(),
+  about: z.object({ visible: z.boolean(), heading: shortText, subtitle: z.string().max(1_000), paragraphs: textList, facts: z.array(z.object({ label: shortText, value: z.string().max(500), wide: z.boolean() }).strict()).max(30), imageUrl: optionalImage }).strict(),
   faq: z.object({ visible: z.boolean(), heading: shortText, items: z.array(z.object({ question: z.string().max(500), answer: z.string().max(5_000) }).strict()).max(60) }).strict(),
 }).strict();
 export type CountryPageContent = z.infer<typeof countryPageContentSchema>;
@@ -137,7 +139,7 @@ export function findOtherCountryMentions(content: CountryPageContent, ownName: s
       const reference = namesRussia ? null : RUSSIA_REFERENCE.exec(value) ?? (RUSSIA_FACTS.has(value.trim()) ? /.+/.exec(value) : null);
       if (reference) add("Russia", reference);
     } else if (Array.isArray(value)) value.forEach((item, index) => visit(section, `${field} ${index + 1}`, item));
-    else if (value && typeof value === "object") for (const [key, child] of Object.entries(value)) if (!["imageUrl", "mapImage", "visible"].includes(key)) visit(section, field ? `${field} › ${key}` : key, child);
+    else if (value && typeof value === "object") for (const [key, child] of Object.entries(value)) if (!["imageUrl", "images", "mapImage", "visible"].includes(key)) visit(section, field ? `${field} › ${key}` : key, child);
   };
   for (const section of COUNTRY_PAGE_SECTIONS) visit(section.name, "", content[section.key]);
   if (seo) for (const [key, label] of Object.entries(SEO_TEXT_FIELDS)) visit("Search preview", label, seo[key as keyof typeof SEO_TEXT_FIELDS]);

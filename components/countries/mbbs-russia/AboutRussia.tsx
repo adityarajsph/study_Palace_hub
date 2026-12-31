@@ -26,6 +26,8 @@ export type AboutCountryProps = {
   paragraphs?: ReactNode[];
   /** Fact cards (icon + wide flag are presentation). */
   facts?: FactItem[];
+  /** PageBanner photo. */
+  backgroundImage?: string;
 };
 
 const CARD_STYLE = "bg-white rounded-2xl shadow-md";
@@ -77,6 +79,7 @@ export default function AboutRussia({
   subtitle = RUSSIA.about?.subtitle ?? "",
   paragraphs = RUSSIA.about?.paragraphs ?? [],
   facts = RUSSIA.about?.facts ?? [],
+  backgroundImage = "/home/blog-graduation.jpg",
 }: AboutCountryProps) {
   return (
     <>
@@ -85,7 +88,7 @@ export default function AboutRussia({
       <PageBanner
         title={heading}
         subtitle={subtitle}
-        backgroundImage="/home/blog-graduation.jpg"
+        backgroundImage={backgroundImage}
         overlayOpacity={0.5}
       />
 

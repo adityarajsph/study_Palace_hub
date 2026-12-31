@@ -51,15 +51,11 @@ try {
   const universityId = created.json.data.id;
   universityIds.push(universityId);
   const page = `/api/admin/universities/${universityId}/page`;
-  // A new university starts at draft version 1 marked "master-template", and publishing it always needs a review. This
-  // suite tests authored and inherited pages, so after checking that gate it removes that one version row of its fixture.
+  // A new university starts at draft version 1 marked "master-template". This suite tests authored and inherited pages,
+  // so it removes that one version row of its fixture (template publishing is checked in section 7 on its own fixture).
   const initial = (await expectStatus("load new page", 200, page)).json.data;
   assert.equal(initial.version, 1, "a new university starts at draft version 1");
   assert.equal(initial.contentSource, "master-template", "a new university is marked as template content");
-  const templateRefused = await expectStatus("publish template content without review", 409, page, { method: "PUT", body: { status: "published", expectedVersion: 1, contentSource: null, sections: initial.sections, seo: { title: "", description: "", keywords: "" },
-    university: { name: `Security Test University ${run}`, slug: `test-${run}-0`, description: "", featuredImage: "/svg/card-image.png", logo: "", city: "", establishedYear: null, website: "" } } });
-  assert.equal(templateRefused.json.error.reviewRequired, true, "template content needs an explicit review");
-  assert.equal(templateRefused.json.error.contentSource, "master-template", "the client cannot drop the template marker");
   const removed = await db`delete from cms_page_versions v using cms_pages p, universities u where v.page_id = p.id and p.university_id = u.id and u.id = ${universityId} and u.slug = ${`test-${run}-0`} and v.version_number = 1 returning v.id`;
   assert.equal(removed.length, 1, "exactly the initial version row of the fixture is removed");
   const loaded = (await expectStatus("load page", 200, page)).json.data;
@@ -153,28 +149,38 @@ try {
     }
   });
 
-  // 7. Unauthorized publishing: inherited or flagged content needs explicit review
-  const inheritedDraft = await save({ ...baseBody(), contentSource: "inherited-legacy" });
-  assert.equal(inheritedDraft.status, 200);
-  const refused = await save({ ...baseBody(), status: "published", contentSource: null }, 409);
-  const flagged = await save({ ...withOverview({ paragraphs: ["Located in the city of Samara, founded in 1919."] }), status: "published", contentSource: null }, 409);
-  const confirmed = await save({ ...baseBody(), status: "published", inheritedReviewConfirmed: true });
-  const [latest] = await db`select v.snapshot from cms_page_versions v join cms_pages p on p.id = v.page_id where p.university_id = ${universityId} order by v.version_number desc limit 1`;
-  check("inherited/flagged content cannot be published without review, and attribution cannot be dropped by the client", () => {
-    assert.equal(refused.json.error.reviewRequired, true);
-    assert.equal(refused.json.error.contentSource, "inherited-legacy", "server keeps inherited attribution even when the client sends null");
-    assert.ok(flagged.json.error.flags.some((flag) => /Samara/.test(flag.detail)), "other-university text is flagged");
-    assert.ok(flagged.json.error.flags.some((flag) => /1919/.test(flag.detail)), "sample facts are flagged on inherited pages");
-    assert.equal(confirmed.status, 200);
-    assert.equal(latest.snapshot.contentSource, "inherited-legacy");
-    assert.equal(latest.snapshot.review.confirmedBy, writerId, "the review is recorded in the version history");
+  // 7. Publishing needs no content review (decisions.md, 2026-12-31); content attribution stays server-owned
+  const latestSnapshot = async (id) => (await db`select v.snapshot from cms_page_versions v join cms_pages p on p.id = v.page_id where p.university_id = ${id} order by v.version_number desc limit 1`)[0].snapshot;
+  const templateSlug = `test-${run}-template`;
+  const templateUniversity = await expectStatus("create template fixture", 201, "/api/admin/universities", { method: "POST", body: { name: `Security Template University ${run}`, slug: templateSlug, countryId: russia.id, featuredImage: "/svg/card-image.png", published: false, sortOrder: 0 } });
+  const templateId = templateUniversity.json.data.id;
+  universityIds.push(templateId);
+  const templatePage = `/api/admin/universities/${templateId}/page`;
+  const templateInitial = (await expectStatus("load template page", 200, templatePage)).json.data;
+  await expectStatus("publish template content without review", 200, templatePage, { method: "PUT", body: { status: "published", expectedVersion: 1, contentSource: null, sections: templateInitial.sections, seo: { title: "", description: "", keywords: "" },
+    university: { ...university, name: `Security Template University ${run}`, slug: templateSlug } } });
+  const templateSnapshot = await latestSnapshot(templateId);
+  await save({ ...baseBody(), contentSource: "inherited-legacy" });
+  await save({ ...baseBody(), status: "published", contentSource: null });
+  await save({ ...withOverview({ paragraphs: ["Located in the city of Samara, founded in 1919."] }), status: "published", contentSource: null });
+  const latest = await latestSnapshot(universityId);
+  check("template, inherited and flagged content publishes without a review, and attribution cannot be dropped by the client", () => {
+    assert.equal(templateSnapshot.status, "published");
+    assert.equal(templateSnapshot.contentSource, "master-template", "the client cannot drop the template marker");
+    assert.equal(latest.status, "published");
+    assert.equal(latest.contentSource, "inherited-legacy", "server keeps inherited attribution even when the client sends null");
+    assert.equal(latest.review, undefined, "no review is recorded when nobody confirmed one");
   });
 
-  // 8. Concurrent updates: optimistic version check under the per-university lock
+  // 8. Concurrent updates: serialized by the per-university lock, the last save wins, every save keeps its own version
+  const versionBeforeRace = version;
   const racers = await Promise.all([1, 2].map(() => call(page, { method: "PUT", body: { ...baseBody(), status: "draft" } })));
-  check("concurrent saves with the same version have exactly one winner", () => assert.deepEqual(racers.map((result) => result.status).sort(), [200, 409]));
-  version = (await call(page)).json.data.version;
-  await save({ ...baseBody(), expectedVersion: 0 }, 409);
+  check("concurrent saves both succeed and each one is a separate version", () => {
+    assert.deepEqual(racers.map((result) => result.status), [200, 200]);
+    assert.deepEqual(racers.map((result) => result.json.data.version).sort((a, b) => a - b), [versionBeforeRace + 1, versionBeforeRace + 2]);
+  });
+  const stale = await save({ ...baseBody(), expectedVersion: 0 });
+  assert.equal(stale.json.data.version, versionBeforeRace + 3, "a save from an outdated editor adds the newest version");
 
   // 9. Media upload security
   const multipart = (fileName, type, bytes) => {
@@ -230,6 +236,7 @@ try {
   // 11. Error handling: no internal details leak; errors are not cached
   const notFound = await call(`/api/admin/universities/${randomUUID()}/page`);
   const badId = await call("/api/admin/universities/not-a-uuid/page");
+  const refused = await save({ ...baseBody(), sections: [{ ...loaded.sections[1], type: "arbitrary-component" }] }, 400);
   const errorBodies = [notFound, badId, refused, heroTemplate].map((result) => result.text);
   check("errors are generic, uncached and leak no stack traces or SQL", () => {
     assert.equal(notFound.status, 404);

@@ -174,9 +174,6 @@ try {
   assert.ok(await page.getByText(`E2E hero ${run}`, { exact: true }).count() >= 1, "Live preview must include current Hero edit");
   await page.screenshot({ path: "work/university-builder-browser.png", fullPage: true });
   await page.getByRole("button", { name: /Publish Page|Update Published Page/ }).click();
-  const reviewDialog = page.getByRole("dialog", { name: "Review before publishing" });
-  await reviewDialog.getByRole("checkbox").check();
-  await reviewDialog.getByRole("button", { name: "Confirm and publish" }).click();
   await page.getByText("University page published. The public page is live.").waitFor();
   const publicUrl = `${base}/${slug}`;
   const publicPage = await context.newPage();
@@ -212,9 +209,6 @@ try {
   assert.equal(invalidatedVersion.snapshot.sections.find((item) => item.type === "benefits").data.items[2].verified, undefined, "the server removes the invalidated mark");
   assert.equal(await preview.getByText(sampleClaim.description, { exact: false }).count(), 0, "edited inherited text remains filtered in preview until verified");
   await page.getByRole("button", { name: /Publish Page|Update Published Page/ }).click();
-  const editedReviewDialog = page.getByRole("dialog", { name: "Review before publishing" });
-  await editedReviewDialog.getByRole("checkbox").check();
-  await editedReviewDialog.getByRole("button", { name: "Confirm and publish" }).click();
   await page.getByText("University page published. The public page is live.").waitFor();
   await publicPage.reload();
   assert.equal(await publicPage.getByText(editedSample, { exact: true }).count(), 0, "edited, unverified sample claim stays hidden publicly");
@@ -228,9 +222,6 @@ try {
   const reloadedGrantSettings = await verificationSettings();
   assert.equal(await reloadedGrantSettings.getByLabel(/Reviewed and verified for this university/).first().isChecked(), true, "a grant for the edited text persists on reload");
   await page.getByRole("button", { name: /Publish Page|Update Published Page/ }).click();
-  const regrantDialog = page.getByRole("dialog", { name: "Review before publishing" });
-  await regrantDialog.getByRole("checkbox").check();
-  await regrantDialog.getByRole("button", { name: "Confirm and publish" }).click();
   await page.getByText("University page published. The public page is live.").waitFor();
   await publicPage.reload();
   await publicPage.getByText(editedSample, { exact: true }).waitFor();
@@ -245,9 +236,6 @@ try {
   assert.equal(await revokedSettings.getByLabel(/Reviewed and verified for this university/).first().isChecked(), false, "revocation persists after reload");
   assert.equal(await preview.getByText(editedSample, { exact: true }).count(), 0, "revoked content is filtered from CMS preview");
   await page.getByRole("button", { name: /Publish Page|Update Published Page/ }).click();
-  const revokeDialog = page.getByRole("dialog", { name: "Review before publishing" });
-  await revokeDialog.getByRole("checkbox").check();
-  await revokeDialog.getByRole("button", { name: "Confirm and publish" }).click();
   await page.getByText("University page published. The public page is live.").waitFor();
   await publicPage.reload();
   assert.equal(await publicPage.getByText(editedSample, { exact: true }).count(), 0, "revoked sample content is filtered from the public page");

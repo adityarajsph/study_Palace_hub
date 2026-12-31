@@ -85,6 +85,12 @@ function RowList<T extends Record<string, unknown>>({ label, rows, onChange, fie
 }
 
 /* ---------- per-component settings ---------- */
+/** The stacked photos beside the document cards, top to bottom. */
+const DOCUMENT_PHOTOS = [
+  { label: "Top photo", recommended: size(766, 368) },
+  { label: "Middle photo", recommended: size(1072, 496) },
+  { label: "Bottom photo", recommended: size(708, 532) },
+];
 function SectionSettings({ selected, content, setContent, mediaFolder, countryName }: { selected: CountryPageSectionKey; content: CountryPageContent; setContent: (update: (current: CountryPageContent) => CountryPageContent) => void; mediaFolder: string; countryName: string }) {
   const patch = <K extends CountryPageSectionKey>(key: K, value: Partial<CountryPageContent[K]>) => setContent((current) => ({ ...current, [key]: { ...current[key], ...value } }));
   switch (selected) {
@@ -127,10 +133,14 @@ function SectionSettings({ selected, content, setContent, mediaFolder, countryNa
       <TextInput label="Heading" value={s.heading} onChange={(heading) => patch("documents", { heading })} />
       <TextList label="Intro paragraphs" itemLabel="Paragraph" items={s.intro} onChange={(intro) => patch("documents", { intro })} />
       <RowList label="Document cards" itemLabel="Document" rows={s.items} onChange={(items) => patch("documents", { items })} blank={{ label: "", tone: "" as "" | "red", wide: false }} fields={[{ key: "label", label: "Label" }, { key: "tone", label: "Style", kind: "tone" }, { key: "wide", label: "Full-width card", kind: "checkbox" }]} />
+      {DOCUMENT_PHOTOS.map(({ label, recommended }, index) => <MediaPicker key={label} label={label} recommended={recommended} value={s.images?.[index] ?? ""} folder={mediaFolder} onChange={(url) => patch("documents", { images: DOCUMENT_PHOTOS.map((_, current) => current === index ? url : s.images?.[current] ?? "") })} />)}
+      <p className="text-[11px] text-slate-400">A photo left empty keeps the design&apos;s default photo.</p>
     </>; }
     case "admission": return <>
       <TextInput label="Heading" value={content.admission.heading} onChange={(heading) => patch("admission", { heading })} />
       <RowList label="Steps" itemLabel="Step" rows={content.admission.steps} onChange={(steps) => patch("admission", { steps })} blank={{ number: "", title: "", description: "" }} fields={[{ key: "number", label: "Number" }, { key: "title", label: "Title" }, { key: "description", label: "Description", kind: "textarea", hint: MARKUP_HINT }]} />
+      <MediaPicker label="Photo" recommended={size(1612, 994)} value={content.admission.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => patch("admission", { imageUrl })} />
+      {!content.admission.imageUrl && <p className="text-[11px] text-slate-400">No photo chosen: the design&apos;s default photo is shown.</p>}
     </>;
     case "counselling": case "mbbsAbroad": return <p className="text-xs leading-5 text-slate-500">This is a shared site block with no page-specific content. You can show or hide it on this page.</p>;
     case "about": { const s = content.about; return <>
@@ -138,6 +148,8 @@ function SectionSettings({ selected, content, setContent, mediaFolder, countryNa
       <TextInput label="Banner subtitle" value={s.subtitle} multiline onChange={(subtitle) => patch("about", { subtitle })} />
       <TextList label="Summary paragraphs" itemLabel="Paragraph" hint={MARKUP_HINT} items={s.paragraphs} onChange={(paragraphs) => patch("about", { paragraphs })} />
       <RowList label="Fact cards" itemLabel="Fact" rows={s.facts} onChange={(facts) => patch("about", { facts })} blank={{ label: "", value: "", wide: false }} fields={[{ key: "label", label: "Label" }, { key: "value", label: "Value" }, { key: "wide", label: "Full-width card", kind: "checkbox" }]} />
+      <MediaPicker label="Banner image" recommended={size(2560, 1296)} value={s.imageUrl ?? ""} folder={mediaFolder} onChange={(imageUrl) => patch("about", { imageUrl })} />
+      {!s.imageUrl && <p className="text-[11px] text-slate-400">No image chosen: the banner keeps the design&apos;s default photo.</p>}
     </>; }
     case "faq": return <>
       <TextInput label="Heading" value={content.faq.heading} onChange={(heading) => patch("faq", { heading })} />

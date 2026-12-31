@@ -217,12 +217,9 @@ try {
   check('editing previously verified text invalidates its mark',()=>assert.equal(sampleAt(2).verified,undefined));
 
   const publishVersion=verificationBody.expectedVersion;
-  const publishDenied=await saveVerification({status:'published',reviewConfirmed:false},409);
-  check('inherited content still requires explicit review before publication',()=>{
-    assert.equal(publishDenied.json.error.reviewRequired,true);
-  });
-  assert.equal((await read(verificationId)).version,publishVersion,'refused publish must not create a version');
-  await saveVerification({status:'published',reviewConfirmed:true});
+  await saveVerification({status:'published'});
+  const publishedVersion=(await read(verificationId)).version;
+  check('inherited content publishes without a review confirmation',()=>assert.equal(publishedVersion,publishVersion+1));
   const verificationPublic=(await request(`/${verificationSlug}`)).text;
   check('published verification fixture renders both identical cards and filters unverified sample claims',()=>{
     assert.ok((verificationPublic.match(new RegExp(`Identical benefit copy ${run}`,'g'))??[]).length>=2,'both identical benefits must render');
@@ -261,9 +258,11 @@ try {
   await request(`/api/admin/media/${mediaIds[2]}`,'DELETE',undefined,409);
   html=(await request(`/${body.university.slug}`)).text;
   check('published/draft isolation',()=>{assert.ok(html.includes(`Description 0 ${run}`));assert.ok(!html.includes(`Private revision ${run}`));assert.ok(!html.includes(images[2]));});
-  await request(endpoint(a),'PUT',{...body,status:'draft',expectedVersion:0},409);
+  const versionBeforeRace=(await read(a)).version;
+  await request(endpoint(a),'PUT',{...body,status:'draft',expectedVersion:0});
   const concurrency=await Promise.all([1,2].map(()=>fetch(base+endpoint(a),{method:'PUT',headers:{cookie,origin:base,'Content-Type':'application/json'},body:JSON.stringify({...body,status:'draft'})})));
-  check('concurrent saves have exactly one winner',()=>assert.deepEqual(concurrency.map(r=>r.status).sort(),[200,409]));
+  const versionAfterRace=(await read(a)).version;
+  check('outdated and concurrent saves succeed: the last save wins and each keeps its own version',()=>{assert.deepEqual(concurrency.map(r=>r.status),[200,200]);assert.equal(versionAfterRace,versionBeforeRace+3);});
   body.expectedVersion=(await read(a)).version;
   await save(a,body,'published');
   html=(await request(`/${body.university.slug}`)).text;

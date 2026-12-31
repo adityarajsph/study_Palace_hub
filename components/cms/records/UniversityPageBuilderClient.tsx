@@ -315,9 +315,9 @@ const StandardCoverage = memo(function StandardCoverage({ typeSignature, onAdd }
 
 const ContentReviewList = memo(function ContentReviewList({ flags, open, onToggle, onSelect }: { flags: ContentFlag[]; open: boolean; onToggle: (open: boolean) => void; onSelect: (id: string) => void }) {
   if (!flags.length) return null;
-  // Findings stay listed until each one is edited or confirmed accurate when publishing.
+  // Hints only: findings stay listed until each one is edited, and never block saving or publishing.
   return <details id="content-review" data-testid="content-review" open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="mt-4 rounded-lg border border-amber-300 bg-amber-50 text-xs text-amber-950">
-    <summary className="cursor-pointer px-3 py-2 font-bold">{flags.length} {flags.length === 1 ? "field needs" : "fields need"} verification</summary>
+    <summary className="cursor-pointer px-3 py-2 font-bold">{flags.length} {flags.length === 1 ? "field" : "fields"} to check</summary>
     <ul className="max-h-48 space-y-1 overflow-auto border-t border-amber-200 px-3 py-2">{flags.map((flag, index) => <li key={`${flag.sectionId}-${flag.field}-${index}`}><button type="button" onClick={() => onSelect(flag.sectionId)} className="text-left hover:underline"><span className="font-semibold">{flag.sectionLabel}</span> · {flag.detail}: <q className="italic">{flag.excerpt}</q></button></li>)}</ul>
   </details>;
 }, (previous, next) => previous.open === next.open && previous.onToggle === next.onToggle && previous.onSelect === next.onSelect && JSON.stringify(previous.flags) === JSON.stringify(next.flags));
@@ -380,10 +380,6 @@ export default function UniversityPageBuilderClient() {
   const [templateConfirmed, setTemplateConfirmed] = useState(false);
   const [templateError, setTemplateError] = useState("");
   const [otherUniversityNames, setOtherUniversityNames] = useState<string[]>([]);
-  /** Open when an inherited/flagged page needs explicit review before publishing. */
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewConfirmed, setReviewConfirmed] = useState(false);
-  const [serverFlags, setServerFlags] = useState<ContentFlag[] | null>(null);
   // Layout state
   const [selectedId, setSelectedId] = useState<string>(DETAILS_ID);
   const [viewMode, setViewMode] = useState<"editor" | "public">("editor");
@@ -501,7 +497,7 @@ export default function UniversityPageBuilderClient() {
     if ((window.history.state as { spBuilderGuard?: boolean } | null)?.spBuilderGuard) window.history.back();
   }, [isDirty]);
 
-  /** The accuracy scan reads every text field, so it runs once typing pauses (publishing always re-checks the latest content). */
+  /** The accuracy scan reads every text field, so it runs once typing pauses (hints only). */
   const [flagSections, setFlagSections] = useState<Section[]>(sections);
   useEffect(() => {
     const timer = window.setTimeout(() => setFlagSections(sections), 250);
@@ -515,7 +511,7 @@ export default function UniversityPageBuilderClient() {
     status,
     data: { description: form.description, heroImage: form.featuredImage, heroButtonText: form.heroButtonText, heroButtonUrl: form.heroButtonUrl },
   }) : null, [form.description, form.featuredImage, form.heroButtonText, form.heroButtonUrl, form.name, form.slug, status, university]);
-  /** Live content-accuracy warnings (same rules the server enforces when publishing). */
+  /** Live content-accuracy warnings (hints only; they never block saving or publishing). */
   const contentFlags = useMemo(() => universityContentFlags({
     universityName: form.name,
     otherUniversityNames,
@@ -541,22 +537,10 @@ export default function UniversityPageBuilderClient() {
     const states = sections.map((section) => universitySectionState(section, clearDefaults, form.name, university?.id ?? null));
     return { total: sections.length, visible: sections.filter((section) => section.visible).length, hidden: states.filter((state) => state === "hidden").length, empty: states.filter((state) => state === "empty").length, published: states.filter((state) => state === "content").length };
   }, [clearDefaults, form.name, sections, university?.id]);
-  function requestPublish() {
-    const latestFlags = universityContentFlags({ universityName: form.name, otherUniversityNames, includeSampleFacts: contentSource === "inherited-legacy", fromMasterTemplate: contentSource === MASTER_TEMPLATE_SOURCE, sections, description: form.description, universityId: university?.id ?? null });
-    if (!contentSource && latestFlags.length === 0) { void save("published"); return; }
-    // The review dialog lists the flags for the content as it is right now (not the debounced scan).
-    setServerFlags(latestFlags);
-    setReviewConfirmed(false);
-    setReviewOpen(true);
-  }
-  async function confirmPublish() {
-    setReviewOpen(false);
-    await save("published", true);
-  }
   const patchForm = useCallback(<K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value })), []);
   const patchSeo = useCallback(<K extends keyof Seo>(key: K, value: Seo[K]) => setSeo((current) => ({ ...current, [key]: value })), []);
 
-  async function save(nextStatus: "draft" | "published" | "unpublished", inheritedReviewConfirmed = false): Promise<boolean> {
+  async function save(nextStatus: "draft" | "published" | "unpublished"): Promise<boolean> {
     // One request at a time: double clicks or Save during Preview never send a second PUT.
     if (savingRef.current) return false;
     const prepared = prepareSectionsForSave(sections);
@@ -580,7 +564,6 @@ export default function UniversityPageBuilderClient() {
         body: JSON.stringify({
           status: nextStatus,
           contentSource,
-          inheritedReviewConfirmed,
           expectedVersion: version,
           university: { name: form.name, slug: form.slug, description: form.description, featuredImage: form.featuredImage, logo: form.logo, city: form.city, establishedYear: form.establishedYear ? Number(form.establishedYear) : null, website: form.website, heroButtonText: form.heroButtonText, heroButtonUrl: form.heroButtonUrl },
           sections: sectionsToSend,
@@ -589,13 +572,6 @@ export default function UniversityPageBuilderClient() {
         }),
       });
       const payload = await response.json().catch(() => null);
-      if (response.status === 409 && payload?.error?.reviewRequired) {
-        // The server found inherited or flagged content: show the review step instead of publishing.
-        setServerFlags(Array.isArray(payload.error.flags) ? payload.error.flags as ContentFlag[] : []);
-        setReviewConfirmed(false);
-        setReviewOpen(true);
-        return false;
-      }
       if (!response.ok) {
         // Shown once; nothing is retried automatically and the editor keeps the unsaved content.
         setErrorDetails(Array.isArray(payload?.error?.fieldErrors) ? payload.error.fieldErrors.filter((item: unknown): item is string => typeof item === "string") : []);
@@ -830,7 +806,7 @@ export default function UniversityPageBuilderClient() {
       </div>
       <button type="button" disabled={saving} onClick={() => void save("draft")} aria-label="Save Draft" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:px-3.5"><Save size={16} /><span className="hidden lg:inline">{saving ? "Saving…" : "Save Draft"}</span></button>
       <button type="button" disabled={saving} onClick={() => void openPreview()} aria-label="Preview Page" className="hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 md:inline-flex"><Eye size={16} /><span className="hidden xl:inline">Preview Page</span></button>
-      <button type="button" disabled={saving} onClick={requestPublish} aria-label={isPublic ? "Update Published Page" : "Publish Page"} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 sm:px-3.5"><Globe size={16} /><span className="hidden sm:inline xl:hidden">{saving ? "Saving…" : isPublic ? "Update" : "Publish"}</span><span className="hidden xl:inline">{saving ? "Saving…" : isPublic ? "Update Published Page" : "Publish Page"}</span></button>
+      <button type="button" disabled={saving} onClick={() => void save("published")} aria-label={isPublic ? "Update Published Page" : "Publish Page"} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 sm:px-3.5"><Globe size={16} /><span className="hidden sm:inline xl:hidden">{saving ? "Saving…" : isPublic ? "Update" : "Publish"}</span><span className="hidden xl:inline">{saving ? "Saving…" : isPublic ? "Update Published Page" : "Publish Page"}</span></button>
       <div className="relative shrink-0">
         <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-haspopup="menu" aria-label="More actions" className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><Ellipsis size={17} /></button>
         {moreOpen && <>
@@ -850,7 +826,7 @@ export default function UniversityPageBuilderClient() {
     {(error || notice || contentFlags.length > 0) && <div className="max-h-[30dvh] shrink-0 space-y-2 overflow-y-auto border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><div className="flex items-start justify-between gap-3"><p>{error}</p><button type="button" onClick={() => { setError(""); setErrorDetails([]); }} aria-label="Dismiss error" className="shrink-0 rounded p-0.5 hover:bg-rose-100"><X size={15} /></button></div>{errorDetails.length > 0 && <ul data-testid="save-errors" className="mt-1.5 list-disc space-y-0.5 pl-5">{errorDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>}</div>}
       {notice && <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><p>{notice}</p><button type="button" onClick={() => setNotice("")} aria-label="Dismiss message" className="shrink-0 rounded p-0.5 hover:bg-emerald-100"><X size={15} /></button></div>}
-      {contentFlags.length > 0 && <div data-testid="content-review-status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-amber-950"><p className="font-bold">Content review required</p><p>{contentFlags.length} {contentFlags.length === 1 ? "field needs" : "fields need"} verification</p><button type="button" onClick={() => { setReviewListOpen(true); setLeftOpen(true); setMobileTab("components"); window.setTimeout(() => document.getElementById("content-review")?.scrollIntoView({ block: "nearest" }), 50); }} className="font-semibold text-amber-900 underline underline-offset-2">Show details</button></div>}
+      {contentFlags.length > 0 && <div data-testid="content-review-status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-amber-950"><p className="font-bold">Content to check</p><p>{contentFlags.length} {contentFlags.length === 1 ? "field" : "fields"} may not match this university</p><button type="button" onClick={() => { setReviewListOpen(true); setLeftOpen(true); setMobileTab("components"); window.setTimeout(() => document.getElementById("content-review")?.scrollIntoView({ block: "nearest" }), 50); }} className="font-semibold text-amber-900 underline underline-offset-2">Show details</button></div>}
     </div>}
 
     {/* ---------- three panels ---------- */}
@@ -900,15 +876,6 @@ export default function UniversityPageBuilderClient() {
     </nav>
 
     {libraryOpen && <UniversityComponentLibrary hasHero={sections.some((section) => section.type === "hero")} templates={templates} onClose={() => setLibraryOpen(false)} onAdd={(type) => addSection(type)} onAddTemplate={(template) => addSection(template.type, template)} onDeleteTemplate={(template) => void deleteTemplate(template)} />}
-    {reviewOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4" role="dialog" aria-modal="true" aria-labelledby="review-dialog-title">
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 id="review-dialog-title" className="font-bold">Review before publishing</h2>
-        <p className="mt-1 text-sm leading-6 text-slate-600">{(serverFlags ?? contentFlags).length ? `${(serverFlags ?? contentFlags).length} ${(serverFlags ?? contentFlags).length === 1 ? "field needs" : "fields need"} verification:` : `This page started from the standard university page. Confirm its content is accurate for ${form.name || "this university"}.`}</p>
-        {(serverFlags ?? contentFlags).length > 0 && <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950"><ul className="mt-2 max-h-64 space-y-1.5 overflow-auto pr-1">{(serverFlags ?? contentFlags).map((flag, index) => <li key={`${flag.sectionId}-${flag.field}-${index}`}><span className="font-semibold">{flag.sectionLabel}</span> · {flag.detail}: <q className="italic">{flag.excerpt}</q></li>)}</ul></div>}
-        <label className="mt-4 flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewConfirmed} onChange={(event) => setReviewConfirmed(event.target.checked)} className="mt-1 accent-emerald-700" /><span>I have reviewed all inherited and flagged content and confirm it is accurate for {form.name || "this university"}.</span></label>
-        <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setReviewOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancel</button><button type="button" disabled={!reviewConfirmed || saving} onClick={() => void confirmPublish()} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Confirm and publish</button></div>
-      </div>
-    </div>}
     {templateSource && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4" role="dialog" aria-modal="true" aria-labelledby="template-dialog-title">
       <form onSubmit={(event) => void saveTemplate(event)} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3"><div><h2 id="template-dialog-title" className="font-bold">Save as approved template</h2><p className="mt-1 text-xs leading-5 text-slate-500">Other university pages can start from a copy of “{templateSource.label}”. Existing pages and drafts are never changed.</p></div><button type="button" onClick={() => setTemplateSource(null)} aria-label="Close template dialog" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><X size={17} /></button></div>

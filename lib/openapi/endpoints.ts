@@ -322,12 +322,12 @@ export const ENDPOINTS: EndpointOp[] = [
     responses: std([200, "{ data: { university, sections, seo, hasDraft, contentSource, version, otherUniversityNames } }"], "any admin session", [R404, R503]),
   },
   {
-    m: "PUT", path: "/api/admin/universities/{id}/page", tag: "Universities", summary: "Save draft / publish / unpublish the university page (16-section allowlist, optimistic version check, inherited-content review).",
+    m: "PUT", path: "/api/admin/universities/{id}/page", tag: "Universities", summary: "Save draft / publish / unpublish the university page (16-section allowlist; the last save wins and every save adds a version).",
     auth: "session", permission: "cms.universities.write",
     pathParams: [P("id", "University id", UUID)],
     body: { contentType: "application/json", component: "UniversityPageSave" },
     responses: std([200, "{ data: { university, page, status, version, ... } }"], "cms.universities.write", [R400, R404, R409, [413, "Body exceeds 1,000,000 bytes"], [500, "Unable to save university page"]]),
-    note: "status: draft | published | unpublished. Publish requires ≥1 visible section and a featured image; inherited-legacy content requires inheritedReviewConfirmed.",
+    note: "status: draft | published | unpublished. Publish requires ≥1 visible section and a featured image; no content review is required. expectedVersion is accepted but a newer saved version is not a conflict.",
   },
   {
     m: "GET", path: "/api/admin/university-workspace/countries", tag: "Universities", summary: "Workspace overview: every country with university and page-publish counts.",

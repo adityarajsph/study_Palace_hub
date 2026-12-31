@@ -306,7 +306,7 @@ try {
   await preview.close();
 
   // 5. Publishing changes only the intended university page.
-  // Content accuracy: Samara-specific inherited text is flagged and publishing needs explicit review.
+  // Content accuracy: Samara-specific inherited text is flagged as a hint; publishing needs no review.
   const reviewPanel = page.getByTestId("content-review");
   // The findings panel is collapsed by default; the status line's "Show details" opens it.
   await page.getByTestId("content-review-status").getByRole("button", { name: "Show details" }).click();
@@ -314,28 +314,17 @@ try {
   const reviewPanelText = await reviewPanel.innerText();
   // Affected components carry a warning marker in the component list; the selected one lists its items.
   const inlineWarnings = await cards.locator("[title$='need review']").count();
-  const selectedWarning = await (await card("Overview")).getByRole("note").filter({ hasText: "Needs verification" }).count();
+  const selectedWarning = await (await card("Overview")).getByRole("note").filter({ hasText: "Content to check" }).count();
   await page.getByRole("button", { name: "Publish Page" }).click();
-  const reviewDialog = page.getByRole("dialog", { name: "Review before publishing" });
-  await reviewDialog.waitFor();
-  const confirmDisabled = await reviewDialog.getByRole("button", { name: "Confirm and publish" }).isDisabled();
-  const versionsBeforeConfirm = (await kazanState(target.id)).max_version;
-  await reviewDialog.getByRole("button", { name: "Cancel" }).click();
-  const versionsAfterCancel = (await kazanState(target.id)).max_version;
-  await page.getByRole("button", { name: "Publish Page" }).click();
-  await reviewDialog.getByRole("checkbox", { name: /I have reviewed all inherited and flagged content/ }).check();
-  await reviewDialog.getByRole("button", { name: "Confirm and publish" }).click();
   await page.getByText("University page published.", { exact: false }).waitFor();
   const [reviewRecord] = await db`select v.snapshot->'review' review, v.snapshot->>'contentSource' source from cms_page_versions v join cms_pages p on p.id = v.page_id where p.university_id = ${target.id} order by v.version_number desc limit 1`;
-  check("inherited content is flagged and cannot be published without explicit review", () => {
+  check("inherited content is flagged and publishes without a review step", () => {
     assert.match(reviewPanelText, /Samara State Medical University/, "Samara mentions are listed for review");
     assert.match(reviewPanelText, /1919|WFME|Fee figure/, "sample facts are listed for review");
     assert.ok(inlineWarnings >= 3, "affected components show inline warnings");
     assert.equal(selectedWarning, 1, "the selected component lists its review items");
-    assert.equal(confirmDisabled, true, "publishing stays disabled until the review is confirmed");
-    assert.equal(versionsAfterCancel, versionsBeforeConfirm, "cancelling the review publishes nothing");
     assert.equal(reviewRecord.source, "inherited-legacy");
-    assert.ok(reviewRecord.review?.confirmedBy && reviewRecord.review?.confirmedAt, "the confirmed review is recorded");
+    assert.equal(reviewRecord.review, null, "no review is recorded when nobody confirmed one");
   });
   const publishedPage = await context.newPage();
   const published = await mainText(publishedPage, cmsUrl);

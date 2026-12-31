@@ -6,7 +6,7 @@ import { cmsAuditLogs, cmsPageRedirects, cmsPageVersions, cmsPages, cmsSections,
 import { apiError, authorizeAdmin, verifyAdmin } from "@/lib/cms/auth";
 import { describeUniversityPageIssues, universityPageSaveSchema } from "@/lib/cms/validation";
 import { cmsMediaReferencesExist } from "@/lib/cms/media-references";
-import { applyVerification, universityContentFlags } from "@/lib/cms/university-verification";
+import { applyVerification } from "@/lib/cms/university-verification";
 import { MASTER_TEMPLATE_SOURCE } from "@/lib/cms/university-master-template";
 import { readJsonBody } from "@/lib/cms/request";
 import { revalidatePublicPage } from "@/lib/cms/revalidate";
@@ -154,7 +154,8 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
   const [currentVersion] = pageCurrent ? await tx.select({ value: cmsPageVersions.versionNumber, snapshot: cmsPageVersions.snapshot }).from(cmsPageVersions)
     .where(eq(cmsPageVersions.pageId, pageCurrent.id)).orderBy(sql`${cmsPageVersions.versionNumber} desc`).limit(1) : [];
   const versionNumber = currentVersion?.value ?? 0;
-  if (input.expectedVersion !== versionNumber) return { conflict: true as const };
+  // Last save wins (decisions.md, 2026-12-31): a newer version saved by another admin is not a conflict. The page lock
+  // above still serializes saves, and every save adds a new cms_page_versions row, so the replaced version stays in history.
   // Attribution is server-owned: once recorded it cannot be dropped or changed by a client payload, and only the
   // create route records the master template.
   const previousSnapshot = currentVersion?.snapshot && typeof currentVersion.snapshot === "object" && !Array.isArray(currentVersion.snapshot)
@@ -177,19 +178,8 @@ async function saveUniversityPage(tx: Tx, universityId: string, adminId: string,
   if (verification.errors.length) return { verificationErrors: verification.errors };
   const sections = verification.sections as typeof input.sections;
   const verificationChanges = verification.granted.length || verification.revoked.length ? { granted: verification.granted, revoked: verification.revoked } : null;
-  if (input.status === "published") {
-    // Inherited or flagged content is published only after explicit administrator review.
-    const flags = universityContentFlags({
-      universityName: input.university.name,
-      otherUniversityNames: await otherUniversityNames(tx, universityId),
-      includeSampleFacts: contentSource === "inherited-legacy",
-      fromMasterTemplate: contentSource === MASTER_TEMPLATE_SOURCE,
-      sections,
-      description: input.university.description,
-      universityId,
-    });
-    if ((contentSource || flags.length) && input.inheritedReviewConfirmed !== true) return { reviewRequired: true as const, flags, contentSource };
-  }
+  // Publishing no longer requires a content review (decisions.md, 2026-12-31). The builder still lists unedited
+  // template / flagged facts as hints; they do not block saving or publishing.
   // Universities live at the root URL `/{slug}`: a changed slug must be free site-wide. Checked on Save Draft too, so a
   // taken slug is reported immediately; the live slug itself still changes only on Publish (an unchanged slug — even a
   // pre-existing collision — is always accepted).
@@ -366,12 +356,10 @@ export async function PUT(request: Request, context: Context) {
     const result = await getDb().transaction((tx) => saveUniversityPage(tx, id, admin.id, parsed.data));
     if ("missing" in result) return apiError("University not found", 404);
     if ("slugConflict" in result) return apiError(result.slugConflict, 409, { fieldErrors: [result.slugConflict] });
-    if ("conflict" in result) return apiError("This page changed after you opened it. Reload before saving to avoid replacing newer work.", 409);
     if ("verificationErrors" in result) return apiError(result.verificationErrors[0], 400, { fieldErrors: result.verificationErrors });
     if ("noSections" in result) return apiError("Add at least one visible component before publishing", 400);
     if ("missingImage" in result) return apiError("Choose a featured image before publishing", 400);
     if ("invalidMedia" in result) return apiError("Choose images from the Media Library", 400);
-    if ("reviewRequired" in result) return apiError("Review required: confirm that the inherited or flagged content is accurate for this university before publishing.", 409, { reviewRequired: true, contentSource: result.contentSource, flags: result.flags });
     if (result.wasPublished && !result.draftOnly) revalidatePublicPage("universities", result.oldSlug);
     if (parsed.data.status === "published") revalidatePublicPage("universities", result.university.slug);
     revalidatePath(`/mbbs-abroad/${result.countrySlug}`);

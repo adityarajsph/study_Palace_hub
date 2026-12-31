@@ -227,7 +227,7 @@ function UniversitySectionSettings({ section, onChange, mediaFolder, templates, 
       {option?.description && <p className="mt-1 text-xs leading-5 text-slate-500">{option.description}</p>}
       {!section.visible && <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600"><EyeOff size={13} />Hidden from visitors</p>}
     </div>
-    {warnings.length > 0 && <div role="note" className="mx-4 mt-4 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-900"><p className="font-semibold">Needs verification</p><ul className="mt-1 list-disc space-y-0.5 pl-4">{warnings.map((detail) => <li key={detail}>{detail}</li>)}</ul></div>}
+    {warnings.length > 0 && <div role="note" className="mx-4 mt-4 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-900"><p className="font-semibold">Content to check</p><ul className="mt-1 list-disc space-y-0.5 pl-4">{warnings.map((detail) => <li key={detail}>{detail}</li>)}</ul></div>}
     {canStartFromTemplate && <div className="mx-4 mt-4"><Field label="Start from approved template"><select aria-label={`Start ${section.label} from template`} value="" onChange={(event) => { const template = typeTemplates.find((item) => item.id === event.target.value); if (template && isEmptySectionData(section.data)) patch({ label: template.label, data: structuredClone(template.data) }); }} className={settingsInput}><option value="">Choose a template…</option>{typeTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></Field></div>}
     {content.length > 0 && <Group title="Content">{content}</Group>}
     {hasMedia && <Group title="Media">

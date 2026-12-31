@@ -16,7 +16,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { findTextFlags } from "../lib/cms/content-accuracy.ts";
 import { assertServerUsesTestDatabase, openTestDatabase, testServerUrl } from "./lib/test-safety.mjs";
-import { apiLogin, browserLogin, checker, createTempAdmin, hideDevOverlay, removeTempAdmins } from "./lib/test-admins.mjs";
+import { browserLogin, checker, createTempAdmin, hideDevOverlay, removeTempAdmins } from "./lib/test-admins.mjs";
 
 const base = testServerUrl();
 const { db, release } = await openTestDatabase();
@@ -171,24 +171,22 @@ try {
     assert.equal(decode(mainOf(after)).length > 0 && decode(mainOf(before)).length > 0, true, "public page still renders");
   });
 
-  await check("C. publishing restriction: inherited content needs explicit review (dialog in the UI, 409 from the API)", async () => {
+  await check("C. Publish sends the page straight away, without a review dialog", async () => {
+    // This is a copied genuine university, so the request is answered here and never reaches the server (real
+    // publishing without a review is covered on fixtures by test:university-http and test:security).
+    const endpoint = `**/api/admin/universities/${fresh.id}/page`;
+    const sent = [];
+    await page.route(endpoint, async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { message: "Publish intercepted by the test" } }) });
+    });
     await page.getByRole("button", { name: "Publish Page" }).click();
-    const dialog = page.getByRole("dialog", { name: "Review before publishing" });
-    await dialog.waitFor();
-    assert.ok(await dialog.getByRole("button", { name: "Confirm and publish" }).isDisabled(), "confirmation required");
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    assert.equal((await db`select status from cms_pages where university_id = ${fresh.id}`)[0].status, "draft");
-    const api = await apiLogin(base, admin);
-    const { data } = await (await api.get(`/api/admin/universities/${fresh.id}/page`)).json();
-    if (fresh.featured_image) {
-      const university = { name: fresh.name, slug: fresh.slug, description: fresh.description ?? "", featuredImage: fresh.featured_image };
-      const response = await api.put(`/api/admin/universities/${fresh.id}/page`, { data: { status: "published", expectedVersion: data.version, contentSource: "inherited-legacy", university, sections: data.sections, seo: data.seo ?? { title: "", description: "", keywords: "" } } });
-      const body = await response.json();
-      assert.equal(response.status(), 409, `publish without review refused: ${JSON.stringify(body).slice(0, 200)}`);
-      assert.equal(body.error?.reviewRequired, true);
-    } else console.log("   (university has no featured image: API publish check skipped)");
+    await page.getByText("Publish intercepted by the test").first().waitFor();
+    await page.unroute(endpoint);
+    assert.deepEqual(sent.map((body) => body.status), ["published"], "one publish request");
+    assert.equal(await page.getByRole("dialog", { name: "Review before publishing" }).count(), 0, "no review dialog");
     assert.equal((await db`select status from cms_pages where university_id = ${fresh.id}`)[0].status, "draft", "still a draft");
-    await api.dispose();
   });
 
   await check("C. existing inherited draft (Kazan) is preserved and its findings show as a concise status with collapsible details", async () => {
@@ -198,8 +196,8 @@ try {
     await openBuilder(kazan.id);
     const status = page.getByTestId("content-review-status");
     await status.waitFor();
-    assert.match(await status.innerText(), /Content review required/);
-    assert.match(await status.innerText(), /\d+ fields? needs? verification/);
+    assert.match(await status.innerText(), /Content to check/);
+    assert.match(await status.innerText(), /\d+ fields? may not match this university/);
     const panel = page.getByTestId("content-review");
     assert.equal(await panel.getAttribute("open"), null, "details collapsed by default");
     await status.getByRole("button", { name: "Show details" }).click();

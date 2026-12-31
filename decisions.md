@@ -637,7 +637,16 @@ Use the existing account-scoped Cloudinary delivery allow-list (cloud name only)
 
 - **Decision (owner-approved):** `POST /api/admin/universities` fills the new page from `lib/cms/university-master-template.ts`, a fixed copy of the 16 components' shipped Samara defaults, instead of 16 blank components. The copy is stored as the page's sections and as private draft version 1; nothing is published. No migration, no template-management screen.
 - **Why not copy the Samara record:** its CMS draft is nearly empty (14 of 16 sections blank; the public page renders code defaults), and a live copy would let Samara edits change future universities.
-- **Relation to the 2026-11-14 cleanup:** Samara's facts may now appear in a new DRAFT, never silently in public. The page is marked `contentSource: "master-template"` (server-owned), unedited facts are listed in the builder, and publishing returns 409 until an administrator confirms the review (recorded in the version snapshot). Unlike `inherited-legacy`, nothing is hidden at render time and design defaults are not used.
+- **Relation to the 2026-11-14 cleanup:** Samara's facts may now appear in a new DRAFT, never silently in public. The page is marked `contentSource: "master-template"` (server-owned), unedited facts are listed in the builder, and publishing returns 409 until an administrator confirms the review (recorded in the version snapshot; this gate was removed 2026-12-31, see below). Unlike `inherited-legacy`, nothing is hidden at render time and design defaults are not used.
 - **Differences from the shipped defaults:** no lorem ipsum testimonials, no placeholder FMGE video, Samara's city/abbreviation and Russia-only steps neutral, `{name}`/`{country}` filled at creation.
 - **Unchanged:** existing universities, the Samara record, inherited-legacy pages, and the create-from-post API path (creates a record without a page).
+- Status: Active.
+
+## University Page Builder: no publish review, last save wins (2026-12-31)
+
+- **Decision (requested by the developer):** publishing a university page no longer needs the content-review confirmation, and a newer version saved by another admin no longer returns 409. Applies to every university page (template, inherited and authored). Country pages, the homepage and Blog keep their checks.
+- **Kept:** the builder still lists unedited template and flagged facts, as hints. On `inherited-legacy` pages, unverified sample claims stay hidden from visitors. Permissions, CSRF, validation, slug and media checks are unchanged.
+- **Known risk, content:** a new university can be published with Samara's fees, faculties or accreditation still in place; on `master-template` pages nothing is hidden at render time.
+- **Known risk, concurrency:** an outdated tab silently replaces another admin's newer work, and can republish a page that was just unpublished. The per-university lock and `cms_page_versions` stay, so the replaced version remains in the database, but there is no restore screen for it.
+- **Compatibility:** `expectedVersion` is still sent; `inheritedReviewConfirmed` is still accepted. No migration.
 - Status: Active.

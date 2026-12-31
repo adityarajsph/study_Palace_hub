@@ -75,7 +75,7 @@ secret to match the server.
 | `test:blog-browser` | `test-blog-browser.mjs` | Blog UI (imports test-blog-workspace) | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test` / `test:country-posts` | `test-country-post-publishing.mjs` | Country posts lifecycle | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test:university-builder` | `test-university-page-builder.mjs` | University schema/page-data independence | unit | — | — | — |
-| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, verification grant/revoke/audit/rollback, publication review gate and canonical root redirects; asserts the version-1 master-template start of new universities, then resets only its own fixtures (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
+| `test:university-http` | `test-university-http.mjs` | University HTTP lifecycle, verification grant/revoke/audit/rollback, publishing without a review, last-save-wins and canonical root redirects; asserts the version-1 master-template start of new universities, then resets only its own fixtures (⚠ never against dev server) | http | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `test:university-browser` | `test-university-browser.mjs` | University dashboard, inherited verification workflow, preview/public output and 10 responsive widths | browser | ✅ | ✅ | same |
 | `test:kazan-legacy-browser` | `test-kazan-legacy-browser.mjs` | Kazan legacy page (leaves draft) | browser | ✅ | ✅ | same |
 | `test:samara-draft-browser` (+`:safe`) | `test-samara-draft-browser.mjs` / `run-samara-browser-with-restore.mjs` | Samara draft (safe variant snapshots/restores rows) | browser | ✅ | ✅ | + `STUDYPALACE_TEST_LOCK_HELD_BY_PARENT` |
@@ -84,7 +84,7 @@ secret to match the server.
 | `test:university-builder-url` | `test-university-builder-url.mjs` | University Page Builder: slug field, Public URL panel states, root SEO preview, Save Draft/Publish slug sync, collision refusal, old-URL 308s, mobile 390 px | browser | ✅ | ✅ | `TEST_DATABASE_URL`, `CMS_TEST_URL` |
 | `audit:root-slugs` | `audit-root-slugs.mjs` | READ-ONLY inventory + collision report of every public record (dev DB by default, `--test` for the test DB) | DB (read-only) | — | — | `DATABASE_URL` / `TEST_DATABASE_URL` |
 | `test:kazan-workflow` | `test-kazan-workflow-browser.mjs` | Full Kazan workflow (snapshot/restore) | browser | ✅ | ✅ | same |
-| `test:security` | `test-security-regression.mjs` | Security regression; includes the review gate of a new master-template page | http | ✅ | ✅ | same |
+| `test:security` | `test-security-regression.mjs` | Security regression; includes publishing a new master-template page without a review | http | ✅ | ✅ | same |
 | `audit:university-content` | `audit-university-content.mjs` | Read-only content audit (`--experimental-strip-types`) | audit | ✅ | — | `TEST_DATABASE_URL` |
 | `test:content-accuracy` | `test-content-accuracy.mjs` | `lib/cms/content-accuracy.ts` | unit | — | — | — |
 | `test:builder-save` | `test-builder-save-regression.mjs` | Save-failure regression (university ff4363a9, restored) | browser | ✅ | ✅ | same |

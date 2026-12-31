@@ -68,8 +68,8 @@ export function sampleClaimFindings(input: { universityName: string; universityI
 
 /**
  * Every content-review finding for a page: the existing accuracy scan plus, for inherited pages, the sample-claim
- * findings, or for pages started from the master template its unedited facts. The save route and the builder both
- * use this, so the review dialog and the server agree.
+ * findings, or for pages started from the master template its unedited facts. The builder
+ * shows them as hints; they do not block saving or publishing.
  */
 export function universityContentFlags(input: TextFlagOptions & { sections: SectionLike[]; description?: string | null; universityId?: string | null; fromMasterTemplate?: boolean }): ContentFlag[] {
   const flags = findContentAccuracyFlags({ ...input, includeSampleFacts: input.includeSampleFacts || input.fromMasterTemplate, sections: input.sections.map((section) => ({ ...section, label: section.label ?? section.id })) });

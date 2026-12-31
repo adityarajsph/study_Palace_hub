@@ -10,8 +10,8 @@
  *  - Left out: the sample testimonials (lorem ipsum) and the FMGE video (a placeholder). Samara's city, its
  *    abbreviation and the Russia-only steps use neutral wording (the same rules as SAMPLE_CONTENT_RULES).
  *  - The remaining facts (fees, faculties, accreditation, founding year, ...) are Samara's. They are copied so the
- *    administrator can edit them, and `masterTemplateFlags` lists every one that is still unedited: the editor
- *    shows them and the server refuses to publish until an administrator confirms them.
+ *    administrator can edit them, and `masterTemplateFlags` lists every one that is still unedited. The
+ *    editor shows them as hints only: they do not block publishing (decisions.md, 2026-12-31).
  *
  * Pure module (no database, no React): used by the create route, the page save route, the builder and tests.
  */

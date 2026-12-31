@@ -120,7 +120,7 @@ export async function POST(request: Request) {
         universityId: row.id,
       }).returning({ id: cmsPages.id });
       // This university's own copy of the master template: saved as its sections and as private draft version 1, so
-      // the content is kept even when nothing is edited. The marker makes publishing require a content review.
+      // the content is kept even when nothing is edited. The marker makes the builder list unedited template facts.
       const templateSections = createMasterTemplateSections({ name: row.name, country: country.name });
       await tx.insert(cmsSections).values(templateSections.map((section, index) => ({
         id: section.id,
